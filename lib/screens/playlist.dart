@@ -1,4 +1,5 @@
 import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/event_location_picker.dart';
 import 'package:daylist/components/floating_list_item.dart';
 import 'package:daylist/components/now_playing_card.dart';
@@ -42,6 +43,9 @@ class _PlaylistState extends State<Playlist> {
 
   final supabase = Supabase.instance.client;
   late Future _eventsFuture;
+  final Map<String, GlobalKey> _eventKeys = {};
+  List<Map<String, dynamic>> _loadedEvents = [];
+  String? _nowPlayingEventId;
 
   final Set<String> _pendingDeleteEventIds = {};
   final Set<String> _collapsingEventIds = {};
@@ -51,6 +55,11 @@ class _PlaylistState extends State<Playlist> {
 
   @override
   void dispose() {
+    nameFieldController.dispose();
+    dateFieldController.dispose();
+    startTimeController.dispose();
+    endTimeController.dispose();
+    notesTextController.dispose();
     locationFieldController.dispose();
     super.dispose();
   }
@@ -73,13 +82,71 @@ class _PlaylistState extends State<Playlist> {
 
     dateFieldController.text = DateFormat.yMMMd().format(playlistDate);
 
-    return supabase
+    final events = await supabase
         .from("events")
         .select(
           "id, user_id, event_name, description, location, start_time, end_time, created_at, icon_codePoint, playlist_items!inner(playlist_id, position, created_at)",
         )
         .eq("playlist_items.playlist_id", widget.playlistId)
         .order("start_time", ascending: true);
+
+    _loadedEvents = List<Map<String, dynamic>>.from(events);
+    if (mounted && _loadedEvents.isNotEmpty) {
+      final now = DateTime.now();
+      Map<String, dynamic>? selectedEvent;
+      for (final event in _loadedEvents) {
+        final start = DateTime.parse(event['start_time'] as String).toLocal();
+        final end = DateTime.parse(event['end_time'] as String).toLocal();
+        if (!now.isBefore(start) && now.isBefore(end)) {
+          selectedEvent = event;
+          break;
+        }
+      }
+      selectedEvent ??= _loadedEvents.firstWhere(
+        (event) =>
+            DateTime.parse(event['start_time'] as String)
+                .toLocal()
+                .isAfter(now),
+        orElse: () => _loadedEvents.first,
+      );
+      setState(() => _nowPlayingEventId = selectedEvent!['id'] as String);
+    } else if (mounted) {
+      setState(() => _nowPlayingEventId = null);
+    }
+    return events;
+  }
+
+  Map<String, dynamic>? _findNowPlayingEvent(List<dynamic> events) {
+    for (final event in events) {
+      if (event['id'] == _nowPlayingEventId) {
+        return Map<String, dynamic>.from(event as Map);
+      }
+    }
+    return null;
+  }
+
+  void _stepNowPlaying(int step) {
+    final events = _loadedEvents
+        .where((event) => !_removedEventIds.contains(event['id']))
+        .toList();
+    if (events.isEmpty) return;
+
+    final currentIndex = events.indexWhere(
+      (event) => event['id'] == _nowPlayingEventId,
+    );
+    final nextIndex = (currentIndex + step).clamp(0, events.length - 1);
+    setState(() => _nowPlayingEventId = events[nextIndex]['id'] as String);
+  }
+
+  Future<void> _showNowPlayingEvent(String eventId) async {
+    final eventContext = _eventKeys[eventId]?.currentContext;
+    if (eventContext == null || !eventContext.mounted) return;
+    await Scrollable.ensureVisible(
+      eventContext,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeInOut,
+      alignment: 0.25,
+    );
   }
 
   void _refreshEvents() {
@@ -169,6 +236,7 @@ class _PlaylistState extends State<Playlist> {
           final visibleEvents = events
               .where((event) => !_removedEventIds.contains(event['id']))
               .toList();
+          final nowPlayingEvent = _findNowPlayingEvent(visibleEvents);
 
           return Stack(
             children: [
@@ -192,9 +260,16 @@ class _PlaylistState extends State<Playlist> {
                               .format(endTime);
 
                           final eventId = visibleEvents[index]['id'] as String;
+                          final eventKey = _eventKeys.putIfAbsent(
+                            eventId,
+                            GlobalKey.new,
+                          );
 
                           final iconCode =
                               visibleEvents[index]["icon_codePoint"];
+                          final eventIcon = eventIconForCodepoint(
+                            iconCode as int?,
+                          );
 
                           final listItem = FloatingListItem(
                             onFloatingChanged: (isFloating) {
@@ -314,10 +389,7 @@ class _PlaylistState extends State<Playlist> {
                                       8,
                                     ),
                                     child: Icon(
-                                      IconData(
-                                        iconCode,
-                                        fontFamily: "MaterialIcons",
-                                      ),
+                                      eventIcon,
                                       color: Colors.black,
                                       size: 30,
                                     ),
@@ -335,30 +407,9 @@ class _PlaylistState extends State<Playlist> {
                                       ),
                                     ),
                                   ),
-                                  subtitle: Row(
-                                    children: [
-                                      Text(
-                                        formattedStartTime,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall,
-                                      ),
-                                      SizedBox(width: 6),
-                                      SizedBox(
-                                        width: 10,
-                                        child: Divider(
-                                          color: Colors.black,
-                                          thickness: 1,
-                                        ),
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        formattedEndTime,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall,
-                                      ),
-                                    ],
+                                  subtitle: EventProgressIndicator(
+                                    startTime: startTime,
+                                    endTime: endTime,
                                   ),
                                 ),
                               ),
@@ -381,10 +432,7 @@ class _PlaylistState extends State<Playlist> {
                                     8,
                                   ),
                                   child: Icon(
-                                    IconData(
-                                      iconCode,
-                                      fontFamily: "MaterialIcons",
-                                    ),
+                                    eventIcon,
                                     color: Colors.black,
                                     size: 30,
                                   ),
@@ -418,7 +466,7 @@ class _PlaylistState extends State<Playlist> {
                             ),
                           );
                           return AnimatedSize(
-                            key: ValueKey(eventId),
+                            key: eventKey,
                             alignment: Alignment.topCenter,
                             duration: const Duration(milliseconds: 250),
                             curve: Curves.easeInOut,
@@ -1051,7 +1099,35 @@ class _PlaylistState extends State<Playlist> {
                           ],
                         ),
                         SizedBox(height: 10),
-                        NowPlayingCard(eventName: "Travel to school"),
+                        NowPlayingCard(
+                          eventName: nowPlayingEvent?['event_name'] as String?,
+                          eventIcon: nowPlayingEvent == null
+                              ? null
+                              : eventIconForCodepoint(
+                                  nowPlayingEvent['icon_codePoint'] as int?,
+                                ),
+                          startTime: nowPlayingEvent == null
+                              ? null
+                              : DateTime.parse(
+                                  nowPlayingEvent['start_time'] as String,
+                                ).toLocal(),
+                          endTime: nowPlayingEvent == null
+                              ? null
+                              : DateTime.parse(
+                                  nowPlayingEvent['end_time'] as String,
+                                ).toLocal(),
+                          onPrevious: _loadedEvents.length > 1
+                              ? () => _stepNowPlaying(-1)
+                              : null,
+                          onNext: _loadedEvents.length > 1
+                              ? () => _stepNowPlaying(1)
+                              : null,
+                          onOpenEvent: nowPlayingEvent == null
+                              ? null
+                              : () => _showNowPlayingEvent(
+                                  nowPlayingEvent['id'] as String,
+                                ),
+                        ),
                       ],
                     ),
                   ),

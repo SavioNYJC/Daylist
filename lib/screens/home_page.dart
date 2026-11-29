@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:daylist/components/accepted_blend_card.dart';
 import 'package:daylist/components/home_quick_action_button.dart';
 import 'package:daylist/utils/add_content.dart';
@@ -9,6 +11,7 @@ import 'package:daylist/screens/create_blend_dialog.dart';
 import 'package:daylist/screens/pending_blends_page.dart';
 import 'package:daylist/screens/playlist.dart';
 import 'package:daylist/services/blend_service.dart';
+import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
@@ -23,12 +26,36 @@ typedef BlendInvitationCreator = Future<void> Function(
   List<DateTime> dates,
   String? description,
 );
+typedef HomePlaylistLoader = Future<List<dynamic>> Function();
+typedef HomeActiveEventLoader = Future<HomeActiveEvent?> Function();
+
+class HomeActiveEvent {
+  const HomeActiveEvent({
+    required this.name,
+    required this.playlistId,
+    this.iconCodepoint,
+  });
+
+  final String name;
+  final String playlistId;
+  final int? iconCodepoint;
+}
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.blendLoader, this.blendCreator});
+  const HomePage({
+    super.key,
+    this.blendLoader,
+    this.blendCreator,
+    this.playlistLoader,
+    this.activeEventLoader,
+    this.supabaseClient,
+  });
 
   final BlendHomeLoader? blendLoader;
   final BlendInvitationCreator? blendCreator;
+  final HomePlaylistLoader? playlistLoader;
+  final HomeActiveEventLoader? activeEventLoader;
+  final SupabaseClient? supabaseClient;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -36,13 +63,18 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late Future<BlendHomeData> _blendFuture = _loadBlends();
+  late Future<List<dynamic>> _playlistsFuture = _loadPlaylists();
+  Timer? _activeEventRefreshTimer;
+  HomeActiveEvent? _activeEvent;
+  bool _isLoadingActiveEvent = true;
+  bool _activeEventLoadFailed = false;
   bool _isActionMenuOpen = false;
   bool _isInviting = false;
 
   BlendService get _blendService => BlendService(Supabase.instance.client);
 
-  final supabase = Supabase.instance.client;
-  late Future _playlistsFuture;
+  SupabaseClient get supabase =>
+      widget.supabaseClient ?? Supabase.instance.client;
   final Map<String, Future<Map<String, DateTime?>>> _playlistTimeRangeFutures =
       {};
   final Set<String> _pendingDeletePlaylistIds = {};
@@ -52,17 +84,56 @@ class _HomePageState extends State<HomePage> {
   Future<BlendHomeData> _loadBlends() =>
       widget.blendLoader?.call() ?? _blendService.loadHomeData();
 
-  Future _loadPlaylists() {
+  Future<List<dynamic>> _loadPlaylists() async {
+    if (widget.playlistLoader case final loader?) return loader();
+
     final user = supabase.auth.currentUser;
     if (user == null) {
       throw StateError('You must be signed in to load playlists');
     }
 
-    return supabase
-        .from("playlists")
+    final rows = await supabase
+        .from('playlists')
         .select()
-        .eq("user_id", user.id)
-        .order("date", ascending: true);
+        .eq('user_id', user.id)
+        .order('date', ascending: true);
+    return List<dynamic>.from(rows);
+  }
+
+  Future<HomeActiveEvent?> _loadActiveEvent() async {
+    if (widget.activeEventLoader case final loader?) return loader();
+
+    final now = DateTime.now();
+    final nowUtc = now.toUtc().toIso8601String();
+    final rows = await supabase
+        .from('events')
+        .select(
+          'event_name, icon_codePoint, start_time, end_time, '
+          'playlist_items!inner(playlist_id)',
+        )
+        .lte('start_time', nowUtc)
+        .gt('end_time', nowUtc)
+        .order('start_time', ascending: false)
+        .limit(1);
+
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    final playlistItems = row['playlist_items'] as List<dynamic>;
+    if (playlistItems.isEmpty) return null;
+
+    return HomeActiveEvent(
+      name: row['event_name'] as String,
+      playlistId: playlistItems.first['playlist_id'] as String,
+      iconCodepoint: row['icon_codePoint'] as int?,
+    );
+  }
+
+  void _openPlaylist(String playlistId) {
+    Navigator.of(context).push(
+      CupertinoPageRoute<void>(
+        builder: (_) => Playlist(playlistId: playlistId),
+      ),
+    );
   }
 
   Future<Map<String, DateTime?>> getPlaylistTimeRange(String playlistId) async {
@@ -101,6 +172,41 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _blendFuture = _loadBlends();
     });
+  }
+
+  Future<void> _refreshActiveEvent() async {
+    try {
+      final activeEvent = await _loadActiveEvent();
+      if (!mounted) return;
+      setState(() {
+        _activeEvent = activeEvent;
+        _isLoadingActiveEvent = false;
+        _activeEventLoadFailed = false;
+      });
+    } catch (error) {
+      debugPrint('Loading the active event failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _isLoadingActiveEvent = false;
+        _activeEventLoadFailed = true;
+      });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshActiveEvent();
+    _activeEventRefreshTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _refreshActiveEvent(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _activeEventRefreshTimer?.cancel();
+    super.dispose();
   }
 
   String _errorMessage(Object? error) {
@@ -391,16 +497,22 @@ class _HomePageState extends State<HomePage> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    _playlistsFuture = _loadPlaylists();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: const HomeAppBar(title: 'My Mix', titleSize: 'large'),
+      appBar: HomeAppBar(
+        title: 'My Mix',
+        titleSize: 'large',
+        activeEventName: _activeEvent?.name,
+        activeEventIcon: _activeEvent == null
+            ? null
+            : eventIconForCodepoint(_activeEvent!.iconCodepoint),
+        activeEventLoading: _isLoadingActiveEvent,
+        activeEventError: _activeEventLoadFailed,
+        onActiveEventTap: _activeEvent == null
+            ? null
+            : () => _openPlaylist(_activeEvent!.playlistId),
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: _buildActionMenu(),
       body: SafeArea(
@@ -433,8 +545,6 @@ class _HomePageState extends State<HomePage> {
                             !_removedPlaylistIds.contains(playlist["id"]),
                       )
                       .toList();
-                  print(playlists);
-
                   if (visiblePlaylists.isEmpty) {
                     return Padding(
                       padding: EdgeInsets.symmetric(vertical: 10),

@@ -32,7 +32,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
         children: [
           Positioned(
             left: 24,
-            top: 70,
+            top: 30,
             child: useLiquidGlassBackButton
                 ? LiquidGlassLens(child: _buildBackButton(context))
                 : _buildBackButton(context),
