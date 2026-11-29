@@ -1,3 +1,6 @@
+import 'package:daylist/components/accepted_blend_card.dart';
+import 'package:daylist/components/home_quick_action_button.dart';
+import 'package:daylist/utils/add_content.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/homeappbar.dart';
@@ -7,6 +10,7 @@ import 'package:daylist/screens/pending_blends_page.dart';
 import 'package:daylist/screens/playlist.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/themes.dart';
+import 'package:intl/intl.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -37,8 +41,61 @@ class _HomePageState extends State<HomePage> {
 
   BlendService get _blendService => BlendService(Supabase.instance.client);
 
+  final supabase = Supabase.instance.client;
+  late Future _playlistsFuture;
+  final Map<String, Future<Map<String, DateTime?>>> _playlistTimeRangeFutures =
+      {};
+  final Set<String> _pendingDeletePlaylistIds = {};
+  final Set<String> _collapsingPlaylistIds = {};
+  final Set<String> _removedPlaylistIds = {};
+
   Future<BlendHomeData> _loadBlends() =>
       widget.blendLoader?.call() ?? _blendService.loadHomeData();
+
+  Future _loadPlaylists() {
+    final user = supabase.auth.currentUser;
+    if (user == null) {
+      throw StateError('You must be signed in to load playlists');
+    }
+
+    return supabase
+        .from("playlists")
+        .select()
+        .eq("user_id", user.id)
+        .order("date", ascending: true);
+  }
+
+  Future<Map<String, DateTime?>> getPlaylistTimeRange(String playlistId) async {
+    final response = await supabase.rpc(
+      "get_playlist_time_range",
+      params: {"p_playlist_id": playlistId},
+    );
+
+    final result = response[0];
+
+    return {
+      "earliest_start_time": result["earliest_start_time"] != null
+          ? DateTime.parse(result["earliest_start_time"]).toLocal()
+          : null,
+      "latest_end_time": result["latest_end_time"] != null
+          ? DateTime.parse(result["latest_end_time"]).toLocal()
+          : null,
+    };
+  }
+
+  Future<Map<String, DateTime?>> _playlistTimeRangeFuture(String playlistId) =>
+      _playlistTimeRangeFutures.putIfAbsent(
+        playlistId,
+        () => getPlaylistTimeRange(playlistId),
+      );
+
+  void _refreshPlaylists() {
+    setState(() {
+      _playlistTimeRangeFutures.clear();
+      _removedPlaylistIds.clear();
+      _playlistsFuture = _loadPlaylists();
+    });
+  }
 
   void _refreshBlends() {
     setState(() {
@@ -65,7 +122,7 @@ class _HomePageState extends State<HomePage> {
             borderRadius: BorderRadius.circular(20),
             side: const BorderSide(color: Color(0xFFDDDDDD)),
           ),
-          content: Text(message, style: const TextStyle(color: Colors.black)),
+          content: Text(message),
         ),
       );
   }
@@ -117,9 +174,143 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _openNewPlaylist() {
+    final TextEditingController nameFieldController = TextEditingController();
+    final TextEditingController dateFieldController = TextEditingController();
+    DateTime? selectedEventDate;
+
     _closeActionMenu();
-    Navigator.of(context)
-        .push(CupertinoPageRoute<void>(builder: (_) => const Playlist()));
+
+    // Show action sheet to create new playlist
+
+    showModalBottomSheet(
+      backgroundColor: Colors.white,
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        return AnimatedPadding(
+          duration: const Duration(milliseconds: 200),
+          padding: EdgeInsets.fromLTRB(
+            10,
+            10,
+            10,
+            MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    "Create new playlist",
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ),
+                SizedBox(height: 10),
+                TextField(
+                  controller: nameFieldController,
+                  decoration: InputDecoration(
+                    hintText: "Name",
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(color: Colors.black.withAlpha(60)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(color: Colors.black),
+                    ),
+                  ),
+                ),
+
+                SizedBox(height: 10),
+                TextField(
+                  controller: dateFieldController,
+                  readOnly: true,
+                  onTap: () async {
+                    final localizations = MaterialLocalizations.of(context);
+                    final pickedDate = await showDatePicker(
+                      context: context,
+                      initialDate: selectedEventDate ?? DateTime.now(),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+
+                    if (pickedDate != null) {
+                      selectedEventDate = DateTime(
+                        pickedDate.year,
+                        pickedDate.month,
+                        pickedDate.day,
+                      );
+                      dateFieldController.text = localizations.formatMediumDate(
+                        pickedDate,
+                      );
+                    }
+                  },
+                  decoration: InputDecoration(
+                    hintText: "Date",
+                    suffixIcon: Icon(
+                      Icons.calendar_today,
+                      color: Colors.black54,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(color: Colors.black.withAlpha(60)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(color: Colors.black),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 20),
+
+                LiquidGlassButton(
+                  height: 64,
+                  width: MediaQuery.of(context).size.width - 40,
+                  style: glassButtonStyle,
+                  child: Text(
+                    "Create",
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                  onPressed: () async {
+                    var navigator = Navigator.of(context);
+                    final user = supabase.auth.currentUser;
+                    final eventDate = selectedEventDate;
+
+                    // Create event and store in database
+                    if (user == null) {
+                      throw StateError(
+                        'You must be signed in to create a playlist',
+                      );
+                    }
+
+                    if (eventDate == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Select a valid date.')),
+                      );
+                      return;
+                    }
+                    // Create playlist
+
+                    await addPlaylistData(
+                      playlistName: nameFieldController.text,
+                      date: selectedEventDate!,
+                    );
+
+                    if (!mounted) return;
+                    _refreshPlaylists();
+                    navigator.pop();
+
+                    nameFieldController.text = "";
+                    dateFieldController.text = "";
+                  },
+                ),
+                SizedBox(height: 60),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _openPendingBlends() {
@@ -176,6 +367,35 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Future<void> _deletePlaylist(String playlistId) async {
+    if (!_pendingDeletePlaylistIds.add(playlistId)) return;
+
+    try {
+      await supabase.from('playlists').delete().eq('id', playlistId);
+      if (!mounted) return;
+
+      setState(() => _collapsingPlaylistIds.add(playlistId));
+      await Future.delayed(const Duration(milliseconds: 300));
+      if (!mounted) return;
+      setState(() {
+        _collapsingPlaylistIds.remove(playlistId);
+        _removedPlaylistIds.add(playlistId);
+      });
+      _showMessage('Playlist deleted.');
+    } catch (error) {
+      debugPrint('Deleting playlist failed: $error');
+      if (mounted) _showMessage(userFacingError(error));
+    } finally {
+      _pendingDeletePlaylistIds.remove(playlistId);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _playlistsFuture = _loadPlaylists();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -196,7 +416,208 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(height: 10),
               const Divider(),
-              const SizedBox(height: 22),
+              FutureBuilder(
+                future: _playlistsFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (snapshot.hasError) {
+                    return Center(child: Text('Error: ${snapshot.error}'));
+                  }
+
+                  final playlists = snapshot.data ?? ["Error"];
+                  final visiblePlaylists = playlists
+                      .where(
+                        (playlist) =>
+                            !_removedPlaylistIds.contains(playlist["id"]),
+                      )
+                      .toList();
+                  print(playlists);
+
+                  if (visiblePlaylists.isEmpty) {
+                    return Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Text(
+                        'No playlists yet. Use the + menu to create a playlist.',
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List<Widget>.generate(visiblePlaylists.length, (
+                      index,
+                    ) {
+                      final playlistId =
+                          visiblePlaylists[index]["id"] as String;
+                      var playlistDate = DateTime.parse(
+                        visiblePlaylists[index]["date"],
+                      );
+
+                      String formattedDate = DateFormat("d MMMM")
+                          .format(playlistDate);
+
+                      return AnimatedSize(
+                        key: ValueKey(playlistId),
+                        alignment: Alignment.topCenter,
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeInOut,
+                        child: _collapsingPlaylistIds.contains(playlistId)
+                            ? const SizedBox.shrink()
+                            : Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (index > 0)
+                                    Divider(
+                                      thickness: 1,
+                                      color: Color(0xFF6D6D6D)
+                                          .withValues(alpha: 0.7),
+                                    ),
+                                  FutureBuilder<Map<String, DateTime?>>(
+                                    future: _playlistTimeRangeFuture(
+                                      playlistId,
+                                    ),
+                                    builder: (context, timeRangeSnapshot) {
+                                      if (timeRangeSnapshot.connectionState ==
+                                          ConnectionState.waiting) {
+                                        return const Padding(
+                                          padding: EdgeInsets.all(10),
+                                          child: Center(
+                                            child: CircularProgressIndicator(),
+                                          ),
+                                        );
+                                      }
+                                      if (timeRangeSnapshot.hasError) {
+                                        return Padding(
+                                          padding: const EdgeInsets.all(10),
+                                          child: Text(
+                                            'Error loading playlist time: '
+                                            '${timeRangeSnapshot.error}',
+                                          ),
+                                        );
+                                      }
+
+                                      final playlistTimeRange =
+                                          timeRangeSnapshot.data!;
+                                      final earliestStart =
+                                          playlistTimeRange["earliest_start_time"];
+                                      final latestEnd =
+                                          playlistTimeRange["latest_end_time"];
+
+                                      return Padding(
+                                        padding: const EdgeInsets.all(10),
+                                        child: ListTile(
+                                          trailing: SizedBox(
+                                            width: 48,
+                                            height: 48,
+                                            child: LiquidGlassLens(
+                                              style: glassButtonStyle,
+                                              child: IconButton(
+                                                onPressed: () =>
+                                                    _deletePlaylist(playlistId),
+                                                icon: Icon(
+                                                  Icons.delete,
+                                                  size: 30,
+                                                  color: Color(0xffff3b30),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          onTap: () async {
+                                            await Navigator.of(
+                                              context,
+                                            ).push<void>(
+                                              CupertinoPageRoute<void>(
+                                                builder: (context) => Playlist(
+                                                  playlistId: playlistId,
+                                                ),
+                                              ),
+                                            );
+                                            if (mounted) _refreshPlaylists();
+                                          },
+                                          title: Text(
+                                            formattedDate,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .displayMedium!
+                                                .apply(fontWeightDelta: 1),
+                                          ),
+                                          leading: Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                              0,
+                                              8,
+                                              8,
+                                              8,
+                                            ),
+                                            child: Icon(
+                                              Icons.calendar_month,
+                                              color: Colors.black,
+                                              size: 30,
+                                            ),
+                                          ),
+                                          subtitle: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              SizedBox(height: 10),
+                                              Text(
+                                                visiblePlaylists[index]["playlist_name"],
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall,
+                                                textAlign: TextAlign.left,
+                                              ),
+                                              SizedBox(height: 4),
+                                              Row(
+                                                children: [
+                                                  Text(
+                                                    earliestStart == null
+                                                        ? "--"
+                                                        : DateFormat("HHmm")
+                                                              .format(
+                                                                earliestStart,
+                                                              ),
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .bodySmall,
+                                                  ),
+                                                  SizedBox(width: 6),
+                                                  SizedBox(
+                                                    width: 10,
+                                                    child: Divider(
+                                                      color: Colors.black,
+                                                      thickness: 1,
+                                                    ),
+                                                  ),
+                                                  SizedBox(width: 6),
+                                                  Text(
+                                                    latestEnd == null
+                                                        ? "--"
+                                                        : DateFormat(
+                                                            "HHmm",
+                                                          ).format(latestEnd),
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .bodySmall,
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                      );
+                    }),
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
               Text('Blends', style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 8),
               _buildBlendContent(),
@@ -220,17 +641,17 @@ class _HomePageState extends State<HomePage> {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    _QuickActionButton(
+                    QuickActionButton(
                       label: 'New playlist',
                       icon: Icons.playlist_add,
                       onTap: _openNewPlaylist,
                     ),
-                    _QuickActionButton(
+                    QuickActionButton(
                       label: 'Pending blends',
                       icon: Icons.notifications_none,
                       onTap: _openPendingBlends,
                     ),
-                    _QuickActionButton(
+                    QuickActionButton(
                       label: 'New blend',
                       icon: Icons.add,
                       onTap: _isInviting ? null : _inviteBlend,
@@ -287,10 +708,7 @@ class _HomePageState extends State<HomePage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                _errorMessage(snapshot.error),
-                style: const TextStyle(color: Colors.black),
-              ),
+              Text(_errorMessage(snapshot.error)),
               TextButton(
                 onPressed: _refreshBlends,
                 child: const Text('Try again'),
@@ -309,7 +727,6 @@ class _HomePageState extends State<HomePage> {
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   'No blends yet. Use the + menu to create a blend or review invitations.',
-                  style: TextStyle(color: Colors.black54),
                 ),
               ),
               if (kDebugMode) _previewButton(),
@@ -323,7 +740,7 @@ class _HomePageState extends State<HomePage> {
             for (final connection in data.accepted)
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
-                child: _AcceptedBlendCard(
+                child: AcceptedBlendCard(
                   connection: connection,
                   onTap: () {
                     Navigator.of(context).push(
@@ -350,159 +767,4 @@ class _HomePageState extends State<HomePage> {
       style: TextButton.styleFrom(foregroundColor: Colors.black),
     ),
   );
-}
-
-class _QuickActionButton extends StatelessWidget {
-  const _QuickActionButton({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Colors.white,
-        elevation: 5,
-        shadowColor: Colors.black26,
-        shape: const StadiumBorder(side: BorderSide(color: Color(0xFFE0DDE4))),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const StadiumBorder(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 20, color: Colors.black87),
-                const SizedBox(width: 10),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AcceptedBlendCard extends StatelessWidget {
-  const _AcceptedBlendCard({required this.connection, required this.onTap});
-
-  final BlendConnection connection;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _BlendMemberCard(
-            title: 'You',
-            subtitle:
-                connection.myPreviewEvent ?? _blendCardFallback(connection),
-            icon: Icons.directions_car_outlined,
-            onTap: onTap,
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
-            '–',
-            style: TextStyle(color: Colors.black54, fontSize: 22),
-          ),
-        ),
-        Expanded(
-          child: _BlendMemberCard(
-            title: connection.otherUsername,
-            subtitle:
-                connection.otherPreviewEvent ?? _blendCardFallback(connection),
-            icon: Icons.bookmark_border,
-            onTap: onTap,
-          ),
-        ),
-      ],
-    );
-  }
-
-  String _blendCardFallback(BlendConnection connection) {
-    final dateCount = connection.selectedDates.length;
-    return dateCount == 0
-        ? 'Nothing scheduled'
-        : '$dateCount ${dateCount == 1 ? 'date' : 'dates'} selected';
-  }
-}
-
-class _BlendMemberCard extends StatelessWidget {
-  const _BlendMemberCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return LiquidGlassLens(
-      style: glassCardStyle,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(28),
-        child: SizedBox(
-          height: 126,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.black,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Spacer(),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.black),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(icon, color: Colors.black, size: 22),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

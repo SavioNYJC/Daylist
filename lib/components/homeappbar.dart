@@ -47,8 +47,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             bottom: 170,
             child: Text(
               'Your Mix',
-              style: Theme.of(context).textTheme.headlineLarge!
-                  .apply(color: Colors.black),
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
           ),
 
@@ -57,7 +56,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             bottom: 22,
             child: SizedBox(
               width: MediaQuery.of(context).size.width - 40,
-              height: 130,
+              height: 120,
               child: LiquidGlassLens(
                 style: glassCardStyle,
                 child: InkWell(
@@ -91,10 +90,8 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                             ),
                             Text(
                               "Travel to school",
-                              style: TextStyle(
-                                color: Colors.black,
-                                fontSize: 20,
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium!
+                                  .copyWith(fontSize: 20),
                             ),
                           ],
                         ),

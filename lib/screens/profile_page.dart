@@ -26,7 +26,7 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  late final Future<Profile?> _profile = _loadProfile();
+  late Future<Profile?> _profile = _loadProfile();
   bool _isDeletingAccount = false;
 
   Future<Profile?> _loadProfile() async {
@@ -68,7 +68,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Text(
                   userFacingError(snapshot.error),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.black),
                 ),
               ),
             );
@@ -76,12 +75,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
           final profile = snapshot.data;
           if (profile == null) {
-            return const Center(
-              child: Text(
-                'Profile not found.',
-                style: TextStyle(color: Colors.black),
-              ),
-            );
+            return const Center(child: Text('Profile not found.'));
           }
 
           return ListView(
@@ -93,6 +87,17 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const Divider(height: 1, color: Color(0xFFDDDDDD)),
               _ProfileDetailRow(label: 'User ID', value: profile.userId),
+
+              // edit profile details
+              const Divider(height: 1, color: Color(0xFFDDDDDD)),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.edit_outlined, color: Colors.black),
+                title: const Text('Update account details'),
+                onTap: () => _editAccountDetails(profile),
+              ),
+
+              // sign out and delete account
               const Divider(height: 1, color: Color(0xFFDDDDDD)),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -144,6 +149,131 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  // editing account details
+  Future<void> _editAccountDetails(Profile profile) async {
+    final usernameController = TextEditingController(
+      text: profile.username ?? '',
+    );
+    String? errorMessage;
+    var isSaving = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          Future<void> saveUsername() async {
+            if (isSaving) return;
+            final username = usernameController.text.trim();
+            if (username.isEmpty) {
+              setDialogState(() => errorMessage = 'Please enter a username.');
+              return;
+            }
+
+            setDialogState(() {
+              isSaving = true;
+              errorMessage = null;
+            });
+            try {
+              final client = Supabase.instance.client;
+              final usernameChanged =
+                  username.toLowerCase() !=
+                  (profile.username ?? '').trim().toLowerCase();
+              if (usernameChanged) {
+                final isAvailable = await client.rpc(
+                  'is_username_available',
+                  params: {'candidate_username': username},
+                );
+                if (isAvailable != true) {
+                  setDialogState(() {
+                    isSaving = false;
+                    errorMessage = 'That username is already taken. Please choose another.';
+                  });
+                  return;
+                }
+
+                final updatedProfile = await client
+                    .from('profiles')
+                    .update({'username': username})
+                    .eq('user_id', profile.userId)
+                    .select('user_id')
+                    .maybeSingle();
+                if (updatedProfile == null) {
+                  setDialogState(() {
+                    isSaving = false;
+                    errorMessage =
+                        'Could not save your username. Please try again or '
+                        'contact support.';
+                  });
+                  return;
+                }
+              }
+
+              if (!mounted || !dialogContext.mounted) return;
+              setState(() {
+                _profile = _loadProfile();
+              });
+              Navigator.of(dialogContext).pop();
+            } on PostgrestException catch (error) {
+              debugPrint('Account details update failed: $error');
+              if (!dialogContext.mounted) return;
+              setDialogState(() {
+                isSaving = false;
+                errorMessage = userFacingError(error);
+              });
+            }
+          }
+
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.white,
+            title: const Text('Update account details'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: usernameController,
+                  autofocus: true,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => saveUsername(),
+                  decoration: const InputDecoration(labelText: 'Username'),
+                ),
+                if (errorMessage != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    errorMessage!,
+                    style: const TextStyle(color: Colors.redAccent),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSaving
+                    ? null
+                    : () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: isSaving ? null : saveUsername,
+                child: isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    usernameController.dispose();
+  }
+
+  // error handling for account deletion
   String _deleteAccountFailureMessage(FunctionException error) {
     final details = error.details;
     final code = details is Map ? details['code'] : null;
@@ -189,12 +319,7 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               const Icon(Icons.error_outline, color: Colors.redAccent),
               const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  message,
-                  style: const TextStyle(color: Colors.black),
-                ),
-              ),
+              Expanded(child: Text(message)),
             ],
           ),
         ),
@@ -212,19 +337,15 @@ class _ProfilePageState extends State<ProfilePage> {
           borderRadius: BorderRadius.circular(28),
           side: const BorderSide(color: Color(0xFFDDDDDD)),
         ),
-        title: const Text(
-          'Delete account?',
-          style: TextStyle(color: Colors.black),
-        ),
+        title: const Text('Delete account?'),
         content: const Text(
           'This permanently deletes your account and its associated data. '
           'This action cannot be undone.',
-          style: TextStyle(color: Colors.black87),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.black)),
+            child: const Text('Cancel'),
           ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
@@ -275,12 +396,8 @@ class _ProfileDetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(label, style: const TextStyle(color: Colors.black54)),
-      subtitle: Text(
-        value,
-        style: Theme.of(context).textTheme.bodyLarge!
-            .apply(color: Colors.black),
-      ),
+      title: Text(label),
+      subtitle: Text(value, style: Theme.of(context).textTheme.bodyLarge),
     );
   }
 }

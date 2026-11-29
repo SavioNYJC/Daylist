@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 // add event to user playlist
 class EventData {
   final String id;
@@ -6,6 +7,7 @@ class EventData {
   final String eventName;
   final String? description;
   final String? location;
+  final int? iconCodepoint;
   final DateTime startTime;
   final DateTime endTime;
   final DateTime created_at;
@@ -16,6 +18,7 @@ class EventData {
     required this.eventName,
     this.description,
     this.location,
+    this.iconCodepoint,
     required this.startTime,
     required this.endTime,
     required this.created_at,
@@ -28,8 +31,9 @@ class EventData {
       eventName: map['event_name'] as String,
       description: map['description'] as String?,
       location: map['location'] as String?,
-      startTime: DateTime.parse(map['start_time'] as String),
-      endTime: DateTime.parse(map['end_time'] as String),
+      iconCodepoint: map['icon_codepoint'] as int?,
+      startTime: DateTime.parse(map['start_time'] as String).toLocal(),
+      endTime: DateTime.parse(map['end_time'] as String).toLocal(),
       created_at: DateTime.parse(map['created_at'] as String),
     );
   }
@@ -40,6 +44,7 @@ Future<EventData> addEventData({
   required String eventName,
   String? description,
   String? location,
+  int? iconCodepoint,
   required DateTime startTime,
   required DateTime endTime,
   required String playlistId,
@@ -56,6 +61,7 @@ Future<EventData> addEventData({
     'event_name': eventName,
     'description': description,
     'location': location,
+    'icon_codePoint': iconCodepoint,
     'start_time': startTime.toIso8601String(),
     'end_time': endTime.toIso8601String(),
   };
@@ -69,18 +75,13 @@ Future<EventData> addEventData({
   final event = EventData.fromMap(row);
 
   await Supabase.instance.client.from('playlist_items').insert({
-      'playlist_id': playlistId,
-      'event_id': event.id,
-      'position': position,
+    'playlist_id': playlistId,
+    'event_id': event.id,
+    'position': position,
   });
-// returns an EventData object to use for updating the UI to reflect changes
+  // returns an EventData object to use for updating the UI to reflect changes
   return event;
 }
-
-
-
-
-
 
 // adds a new playlist to user's playlists
 class PlaylistData {
@@ -108,6 +109,7 @@ class PlaylistData {
 
 Future<PlaylistData> addPlaylistData({
   required String playlistName,
+  required DateTime date,
 }) async {
   final user = Supabase.instance.client.auth.currentUser;
 
@@ -118,6 +120,7 @@ Future<PlaylistData> addPlaylistData({
   final data = <String, dynamic>{
     'user_id': user.id,
     'playlist_name': playlistName,
+    "date": date.toIso8601String(),
   };
 
   final row = await Supabase.instance.client
