@@ -39,3 +39,11 @@ const List<IconData> availableEventIcons = [
   Icons.alarm,
   Icons.sports_soccer,
 ];
+
+IconData eventIconForCodepoint(int? codepoint) {
+  if (codepoint == null) return Icons.event_note;
+  return availableEventIcons.firstWhere(
+    (icon) => icon.codePoint == codepoint,
+    orElse: () => Icons.event_note,
+  );
+}

@@ -5,10 +5,24 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const HomeAppBar({super.key, required this.title, required this.titleSize});
+  const HomeAppBar({
+    super.key,
+    required this.title,
+    required this.titleSize,
+    this.activeEventName,
+    this.activeEventIcon,
+    this.activeEventLoading = false,
+    this.activeEventError = false,
+    this.onActiveEventTap,
+  });
 
   final String title;
   final String titleSize;
+  final String? activeEventName;
+  final IconData? activeEventIcon;
+  final bool activeEventLoading;
+  final bool activeEventError;
+  final VoidCallback? onActiveEventTap;
 
   @override
   Size get preferredSize => const Size.fromHeight(320);
@@ -59,41 +73,73 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
               height: 120,
               child: LiquidGlassLens(
                 style: glassCardStyle,
-                child: InkWell(
-                  onTap: () {},
-                  child: Padding(
-                    padding: EdgeInsets.all(10),
-                    child: ListTile(
-                      trailing: LiquidGlassLens(
-                        style: LiquidGlassStyle(color: Color(0xFF0088FF)),
-                        child: IconButton(
-                          onPressed: () {},
-                          icon: Icon(
-                            Icons.arrow_forward,
-                            color: Colors.white,
-                            size: 30,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onActiveEventTap,
+                    borderRadius: BorderRadius.circular(28),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: ListTile(
+                        trailing: LiquidGlassLens(
+                          style: const LiquidGlassStyle(
+                            color: Color(0xFF0088FF),
                           ),
-                        ),
-                      ),
-                      title: Text(
-                        "Currently active",
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      subtitle: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 10),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.directions_car,
-                              color: Colors.black,
+                          child: IconButton(
+                            tooltip: 'Open active event',
+                            onPressed: onActiveEventTap,
+                            icon: const Icon(
+                              Icons.arrow_forward,
+                              color: Colors.white,
                               size: 30,
                             ),
-                            Text(
-                              "Travel to school",
-                              style: Theme.of(context).textTheme.bodyMedium!
-                                  .copyWith(fontSize: 20),
-                            ),
-                          ],
+                          ),
+                        ),
+                        title: Text(
+                          activeEventError
+                              ? 'Schedule unavailable'
+                              : activeEventLoading
+                              ? 'Checking schedule'
+                              : activeEventName == null
+                              ? 'No active events'
+                              : 'Currently active',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Row(
+                            children: [
+                              if (activeEventLoading)
+                                const SizedBox(
+                                  width: 25,
+                                  height: 25,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              else
+                                Icon(
+                                  activeEventIcon ?? Icons.event_note,
+                                  color: Colors.black,
+                                  size: 30,
+                                ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  activeEventError
+                                      ? 'Could not load your current event'
+                                      : activeEventLoading
+                                      ? 'Loading your schedule…'
+                                      : activeEventName ??
+                                            'Nothing is scheduled right now',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodyMedium!
+                                      .copyWith(fontSize: 20),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

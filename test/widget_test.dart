@@ -4,13 +4,154 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:daylist/screens/home_page.dart';
 import 'package:daylist/main.dart';
+import 'package:daylist/components/event_progress_indicator.dart';
+import 'package:daylist/components/now_playing_card.dart';
+import 'package:daylist/components/customappbar.dart';
 import 'package:daylist/screens/pending_blends_page.dart';
 import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/add_content.dart';
 
+HomePage _testHomePage({
+  BlendHomeLoader? blendLoader,
+  BlendInvitationCreator? blendCreator,
+  HomeActiveEventLoader? activeEventLoader,
+}) {
+  return HomePage(
+    blendLoader: blendLoader ?? () async => const BlendHomeData(),
+    blendCreator: blendCreator,
+    playlistLoader: () async => <dynamic>[],
+    activeEventLoader: activeEventLoader ?? () async => null,
+  );
+}
+
 void main() {
+  testWidgets('playlist date does not overlap the back button', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          appBar: CustomAppbar(
+            title: "Today's playlist",
+            subtitle: '29 November',
+          ),
+        ),
+      ),
+    );
+
+    final backButton = tester.getRect(find.byIcon(Icons.chevron_left));
+    final date = tester.getRect(find.text('29 November'));
+    expect(date.top, greaterThanOrEqualTo(backButton.bottom));
+  });
+
+  testWidgets('event progress formats times in device local time', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EventProgressIndicator(
+            startTime: DateTime(2026, 11, 28, 8, 45),
+            endTime: DateTime(2026, 11, 28, 9, 30),
+            clock: () => DateTime(2026, 11, 28, 8, 57),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('0845'), findsOneWidget);
+    expect(find.text('0857'), findsOneWidget);
+    expect(find.text('0930'), findsOneWidget);
+  });
+
+  testWidgets('past event fills its progress track without a dot', (
+    WidgetTester tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EventProgressIndicator(
+            startTime: DateTime(2026, 11, 28, 8, 45),
+            endTime: DateTime(2026, 11, 28, 9, 30),
+            clock: () => DateTime(2026, 11, 28, 10),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Event progress')).value,
+      '100%',
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('now playing controls navigate the selected playlist item', (
+    WidgetTester tester,
+  ) async {
+    var previousTapped = false;
+    var nextTapped = false;
+    var openTapped = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: NowPlayingCard(
+            eventName: 'Travel to school',
+            startTime: DateTime(2026, 11, 28, 8, 45),
+            endTime: DateTime(2026, 11, 28, 9, 30),
+            onPrevious: () => previousTapped = true,
+            onNext: () => nextTapped = true,
+            onOpenEvent: () => openTapped = true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Travel to school'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous playlist item'));
+    await tester.tap(find.byTooltip('Next playlist item'));
+    await tester.tap(find.byTooltip('Show this event in the playlist'));
+
+    expect(previousTapped, isTrue);
+    expect(nextTapped, isTrue);
+    expect(openTapped, isTrue);
+  });
+
+  testWidgets('home active card displays the scheduled active event', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _testHomePage(
+          activeEventLoader: () async => const HomeActiveEvent(
+            name: 'Travel to school',
+            playlistId: 'today-playlist',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Currently active'), findsOneWidget);
+    expect(find.text('Travel to school'), findsOneWidget);
+  });
+
+  testWidgets('home active card notes when no events are active', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(home: _testHomePage(activeEventLoader: () async => null)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No active events'), findsOneWidget);
+    expect(find.text('Nothing is scheduled right now'), findsOneWidget);
+  });
+
   test('event data captures the icon codepoint', () {
     final event = EventData.fromMap({
       'id': 'event-id',
@@ -26,11 +167,7 @@ void main() {
   });
 
   testWidgets('shows the frontend home sections', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: HomePage(blendLoader: () async => const BlendHomeData()),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
     await tester.pumpAndSettle();
 
     expect(find.text('Upcoming playlists'), findsOneWidget);
@@ -52,7 +189,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
-        home: HomePage(
+        home: _testHomePage(
           blendLoader: () async => const BlendHomeData(accepted: [connection]),
         ),
       ),
@@ -60,18 +197,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Edward'), findsOneWidget);
-    expect(find.text('Travel to school'), findsNWidgets(2));
+    expect(find.text('Travel to school'), findsOneWidget);
     expect(find.text('Study physics'), findsOneWidget);
   });
 
   testWidgets('quick action button expands to the three home actions', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: HomePage(blendLoader: () async => const BlendHomeData()),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
     await tester.pumpAndSettle();
 
     final initialButtonRect = tester.getRect(find.byType(FloatingActionButton));
@@ -108,11 +241,7 @@ void main() {
   testWidgets('pending blend action opens the invitations page', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: HomePage(blendLoader: () async => const BlendHomeData()),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Open quick actions'));
@@ -171,8 +300,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: HomePage(
-          blendLoader: () async => const BlendHomeData(),
+        home: _testHomePage(
           blendCreator: (username, dates, description) async {
             createdUsername = username;
             createdDates = dates;
@@ -228,11 +356,7 @@ void main() {
   testWidgets('debug preview opens blend page without another account', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: HomePage(blendLoader: () async => const BlendHomeData()),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
     await tester.pumpAndSettle();
 
     await tester.drag(find.byType(ListView).first, const Offset(0, -160));
