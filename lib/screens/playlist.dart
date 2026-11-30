@@ -221,7 +221,7 @@ class _PlaylistState extends State<Playlist> {
             ? DateFormat("dd MMMM").format(_selectedEventDate!)
             : "Date error",
       ),
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: FutureBuilder(
         future: _eventsFuture,
         builder: (context, snapshot) {
@@ -276,7 +276,7 @@ class _PlaylistState extends State<Playlist> {
                               _setFloatingEvent(eventId, isFloating);
                             },
                             bottomMenu: LiquidGlassLens(
-                              style: opaqueCardStyle,
+                              style: opaqueCardStyleFor(context),
                               child: Padding(
                                 padding: EdgeInsets.all(16),
                                 child: IntrinsicWidth(
@@ -317,7 +317,9 @@ class _PlaylistState extends State<Playlist> {
                                       SizedBox(height: 10),
                                       Divider(
                                         thickness: 1,
-                                        color: Color(0xFF6D6D6D),
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .outlineVariant,
                                       ),
                                       if (visibleEvents[index]["description"] !=
                                           null) ...[
@@ -342,7 +344,7 @@ class _PlaylistState extends State<Playlist> {
                               ),
                             ),
                             floatingChild: LiquidGlassLens(
-                              style: opaqueCardStyle,
+                              style: opaqueCardStyleFor(context),
                               child: Padding(
                                 padding: const EdgeInsets.all(10),
                                 child: ListTile(
@@ -390,7 +392,9 @@ class _PlaylistState extends State<Playlist> {
                                     ),
                                     child: Icon(
                                       eventIcon,
-                                      color: Colors.black,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
                                       size: 30,
                                     ),
                                   ),
@@ -398,7 +402,7 @@ class _PlaylistState extends State<Playlist> {
                                     height: 60,
                                     width: 60,
                                     child: LiquidGlassLens(
-                                      style: opaqueCardStyle,
+                                      style: opaqueCardStyleFor(context),
                                       child: IconButton(
                                         onPressed: () {
                                           // Run edit action
@@ -433,7 +437,9 @@ class _PlaylistState extends State<Playlist> {
                                   ),
                                   child: Icon(
                                     eventIcon,
-                                    color: Colors.black,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
                                     size: 30,
                                   ),
                                 ),
@@ -449,7 +455,9 @@ class _PlaylistState extends State<Playlist> {
                                     SizedBox(
                                       width: 10,
                                       child: Divider(
-                                        color: Colors.black,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .outline,
                                         thickness: 1,
                                       ),
                                     ),
@@ -479,7 +487,7 @@ class _PlaylistState extends State<Playlist> {
                         separatorBuilder: (context, index) {
                           return Divider(
                             thickness: 1,
-                            color: Color(0xFF6D6D6D).withValues(alpha: 0.7),
+                            color: Theme.of(context).colorScheme.outlineVariant,
                           );
                         },
                       ),
@@ -534,7 +542,9 @@ class _PlaylistState extends State<Playlist> {
                               ),
                               onPressed: () {
                                 showModalBottomSheet(
-                                  backgroundColor: Colors.white,
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .surface,
                                   context: context,
                                   isScrollControlled: true,
                                   builder: (context) {
@@ -575,10 +585,16 @@ class _PlaylistState extends State<Playlist> {
                                                             "Choose event icon",
                                                         style: IconButton.styleFrom(
                                                           foregroundColor:
-                                                              Colors.black,
+                                                              Theme.of(context)
+                                                                  .colorScheme
+                                                                  .onSurface,
                                                           side: BorderSide(
-                                                            color: Colors.black
-                                                                .withAlpha(100),
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .outline,
                                                           ),
                                                           shape: RoundedRectangleBorder(
                                                             borderRadius:
@@ -591,7 +607,11 @@ class _PlaylistState extends State<Playlist> {
                                                           final icon = await showModalBottomSheet<IconData>(
                                                             context: context,
                                                             backgroundColor:
-                                                                Colors.white,
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .surface,
                                                             isScrollControlled:
                                                                 true,
                                                             builder: (pickerContext) {
@@ -616,12 +636,13 @@ class _PlaylistState extends State<Playlist> {
                                                                       return IconButton(
                                                                         tooltip: "Select icon",
                                                                         style: IconButton.styleFrom(
-                                                                          foregroundColor:
-                                                                              Colors.black,
+                                                                          foregroundColor: Theme.of(
+                                                                            context,
+                                                                          ).colorScheme.onSurface,
                                                                           side: BorderSide(
-                                                                            color: Colors.black.withAlpha(
-                                                                              60,
-                                                                            ),
+                                                                            color: Theme.of(
+                                                                              context,
+                                                                            ).colorScheme.outline,
                                                                           ),
                                                                           shape: RoundedRectangleBorder(
                                                                             borderRadius: BorderRadius.circular(
@@ -670,22 +691,22 @@ class _PlaylistState extends State<Playlist> {
                                                               20,
                                                             ),
                                                         borderSide: BorderSide(
-                                                          color: Colors.black
-                                                              .withAlpha(60),
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).colorScheme.outline,
                                                         ),
                                                       ),
-                                                      focusedBorder:
-                                                          OutlineInputBorder(
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                  20,
-                                                                ),
-                                                            borderSide:
-                                                                BorderSide(
-                                                                  color: Colors
-                                                                      .black,
-                                                                ),
-                                                          ),
+                                                      focusedBorder: OutlineInputBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              20,
+                                                            ),
+                                                        borderSide: BorderSide(
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).colorScheme.primary,
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
                                                 ),
@@ -728,14 +749,17 @@ class _PlaylistState extends State<Playlist> {
                                                 hintText: "Date",
                                                 suffixIcon: Icon(
                                                   Icons.calendar_today,
-                                                  color: Colors.black54,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
                                                 ),
                                                 border: OutlineInputBorder(
                                                   borderRadius:
                                                       BorderRadius.circular(20),
                                                   borderSide: BorderSide(
-                                                    color: Colors.black
-                                                        .withAlpha(60),
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .outline,
                                                   ),
                                                 ),
                                                 focusedBorder:
@@ -745,7 +769,9 @@ class _PlaylistState extends State<Playlist> {
                                                             20,
                                                           ),
                                                       borderSide: BorderSide(
-                                                        color: Colors.black,
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .primary,
                                                       ),
                                                     ),
                                               ),
@@ -791,7 +817,9 @@ class _PlaylistState extends State<Playlist> {
                                                       hintText: "Start Time",
                                                       suffixIcon: Icon(
                                                         Icons.access_time,
-                                                        color: Colors.black54,
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
                                                       ),
                                                       border: OutlineInputBorder(
                                                         borderRadius:
@@ -799,22 +827,22 @@ class _PlaylistState extends State<Playlist> {
                                                               20,
                                                             ),
                                                         borderSide: BorderSide(
-                                                          color: Colors.black
-                                                              .withAlpha(60),
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).colorScheme.outline,
                                                         ),
                                                       ),
-                                                      focusedBorder:
-                                                          OutlineInputBorder(
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                  20,
-                                                                ),
-                                                            borderSide:
-                                                                BorderSide(
-                                                                  color: Colors
-                                                                      .black,
-                                                                ),
-                                                          ),
+                                                      focusedBorder: OutlineInputBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              20,
+                                                            ),
+                                                        borderSide: BorderSide(
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).colorScheme.primary,
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
                                                 ),
@@ -857,7 +885,9 @@ class _PlaylistState extends State<Playlist> {
                                                       hintText: "End Time",
                                                       suffixIcon: Icon(
                                                         Icons.access_time,
-                                                        color: Colors.black54,
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
                                                       ),
                                                       border: OutlineInputBorder(
                                                         borderRadius:
@@ -865,22 +895,22 @@ class _PlaylistState extends State<Playlist> {
                                                               20,
                                                             ),
                                                         borderSide: BorderSide(
-                                                          color: Colors.black
-                                                              .withAlpha(60),
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).colorScheme.outline,
                                                         ),
                                                       ),
-                                                      focusedBorder:
-                                                          OutlineInputBorder(
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                  20,
-                                                                ),
-                                                            borderSide:
-                                                                BorderSide(
-                                                                  color: Colors
-                                                                      .black,
-                                                                ),
-                                                          ),
+                                                      focusedBorder: OutlineInputBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              20,
+                                                            ),
+                                                        borderSide: BorderSide(
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).colorScheme.primary,
+                                                        ),
+                                                      ),
                                                     ),
                                                   ),
                                                 ),
@@ -907,14 +937,17 @@ class _PlaylistState extends State<Playlist> {
                                                 hintText: "Location",
                                                 suffixIcon: Icon(
                                                   Icons.location_on,
-                                                  color: Colors.black54,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
                                                 ),
                                                 border: OutlineInputBorder(
                                                   borderRadius:
                                                       BorderRadius.circular(20),
                                                   borderSide: BorderSide(
-                                                    color: Colors.black
-                                                        .withAlpha(60),
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .outline,
                                                   ),
                                                 ),
                                                 focusedBorder:
@@ -924,7 +957,9 @@ class _PlaylistState extends State<Playlist> {
                                                             20,
                                                           ),
                                                       borderSide: BorderSide(
-                                                        color: Colors.black,
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .primary,
                                                       ),
                                                     ),
                                               ),
@@ -940,8 +975,9 @@ class _PlaylistState extends State<Playlist> {
                                                   borderRadius:
                                                       BorderRadius.circular(20),
                                                   borderSide: BorderSide(
-                                                    color: Colors.black
-                                                        .withAlpha(60),
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .outline,
                                                   ),
                                                 ),
                                                 focusedBorder:
@@ -951,7 +987,9 @@ class _PlaylistState extends State<Playlist> {
                                                             20,
                                                           ),
                                                       borderSide: BorderSide(
-                                                        color: Colors.black,
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .primary,
                                                       ),
                                                     ),
                                               ),

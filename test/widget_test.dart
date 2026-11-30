@@ -12,6 +12,8 @@ import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/add_content.dart';
+import 'package:daylist/utils/app_theme_mode.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 HomePage _testHomePage({
   BlendHomeLoader? blendLoader,
@@ -388,20 +390,85 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: SettingsPage()));
 
-    final accountPanel = find.byType(LiquidGlassLens);
-    expect(accountPanel, findsOneWidget);
-    expect(
-      find.descendant(of: accountPanel, matching: find.text('Account')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: accountPanel, matching: find.text('Account details')),
-      findsOneWidget,
-    );
+    expect(find.byType(LiquidGlassLens), findsNothing);
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Account details'), findsOneWidget);
     await tester.tap(find.text('Account details'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(ProfilePage), findsOneWidget);
+  });
+
+  testWidgets('profile account details contains the sign out action', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfilePage(
+          profileLoader: () async =>
+              const Profile(userId: 'test-user', username: 'testname'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out'), findsOneWidget);
+  });
+
+  testWidgets('dark mode updates the app theme and persists its setting', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    isDarkModeEnabled.value = false;
+    await tester.pumpWidget(const MyApp(home: SettingsPage()));
+
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      false,
+    );
+    expect(
+      Theme.of(tester.element(find.text('Dark mode'))).brightness,
+      Brightness.light,
+    );
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(isDarkModeEnabled.value, isTrue);
+    expect(preferences.getBool('dark_mode_enabled'), isTrue);
+    expect(
+      Theme.of(tester.element(find.text('Dark mode'))).brightness,
+      Brightness.dark,
+    );
+
+    isDarkModeEnabled.value = false;
+    await loadAppThemePreference();
+    expect(isDarkModeEnabled.value, isTrue);
+
+    await setDarkModeEnabled(false);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('canceling username update closes the dialog cleanly', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfilePage(
+          profileLoader: () async =>
+              const Profile(userId: 'test-user', username: 'testname'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Update account details'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Update account details'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

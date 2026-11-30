@@ -18,12 +18,15 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF38415C), Color(0xFFD1DBFA)],
+          colors: isDarkMode
+              ? const [Color(0xFF171827), Color(0xFF242338)]
+              : const [Color(0xFF38415C), Color(0xFFD1DBFA)],
           stops: [0, 0.5],
         ),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
@@ -63,7 +66,11 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   Widget _buildBackButton(BuildContext context) {
     return IconButton(
       onPressed: () => Navigator.of(context).pop(),
-      icon: const Icon(Icons.chevron_left, color: Colors.black, size: 30),
+      icon: Icon(
+        Icons.chevron_left,
+        color: Theme.of(context).colorScheme.onSurface,
+        size: 30,
+      ),
     );
   }
 }

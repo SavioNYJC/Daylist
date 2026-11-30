@@ -85,10 +85,12 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFDDDDDD)),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           content: Text(message),
         ),
@@ -120,7 +122,6 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const CustomAppbar(
         title: 'Pending blends',
         useLiquidGlassBackButton: false,
@@ -165,15 +166,17 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                     children: [
                       SizedBox(
                         height: MediaQuery.sizeOf(context).height * 0.52,
-                        child: const Center(
+                        child: Center(
                           child: Padding(
-                            padding: EdgeInsets.all(28),
+                            padding: const EdgeInsets.all(28),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.mark_email_read_outlined,
-                                  color: Colors.black54,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                   size: 48,
                                 ),
                                 SizedBox(height: 14),
@@ -267,7 +270,7 @@ class _SectionHeading extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0EDF5),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -301,7 +304,9 @@ class _IncomingInvitationCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: LiquidGlassLens(
-        style: glassCardStyle,
+        style: Theme.of(context).brightness == Brightness.dark
+            ? opaqueCardStyleFor(context)
+            : glassCardStyle,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -360,8 +365,10 @@ class _IncomingInvitationCard extends StatelessWidget {
                     child: FilledButton(
                       onPressed: isResponding ? null : onAccept,
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFE9E5F0),
-                        foregroundColor: Colors.black,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                       child: const Text('Accept'),
@@ -391,7 +398,9 @@ class _OutgoingInvitationCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: LiquidGlassLens(
-        style: glassButtonStyle,
+        style: Theme.of(context).brightness == Brightness.dark
+            ? glassButtonStyle.copyWith(color: const Color(0xFF34323D))
+            : glassButtonStyle,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -426,7 +435,9 @@ class _OutgoingInvitationCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0EDF5),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text(
@@ -466,14 +477,14 @@ class _InvitationDateDetails extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F6F9),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.calendar_today_outlined,
-            color: Color(0xFF51466A),
+            color: Theme.of(context).colorScheme.primary,
             size: 18,
           ),
           const SizedBox(width: 10),
@@ -499,11 +510,11 @@ class _InvitationAvatar extends StatelessWidget {
     final initial = username.isEmpty ? '?' : username[0].toUpperCase();
     return CircleAvatar(
       radius: 23,
-      backgroundColor: const Color(0xFFE9E5F0),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Text(
         initial,
-        style: const TextStyle(
-          color: Color(0xFF4B3A68),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.primary,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),

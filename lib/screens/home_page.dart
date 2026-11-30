@@ -223,10 +223,12 @@ class _HomePageState extends State<HomePage> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFDDDDDD)),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           content: Text(message),
         ),
@@ -239,7 +241,7 @@ class _HomePageState extends State<HomePage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       barrierColor: Colors.black54,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -289,7 +291,7 @@ class _HomePageState extends State<HomePage> {
     // Show action sheet to create new playlist
 
     showModalBottomSheet(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       context: context,
       isScrollControlled: true,
       builder: (context) {
@@ -318,11 +320,15 @@ class _HomePageState extends State<HomePage> {
                     hintText: "Name",
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
-                      borderSide: BorderSide(color: Colors.black.withAlpha(60)),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
-                      borderSide: BorderSide(color: Colors.black),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                 ),
@@ -355,15 +361,19 @@ class _HomePageState extends State<HomePage> {
                     hintText: "Date",
                     suffixIcon: Icon(
                       Icons.calendar_today,
-                      color: Colors.black54,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
-                      borderSide: BorderSide(color: Colors.black.withAlpha(60)),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
-                      borderSide: BorderSide(color: Colors.black),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                 ),
@@ -499,7 +509,6 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: HomeAppBar(
         title: 'My Mix',
         titleSize: 'large',
@@ -581,8 +590,9 @@ class _HomePageState extends State<HomePage> {
                                   if (index > 0)
                                     Divider(
                                       thickness: 1,
-                                      color: Color(0xFF6D6D6D)
-                                          .withValues(alpha: 0.7),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
                                     ),
                                   FutureBuilder<Map<String, DateTime?>>(
                                     future: _playlistTimeRangeFuture(
@@ -662,7 +672,9 @@ class _HomePageState extends State<HomePage> {
                                             ),
                                             child: Icon(
                                               Icons.calendar_month,
-                                              color: Colors.black,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
                                               size: 30,
                                             ),
                                           ),
@@ -697,7 +709,9 @@ class _HomePageState extends State<HomePage> {
                                                   SizedBox(
                                                     width: 10,
                                                     child: Divider(
-                                                      color: Colors.black,
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurface,
                                                       thickness: 1,
                                                     ),
                                                   ),
@@ -777,11 +791,14 @@ class _HomePageState extends State<HomePage> {
               : 'Open quick actions',
           onPressed: () =>
               setState(() => _isActionMenuOpen = !_isActionMenuOpen),
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           elevation: 5,
-          shape: const CircleBorder(
-            side: BorderSide(color: Color(0xFFD6D3DB), width: 1.2),
+          shape: CircleBorder(
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+              width: 1.2,
+            ),
           ),
           child: _isInviting
               ? const SizedBox(
@@ -874,7 +891,9 @@ class _HomePageState extends State<HomePage> {
       onPressed: _openBlendPreview,
       icon: const Icon(Icons.visibility_outlined),
       label: const Text('Preview sample blend'),
-      style: TextButton.styleFrom(foregroundColor: Colors.black),
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+      ),
     ),
   );
 }

@@ -2,6 +2,7 @@ import 'package:app_links/app_links.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/screens/home_page.dart';
 import 'package:daylist/screens/welcome_page.dart';
+import 'package:daylist/utils/app_theme_mode.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -48,33 +49,45 @@ Future<void> main() async {
     publishableKey: 'sb_publishable_GXA7TxGejB3-uTXAI00gbQ_PVVXVrKl',
     authOptions: const FlutterAuthClientOptions(detectSessionInUri: false),
   );
+  await loadAppThemePreference();
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.home});
+
+  final Widget? home;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Daylist',
-      theme: appTheme,
-      home: ValueListenableBuilder<bool>(
-        valueListenable: _emailConfirmationReceived,
-        builder: (context, emailConfirmed, _) {
-          if (!emailConfirmed) {
-            return const AuthGate();
-          }
+    return ValueListenableBuilder<bool>(
+      valueListenable: isDarkModeEnabled,
+      builder: (context, isDarkMode, _) => MaterialApp(
+        title: 'Daylist',
+        theme: appTheme,
+        darkTheme: darkAppTheme,
+        themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
+        home:
+            home ??
+            ValueListenableBuilder<bool>(
+              valueListenable: _emailConfirmationReceived,
+              builder: (context, emailConfirmed, _) {
+                if (!emailConfirmed) {
+                  return const AuthGate();
+                }
 
-          return EmailConfirmedPage(
-            onLogIn: () {
-              Navigator.of(context).push(
-                CupertinoPageRoute<void>(builder: (_) => const LoginPage()),
-              );
-              _emailConfirmationReceived.value = false;
-            },
-          );
-        },
+                return EmailConfirmedPage(
+                  onLogIn: () {
+                    Navigator.of(context).push(
+                      CupertinoPageRoute<void>(
+                        builder: (_) => const LoginPage(),
+                      ),
+                    );
+                    _emailConfirmationReceived.value = false;
+                  },
+                );
+              },
+            ),
       ),
     );
   }

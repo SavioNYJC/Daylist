@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/screens/profile_page.dart';
-import 'package:daylist/utils/themes.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
+import 'package:daylist/utils/app_theme_mode.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../components/customappbar.dart';
@@ -12,69 +11,84 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const CustomAppbar(
         title: 'App settings',
         useLiquidGlassBackButton: false,
       ),
-      body: LiquidGlassView(
-        backgroundWidget: const ColoredBox(color: Colors.white),
-        child: SafeArea(
-          child: ScrollConfiguration(
-            // Android stretch overscroll can make BackdropFilter glass render black.
-            behavior: const MaterialScrollBehavior().copyWith(
-              overscroll: false,
-            ),
-            child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 20),
-                  child: LiquidGlassLens(
-                    style: glassCardStyle,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                          child: Text(
-                            'Account',
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 16,
-                          endIndent: 16,
-                          color: Color(0xFFDDDDDD),
-                        ),
-                        ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                          ),
-                          leading: const Icon(
-                            Icons.person_outline,
-                            color: Colors.black,
-                          ),
-                          title: const Text('Account details'),
-                          trailing: const Icon(
-                            Icons.chevron_right,
-                            color: Colors.black54,
-                          ),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              CupertinoPageRoute<void>(
-                                builder: (_) => const ProfilePage(),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
+      body: SafeArea(
+        child: ScrollConfiguration(
+          behavior: const MaterialScrollBehavior().copyWith(overscroll: false),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      child: Text(
+                        'Account',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
                     ),
-                  ),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                      ),
+                      leading: const Icon(Icons.person_outline),
+                      title: const Text('Account details'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          CupertinoPageRoute<void>(
+                            builder: (_) => const ProfilePage(),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Appearance',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: isDarkModeEnabled,
+                builder: (context, isDarkMode, _) => SwitchListTile(
+                  secondary: const Icon(Icons.dark_mode_outlined),
+                  title: const Text('Dark mode'),
+                  subtitle: const Text(
+                    'Use a darker appearance throughout Daylist',
+                  ),
+                  value: isDarkMode,
+                  onChanged: (enabled) async {
+                    try {
+                      await setDarkModeEnabled(enabled);
+                    } on StateError catch (error) {
+                      debugPrint(
+                        'Saving the dark mode preference failed: $error',
+                      );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Could not save your appearance setting.',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),

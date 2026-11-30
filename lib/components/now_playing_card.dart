@@ -25,8 +25,10 @@ class NowPlayingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
     return LiquidGlassLens(
-      style: glassCardStyle,
+      style: isDarkMode ? opaqueCardStyleFor(context) : glassCardStyle,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 14, 14, 12),
         child: Column(
@@ -43,7 +45,7 @@ class NowPlayingCard extends StatelessWidget {
                 Icon(
                   eventIcon ?? Icons.event_note,
                   size: 32,
-                  color: Colors.black,
+                  color: colorScheme.onSurface,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -54,8 +56,8 @@ class NowPlayingCard extends StatelessWidget {
                         eventName ?? 'No scheduled events',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF514B59),
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
                           fontSize: 16,
                         ),
                       ),
@@ -63,8 +65,8 @@ class NowPlayingCard extends StatelessWidget {
                         Text(
                           '${DateFormat('HHmm').format(startTime!)} – '
                           '${DateFormat('HHmm').format(endTime!)}',
-                          style: const TextStyle(
-                            color: Color(0xFF514B59),
+                          style: TextStyle(
+                            color: colorScheme.onSurfaceVariant,
                             fontSize: 13,
                           ),
                         ),
@@ -90,26 +92,34 @@ class NowPlayingCard extends StatelessWidget {
             Row(
               children: [
                 LiquidGlassLens(
-                  style: glassButtonStyle,
+                  style: isDarkMode
+                      ? glassButtonStyle.copyWith(
+                          color: const Color(0xFF34323D),
+                        )
+                      : glassButtonStyle,
                   child: IconButton(
                     tooltip: 'Previous playlist item',
                     onPressed: onPrevious,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.skip_previous,
-                      color: Colors.black,
+                      color: colorScheme.onSurface,
                       size: 30,
                     ),
                   ),
                 ),
                 const SizedBox(width: 10),
                 LiquidGlassLens(
-                  style: glassButtonStyle,
+                  style: isDarkMode
+                      ? glassButtonStyle.copyWith(
+                          color: const Color(0xFF34323D),
+                        )
+                      : glassButtonStyle,
                   child: IconButton(
                     tooltip: 'Next playlist item',
                     onPressed: onNext,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.skip_next,
-                      color: Colors.black,
+                      color: colorScheme.onSurface,
                       size: 30,
                     ),
                   ),

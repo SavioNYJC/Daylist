@@ -3,6 +3,7 @@ import 'package:daylist/screens/sign_up_page.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:daylist/utils/themes.dart';
 
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
@@ -21,7 +22,7 @@ class _WelcomePageState extends State<WelcomePage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF0E162F), Color(0xFF404B6C), Color(0xFFD1DBFA)],
+          colors: authGradientColors(context),
           stops: [0.3, 0.6, 1.0],
         ),
       ),
