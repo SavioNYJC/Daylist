@@ -631,16 +631,13 @@ class _HomePageState extends State<HomePage> {
                                           trailing: SizedBox(
                                             width: 48,
                                             height: 48,
-                                            child: LiquidGlassLens(
-                                              style: glassButtonStyle,
-                                              child: IconButton(
-                                                onPressed: () =>
-                                                    _deletePlaylist(playlistId),
-                                                icon: Icon(
-                                                  Icons.delete,
-                                                  size: 30,
-                                                  color: Color(0xffff3b30),
-                                                ),
+                                            child: IconButton(
+                                              onPressed: () =>
+                                                  _deletePlaylist(playlistId),
+                                              icon: Icon(
+                                                Icons.delete,
+                                                size: 30,
+                                                color: Color(0xffff3b30),
                                               ),
                                             ),
                                           ),

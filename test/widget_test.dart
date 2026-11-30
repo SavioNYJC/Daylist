@@ -452,9 +452,11 @@ void main() {
   testWidgets('canceling username update closes the dialog cleanly', (
     WidgetTester tester,
   ) async {
+    SharedPreferences.setMockInitialValues({'dark_mode_enabled': true});
+    await loadAppThemePreference();
     await tester.pumpWidget(
-      MaterialApp(
-        home: ProfilePage(
+      MyApp(
+        home: SettingsPage(
           profileLoader: () async =>
               const Profile(userId: 'test-user', username: 'testname'),
         ),
@@ -462,13 +464,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Account details'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Update account details'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Update account details'), findsOneWidget);
+    expect(find.text('Account details'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(tester.takeException(), isNull);
+    await setDarkModeEnabled(false);
   });
 }

@@ -60,35 +60,33 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: isDarkModeEnabled,
-      builder: (context, isDarkMode, _) => MaterialApp(
-        title: 'Daylist',
-        theme: appTheme,
-        darkTheme: darkAppTheme,
-        themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
-        home:
-            home ??
-            ValueListenableBuilder<bool>(
-              valueListenable: _emailConfirmationReceived,
-              builder: (context, emailConfirmed, _) {
-                if (!emailConfirmed) {
-                  return const AuthGate();
-                }
-
-                return EmailConfirmedPage(
-                  onLogIn: () {
-                    Navigator.of(context).push(
-                      CupertinoPageRoute<void>(
-                        builder: (_) => const LoginPage(),
-                      ),
-                    );
-                    _emailConfirmationReceived.value = false;
-                  },
-                );
-              },
-            ),
+    return MaterialApp(
+      title: 'Daylist',
+      theme: appTheme,
+      builder: (context, child) => ValueListenableBuilder<bool>(
+        valueListenable: isDarkModeEnabled,
+        builder: (context, isDarkMode, _) =>
+            Theme(data: isDarkMode ? darkAppTheme : appTheme, child: child!),
       ),
+      home:
+          home ??
+          ValueListenableBuilder<bool>(
+            valueListenable: _emailConfirmationReceived,
+            builder: (context, emailConfirmed, _) {
+              if (!emailConfirmed) {
+                return const AuthGate();
+              }
+
+              return EmailConfirmedPage(
+                onLogIn: () {
+                  Navigator.of(context).push(
+                    CupertinoPageRoute<void>(builder: (_) => const LoginPage()),
+                  );
+                  _emailConfirmationReceived.value = false;
+                },
+              );
+            },
+          ),
     );
   }
 }

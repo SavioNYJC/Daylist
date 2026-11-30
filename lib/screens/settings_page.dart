@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../components/customappbar.dart';
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.profileLoader});
+
+  final Future<Profile?> Function()? profileLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +46,8 @@ class SettingsPage extends StatelessWidget {
                       onTap: () {
                         Navigator.of(context).push(
                           CupertinoPageRoute<void>(
-                            builder: (_) => const ProfilePage(),
+                            builder: (_) =>
+                                ProfilePage(profileLoader: profileLoader),
                           ),
                         );
                       },
