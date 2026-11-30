@@ -3,6 +3,8 @@ import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/event_location_picker.dart';
 import 'package:daylist/components/floating_list_item.dart';
 import 'package:daylist/components/now_playing_card.dart';
+import 'package:daylist/screens/now_playing_view.dart';
+import 'package:daylist/transitions/slide_up.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
@@ -421,6 +423,26 @@ class _PlaylistState extends State<Playlist> {
                             child: Padding(
                               padding: const EdgeInsets.all(10),
                               child: ListTile(
+                                onTap: () {
+                                  var navigator = Navigator.of(context);
+                                  navigator.push(
+                                    slideUpRoute(
+                                      NowPlayingView(
+                                        eventTitle:
+                                            visibleEvents[index]["event_name"],
+                                        eventIcon: Icon(
+                                          eventIcon,
+                                          color: Color(0xff6d6d6d),
+                                          size: 80,
+                                        ),
+                                        eventLocation:
+                                            visibleEvents[index]["location"],
+                                        notesText:
+                                            visibleEvents[index]["description"],
+                                      ),
+                                    ),
+                                  );
+                                },
                                 title: Text(
                                   visibleEvents[index]["event_name"],
                                   style: Theme.of(context)
@@ -1165,6 +1187,34 @@ class _PlaylistState extends State<Playlist> {
                               : () => _showNowPlayingEvent(
                                   nowPlayingEvent['id'] as String,
                                 ),
+                          onTap: nowPlayingEvent == null
+                              ? null
+                              : () {
+                                  var navigator = Navigator.of(context);
+                                  navigator.push(
+                                    slideUpRoute(
+                                      NowPlayingView(
+                                        eventTitle:
+                                            nowPlayingEvent['event_name']
+                                                as String,
+                                        eventIcon: Icon(
+                                          eventIconForCodepoint(
+                                            nowPlayingEvent["icon_codePoint"]
+                                                as int?,
+                                          ),
+                                          size: 80,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
+                                        eventLocation:
+                                            nowPlayingEvent["location"],
+                                        notesText:
+                                            nowPlayingEvent["description"],
+                                      ),
+                                    ),
+                                  );
+                                },
                         ),
                       ],
                     ),

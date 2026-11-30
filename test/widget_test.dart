@@ -97,6 +97,7 @@ void main() {
     var previousTapped = false;
     var nextTapped = false;
     var openTapped = false;
+    var cardTapped = false;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -108,12 +109,14 @@ void main() {
             onPrevious: () => previousTapped = true,
             onNext: () => nextTapped = true,
             onOpenEvent: () => openTapped = true,
+            onTap: () => cardTapped = true,
           ),
         ),
       ),
     );
 
     expect(find.text('Travel to school'), findsOneWidget);
+    await tester.tap(find.text('Now playing'));
     await tester.tap(find.byTooltip('Previous playlist item'));
     await tester.tap(find.byTooltip('Next playlist item'));
     await tester.tap(find.byTooltip('Show this event in the playlist'));
@@ -121,6 +124,7 @@ void main() {
     expect(previousTapped, isTrue);
     expect(nextTapped, isTrue);
     expect(openTapped, isTrue);
+    expect(cardTapped, isTrue);
   });
 
   testWidgets('home active card displays the scheduled active event', (
