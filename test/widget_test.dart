@@ -400,6 +400,32 @@ void main() {
     expect(find.byType(ProfilePage), findsOneWidget);
   });
 
+  testWidgets('settings page uses standard Material font sizes', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp(home: SettingsPage()));
+
+    expect(
+      tester.widget<Text>(find.text('App settings')).style?.fontSize,
+      22,
+    );
+    expect(
+      tester.widget<Text>(find.text('Account')).style?.fontSize,
+      16,
+    );
+    expect(
+      tester.widget<Text>(find.text('Appearance')).style?.fontSize,
+      16,
+    );
+    expect(
+      tester
+          .widget<Text>(find.text('Use a darker appearance throughout Daylist'))
+          .style
+          ?.fontSize,
+      14,
+    );
+  });
+
   testWidgets('profile account details contains the sign out action', (
     WidgetTester tester,
   ) async {
