@@ -393,37 +393,29 @@ void main() {
     expect(find.byType(LiquidGlassLens), findsNothing);
     expect(find.text('Account'), findsOneWidget);
     expect(find.text('Account details'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Appearance')).style?.fontSize,
+      tester.widget<Text>(find.text('Account')).style?.fontSize,
+    );
+    final appearanceFontSize = tester
+        .widget<Text>(find.text('Appearance'))
+        .style!
+        .fontSize!;
+    final darkModeFontSize = tester
+        .widget<Text>(find.text('Dark mode'))
+        .style!
+        .fontSize!;
+    final descriptionFontSize = tester
+        .widget<Text>(find.text('Use a darker appearance throughout Daylist'))
+        .style!
+        .fontSize!;
+    expect(darkModeFontSize, greaterThan(descriptionFontSize));
+    expect(darkModeFontSize, lessThan(appearanceFontSize));
     await tester.tap(find.text('Account details'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(ProfilePage), findsOneWidget);
-  });
-
-  testWidgets('settings page uses standard Material font sizes', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MyApp(home: SettingsPage()));
-
-    expect(
-      tester.widget<Text>(find.text('App settings')).style?.fontSize,
-      22,
-    );
-    expect(
-      tester.widget<Text>(find.text('Account')).style?.fontSize,
-      16,
-    );
-    expect(
-      tester.widget<Text>(find.text('Appearance')).style?.fontSize,
-      16,
-    );
-    expect(
-      tester
-          .widget<Text>(find.text('Use a darker appearance throughout Daylist'))
-          .style
-          ?.fontSize,
-      14,
-    );
   });
 
   testWidgets('profile account details contains the sign out action', (

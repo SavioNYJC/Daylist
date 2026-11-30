@@ -7,13 +7,11 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.useLiquidGlassBackButton = true,
     this.subtitle,
-    this.titleStyle,
   });
 
   final String title;
   final bool useLiquidGlassBackButton;
   final String? subtitle;
-  final TextStyle? titleStyle;
 
   @override
   Size get preferredSize => const Size.fromHeight(180);
@@ -57,7 +55,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
             bottom: 22,
             child: Text(
               title,
-              style: titleStyle ?? Theme.of(context).textTheme.headlineLarge,
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
           ),
         ],

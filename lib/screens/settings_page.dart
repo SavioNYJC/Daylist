@@ -12,16 +12,10 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final sectionHeadingStyle = textTheme.titleMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-    );
-
     return Scaffold(
-      appBar: CustomAppbar(
+      appBar: const CustomAppbar(
         title: 'App settings',
         useLiquidGlassBackButton: false,
-        titleStyle: textTheme.titleLarge,
       ),
       body: SafeArea(
         child: ScrollConfiguration(
@@ -36,7 +30,10 @@ class SettingsPage extends StatelessWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      child: Text('Account', style: sectionHeadingStyle),
+                      child: Text(
+                        'Account',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
                     ),
                     const Divider(height: 1, indent: 16, endIndent: 16),
                     ListTile(
@@ -61,16 +58,23 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 24),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text('Appearance', style: sectionHeadingStyle),
+                child: Text(
+                  'Appearance',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
               ),
               ValueListenableBuilder<bool>(
                 valueListenable: isDarkModeEnabled,
                 builder: (context, isDarkMode, _) => SwitchListTile(
                   secondary: const Icon(Icons.dark_mode_outlined),
-                  title: const Text('Dark mode'),
+                  title: Text(
+                    'Dark mode',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                   subtitle: Text(
                     'Use a darker appearance throughout Daylist',
-                    style: textTheme.bodyMedium?.copyWith(fontSize: 14),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontSize: 16),
                   ),
                   value: isDarkMode,
                   onChanged: (enabled) async {
