@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:daylist/screens/home_page.dart';
 import 'package:daylist/screens/create_blend_dialog.dart';
 import 'package:daylist/components/profile_avatar.dart';
+import 'package:daylist/components/accepted_blend_card.dart';
 import 'package:daylist/main.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/now_playing_card.dart';
@@ -180,6 +181,38 @@ void main() {
 
     expect(find.text('Upcoming playlists'), findsOneWidget);
     expect(find.text('Blends'), findsOneWidget);
+  });
+
+  testWidgets('blend card grows with large system text instead of clipping', (
+    WidgetTester tester,
+  ) async {
+    const connection = BlendConnection(
+      user1Id: 'current-user',
+      user2Id: 'friend-user',
+      otherUserId: 'friend-user',
+      otherUsername: 'Edward',
+      status: 'accepted',
+      isIncoming: false,
+      myPreviewEvent: 'Travel to school',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Scaffold(
+            body: ListView(
+              children: [
+                AcceptedBlendCard(connection: connection, onTap: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('You + Edward'), findsOneWidget);
+    expect(find.text('Nothing scheduled'), findsOneWidget);
   });
 
   testWidgets('pulling down on the home page reloads blends', (
