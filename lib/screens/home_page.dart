@@ -230,7 +230,10 @@ class _HomePageState extends State<HomePage> {
               color: Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
-          content: Text(message),
+          content: Text(
+            message,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
         ),
       );
   }
@@ -247,7 +250,11 @@ class _HomePageState extends State<HomePage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       clipBehavior: Clip.antiAlias,
-      builder: (_) => const CreateBlendDialog(),
+      builder: (_) => CreateBlendDialog(
+        usernameSearch: widget.blendCreator == null
+            ? _blendService.searchUsernames
+            : null,
+      ),
     );
     if (draft == null || !mounted) return;
 

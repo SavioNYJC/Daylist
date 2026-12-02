@@ -92,7 +92,10 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
               color: Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
-          content: Text(message),
+          content: Text(
+            message,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+          ),
         ),
       );
   }
