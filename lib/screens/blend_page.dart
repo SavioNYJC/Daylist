@@ -192,7 +192,7 @@ class _DayChip extends StatelessWidget {
               Text(
                 isToday ? 'Today' : DateFormat.E().format(day),
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppFontSize.small,
                   color: foreground.withValues(alpha: 0.8),
                 ),
               ),
@@ -200,7 +200,7 @@ class _DayChip extends StatelessWidget {
               Text(
                 '${day.day}',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: AppFontSize.title,
                   fontWeight: FontWeight.w700,
                   color: foreground,
                 ),
@@ -228,14 +228,17 @@ class _DayHeading extends StatelessWidget {
         Text(
           isToday ? 'Today' : DateFormat.EEEE().format(day),
           style: TextStyle(
-            fontSize: 22,
+            fontSize: AppFontSize.title,
             fontWeight: FontWeight.w700,
             color: colors.onSurface,
           ),
         ),
         Text(
           DateFormat.MMMMd().format(day),
-          style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+          style: TextStyle(
+            fontSize: AppFontSize.small,
+            color: colors.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -259,7 +262,7 @@ class _BlendNote extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 15,
+          fontSize: AppFontSize.body,
           fontStyle: FontStyle.italic,
           color: colors.onSurfaceVariant,
         ),
@@ -285,7 +288,10 @@ class _ScheduleColumn extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontSize: AppFontSize.body,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         if (events.isEmpty)
@@ -353,7 +359,7 @@ class _ScheduleCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: AppFontSize.body,
                   fontWeight: FontWeight.w600,
                   color: titleColor,
                 ),
@@ -364,7 +370,7 @@ class _ScheduleCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: AppFontSize.small,
                   color: colors.onSurfaceVariant,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),

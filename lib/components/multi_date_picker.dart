@@ -1,3 +1,4 @@
+import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -109,7 +110,7 @@ class _MultiDatePickerDialogState extends State<_MultiDatePickerDialog> {
             child: AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 180),
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppFontSize.body,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
                 color: isSelected
                     ? Colors.white
@@ -155,7 +156,7 @@ class _MultiDatePickerDialogState extends State<_MultiDatePickerDialog> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: colors.onSurface,
-                      fontSize: 17,
+                      fontSize: AppFontSize.large,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -210,7 +211,10 @@ class _MultiDatePickerDialogState extends State<_MultiDatePickerDialog> {
             const SizedBox(height: 8),
             Text(
               '${_selected.length} of ${widget.maxDates} days selected',
-              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 14),
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: AppFontSize.small,
+              ),
             ),
           ],
         ),

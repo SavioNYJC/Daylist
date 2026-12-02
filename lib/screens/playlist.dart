@@ -426,7 +426,7 @@ class _PlaylistState extends State<Playlist> {
           time,
           key: key,
           // Fixed-width digits stop the row jittering as times change.
-          style: Theme.of(context).textTheme.bodySmall
+          style: Theme.of(context).textTheme.bodyMedium
               ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         ),
       ),
@@ -1483,7 +1483,7 @@ class _PlaylistState extends State<Playlist> {
                                                     "Create",
                                                     style: Theme.of(context)
                                                         .textTheme
-                                                        .labelMedium,
+                                                        .titleMedium,
                                                   ),
                                                   onPressed: () async {
                                                     var navigator =

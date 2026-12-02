@@ -43,7 +43,7 @@ class AcceptedBlendCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: AppFontSize.large,
                         fontWeight: FontWeight.w700,
                         color: colors.onSurface,
                       ),
@@ -145,7 +145,7 @@ class _MemberPreview extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: AppFontSize.small,
             color: colors.onSurfaceVariant,
           ),
         ),
@@ -155,7 +155,7 @@ class _MemberPreview extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: AppFontSize.body,
             fontWeight: event == null ? FontWeight.w400 : FontWeight.w600,
             fontStyle: event == null ? FontStyle.italic : FontStyle.normal,
             color: event == null ? colors.onSurfaceVariant : colors.onSurface,

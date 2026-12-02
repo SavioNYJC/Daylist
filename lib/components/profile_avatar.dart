@@ -1,3 +1,5 @@
+import 'package:daylist/utils/themes.dart';
+
 import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
@@ -212,7 +214,7 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
             'Profile icon',
             style: TextStyle(
               color: colors.onSurface,
-              fontSize: 24,
+              fontSize: AppFontSize.subheadline,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -269,7 +271,7 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
             _hasPhoto ? 'Icon (shown if your photo can’t load)' : 'Icon',
             style: TextStyle(
               color: colors.onSurface,
-              fontSize: 16,
+              fontSize: AppFontSize.body,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -290,7 +292,7 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
                       ? widget.username!.trim()[0].toUpperCase()
                       : '?',
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: AppFontSize.large,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -309,7 +311,7 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
             'Colour',
             style: TextStyle(
               color: colors.onSurface,
-              fontSize: 16,
+              fontSize: AppFontSize.body,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -361,7 +363,10 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
             ),
             child: const Text(
               'Save',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: AppFontSize.body,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

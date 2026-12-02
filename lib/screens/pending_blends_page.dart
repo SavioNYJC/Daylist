@@ -187,7 +187,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                                 Text(
                                   'No pending invitations',
                                   style: TextStyle(
-                                    fontSize: 20,
+                                    fontSize: AppFontSize.title,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -214,7 +214,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                   children: [
                     const Text(
                       'Review the blend requests you have received and sent.',
-                      style: TextStyle(fontSize: 15),
+                      style: TextStyle(fontSize: AppFontSize.body),
                     ),
                     const SizedBox(height: 22),
                     if (data.incoming.isNotEmpty) ...[
@@ -268,7 +268,10 @@ class _SectionHeading extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              fontSize: AppFontSize.title,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(width: 8),
           Container(
@@ -279,7 +282,10 @@ class _SectionHeading extends StatelessWidget {
             ),
             child: Text(
               '$count',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontSize: AppFontSize.small,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -331,14 +337,14 @@ class _IncomingInvitationCard extends StatelessWidget {
                         Text(
                           invitation.otherUsername,
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: AppFontSize.large,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 3),
                         const Text(
                           'Invited you to blend',
-                          style: TextStyle(fontSize: 13),
+                          style: TextStyle(fontSize: AppFontSize.small),
                         ),
                       ],
                     ),
@@ -351,7 +357,7 @@ class _IncomingInvitationCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   invitation.description!,
-                  style: const TextStyle(fontSize: 15),
+                  style: const TextStyle(fontSize: AppFontSize.body),
                 ),
               ],
               const SizedBox(height: 16),
@@ -429,14 +435,14 @@ class _OutgoingInvitationCard extends StatelessWidget {
                         Text(
                           invitation.otherUsername,
                           style: const TextStyle(
-                            fontSize: 17,
+                            fontSize: AppFontSize.large,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 3),
                         const Text(
                           'Invitation sent',
-                          style: TextStyle(fontSize: 13),
+                          style: TextStyle(fontSize: AppFontSize.small),
                         ),
                       ],
                     ),
@@ -455,7 +461,7 @@ class _OutgoingInvitationCard extends StatelessWidget {
                     child: const Text(
                       'Pending',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppFontSize.small,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -468,7 +474,7 @@ class _OutgoingInvitationCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   invitation.description!,
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: AppFontSize.small),
                 ),
               ],
             ],
@@ -503,7 +509,10 @@ class _InvitationDateDetails extends StatelessWidget {
           Expanded(
             child: Text(
               summary,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              style: const TextStyle(
+                fontSize: AppFontSize.small,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

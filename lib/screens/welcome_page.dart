@@ -48,7 +48,7 @@ class _WelcomePageState extends State<WelcomePage> {
                   Text(
                     "Organize your day into playlists, share schedules with others and live a more productive life.",
                     style: Theme.of(context).textTheme.bodyMedium!
-                        .copyWith(fontSize: 20)
+                        .copyWith(fontSize: AppFontSize.title)
                         .apply(color: Colors.white),
                   ),
                   SizedBox(height: 40),
@@ -65,7 +65,7 @@ class _WelcomePageState extends State<WelcomePage> {
                   LiquidGlassButton(
                     child: Text(
                       "Register",
-                      style: Theme.of(context).textTheme.labelMedium!
+                      style: Theme.of(context).textTheme.titleMedium!
                           .apply(color: Colors.white),
                     ),
                     onPressed: () {
@@ -95,7 +95,7 @@ class _WelcomePageState extends State<WelcomePage> {
                     },
                     child: Text(
                       'Log in',
-                      style: Theme.of(context).textTheme.labelMedium!
+                      style: Theme.of(context).textTheme.titleMedium!
                           .apply(color: Colors.white),
                     ),
                   ),

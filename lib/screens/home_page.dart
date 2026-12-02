@@ -409,7 +409,7 @@ class _HomePageState extends State<HomePage> {
                   style: glassButtonStyle,
                   child: Text(
                     "Create",
-                    style: Theme.of(context).textTheme.labelMedium,
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   onPressed: () async {
                     var navigator = Navigator.of(context);
@@ -718,7 +718,7 @@ class _HomePageState extends State<HomePage> {
                                                   visiblePlaylists[index]["playlist_name"],
                                                   style: Theme.of(context)
                                                       .textTheme
-                                                      .bodySmall,
+                                                      .bodyMedium,
                                                   textAlign: TextAlign.left,
                                                 ),
                                                 SizedBox(height: 4),
@@ -733,7 +733,7 @@ class _HomePageState extends State<HomePage> {
                                                                 ),
                                                       style: Theme.of(context)
                                                           .textTheme
-                                                          .bodySmall,
+                                                          .bodyMedium,
                                                     ),
                                                     SizedBox(width: 6),
                                                     SizedBox(
@@ -754,7 +754,7 @@ class _HomePageState extends State<HomePage> {
                                                             ).format(latestEnd),
                                                       style: Theme.of(context)
                                                           .textTheme
-                                                          .bodySmall,
+                                                          .bodyMedium,
                                                     ),
                                                   ],
                                                 ),

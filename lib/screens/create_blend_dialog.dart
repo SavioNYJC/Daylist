@@ -1,3 +1,4 @@
+import 'package:daylist/utils/themes.dart';
 import 'package:daylist/components/multi_date_picker.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/services/blend_service.dart';
@@ -207,7 +208,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 'Create new blend',
                 style: TextStyle(
                   color: colorScheme.onSurface,
-                  fontSize: 27,
+                  fontSize: AppFontSize.subheadline,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -216,7 +217,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 'Username',
                 style: TextStyle(
                   color: colorScheme.onSurface,
-                  fontSize: 16,
+                  fontSize: AppFontSize.body,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -235,18 +236,18 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                       textInputAction: TextInputAction.next,
                       style: TextStyle(
                         color: colorScheme.onSurface,
-                        fontSize: 16,
+                        fontSize: AppFontSize.body,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Enter their username',
                         hintStyle: TextStyle(
                           color: colorScheme.onSurfaceVariant,
-                          fontSize: 16,
+                          fontSize: AppFontSize.body,
                         ),
                         errorText: _usernameError,
                         errorStyle: TextStyle(
                           color: colorScheme.error,
-                          fontSize: 15,
+                          fontSize: AppFontSize.body,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
                         ),
@@ -299,7 +300,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                                 'Blend dates',
                                 style: TextStyle(
                                   color: colorScheme.onSurface,
-                                  fontSize: 16,
+                                  fontSize: AppFontSize.body,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -308,7 +309,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                                 'Choose up to 7 days to compare',
                                 style: TextStyle(
                                   color: colorScheme.onSurfaceVariant,
-                                  fontSize: 14,
+                                  fontSize: AppFontSize.small,
                                 ),
                               ),
                             ],
@@ -323,7 +324,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                           label: const Text(
                             'Choose dates',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: AppFontSize.body,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -344,7 +345,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                           'No dates selected yet',
                           style: TextStyle(
                             color: colorScheme.onSurfaceVariant,
-                            fontSize: 15,
+                            fontSize: AppFontSize.body,
                           ),
                         ),
                       )
@@ -361,7 +362,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                                 label: Text(_formatDate(date)),
                                 labelStyle: TextStyle(
                                   color: colorScheme.onSurface,
-                                  fontSize: 15,
+                                  fontSize: AppFontSize.body,
                                 ),
                                 backgroundColor:
                                     colorScheme.surfaceContainerHighest,
@@ -382,7 +383,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                           _datesError!,
                           style: TextStyle(
                             color: colorScheme.error,
-                            fontSize: 15,
+                            fontSize: AppFontSize.body,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -395,7 +396,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 'Description (optional)',
                 style: TextStyle(
                   color: colorScheme.onSurface,
-                  fontSize: 16,
+                  fontSize: AppFontSize.body,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -404,16 +405,19 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 controller: _descriptionController,
                 maxLines: 3,
                 maxLength: 300,
-                style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
+                style: TextStyle(
+                  color: colorScheme.onSurface,
+                  fontSize: AppFontSize.body,
+                ),
                 decoration: InputDecoration(
                   hintText: 'What would you like to plan together?',
                   hintStyle: TextStyle(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 16,
+                    fontSize: AppFontSize.body,
                   ),
                   counterStyle: TextStyle(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 13,
+                    fontSize: AppFontSize.small,
                   ),
                   alignLabelWithHint: true,
                   filled: true,
@@ -446,7 +450,10 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 ),
                 child: const Text(
                   'Create',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: AppFontSize.body,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

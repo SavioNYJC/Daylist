@@ -16,6 +16,7 @@ import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
+import 'package:daylist/utils/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 HomePage _testHomePage({
@@ -477,7 +478,7 @@ void main() {
     );
     expect(
       tester.widget<Text>(find.text('Create new blend')).style?.fontSize,
-      27,
+      AppFontSize.subheadline,
     );
     expect(find.text('Username'), findsOneWidget);
     await tester.ensureVisible(find.text('Create'));
@@ -486,7 +487,7 @@ void main() {
     await tester.pumpAndSettle();
     final usernameError = tester.widget<Text>(find.text('Enter a username.'));
     expect(usernameError.style?.color, const Color(0xFFB3261E));
-    expect(usernameError.style?.fontSize, 15);
+    expect(usernameError.style?.fontSize, AppFontSize.body);
 
     await tester.ensureVisible(find.text('Choose dates'));
     await tester.tap(find.text('Choose dates'));

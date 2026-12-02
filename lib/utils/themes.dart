@@ -27,33 +27,65 @@ ThemeData _createAppTheme(Brightness brightness) {
   return base.copyWith(
     textTheme: textTheme.copyWith(
       headlineLarge: textTheme.headlineLarge?.copyWith(
-        fontSize: 40,
+        fontSize: AppFontSize.display,
         fontWeight: FontWeight.bold,
         letterSpacing: -1,
       ),
       headlineMedium: textTheme.headlineMedium?.copyWith(
-        fontSize: 32,
+        fontSize: AppFontSize.headline,
         fontWeight: FontWeight.bold,
         letterSpacing: -0.5,
       ),
       headlineSmall: textTheme.headlineSmall?.copyWith(
-        fontSize: 24,
+        fontSize: AppFontSize.subheadline,
         fontWeight: FontWeight.bold,
         letterSpacing: -0.5,
       ),
-      bodyMedium: textTheme.bodyMedium?.copyWith(fontSize: 18),
-      bodySmall: textTheme.bodySmall?.copyWith(
-        fontSize: 18,
-        fontWeight: FontWeight.w400,
+      displayMedium: textTheme.displayMedium?.copyWith(
+        fontSize: AppFontSize.subheadline,
       ),
-      labelMedium: textTheme.labelMedium?.copyWith(
-        fontSize: 18,
+      titleLarge: textTheme.titleLarge?.copyWith(
+        fontSize: AppFontSize.title,
+        fontWeight: FontWeight.w700,
+      ),
+      titleMedium: textTheme.titleMedium?.copyWith(
+        fontSize: AppFontSize.large,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.25,
       ),
-      displayMedium: textTheme.displayMedium?.copyWith(fontSize: 24),
+      titleSmall: textTheme.titleSmall?.copyWith(
+        fontSize: AppFontSize.body,
+        fontWeight: FontWeight.w600,
+      ),
+      // List tile titles use bodyLarge and subtitles bodyMedium, so these
+      // must step down: 18 > 16 > 14.
+      bodyLarge: textTheme.bodyLarge?.copyWith(fontSize: AppFontSize.large),
+      bodyMedium: textTheme.bodyMedium?.copyWith(fontSize: AppFontSize.body),
+      bodySmall: textTheme.bodySmall?.copyWith(fontSize: AppFontSize.small),
+      labelLarge: textTheme.labelLarge?.copyWith(
+        fontSize: AppFontSize.body,
+        fontWeight: FontWeight.w600,
+      ),
+      labelMedium: textTheme.labelMedium?.copyWith(
+        fontSize: AppFontSize.small,
+        fontWeight: FontWeight.w600,
+      ),
+      labelSmall: textTheme.labelSmall?.copyWith(fontSize: AppFontSize.small),
     ),
   );
+}
+
+/// The app's only font sizes. Use these (or the theme's text styles,
+/// which are built from them) instead of raw numbers. All scale with the
+/// device's text-size setting; 14 is the smallest so text stays readable.
+abstract final class AppFontSize {
+  static const double small = 14;
+  static const double body = 16;
+  static const double large = 18;
+  static const double title = 22;
+  static const double subheadline = 24;
+  static const double headline = 28;
+  static const double display = 40;
 }
 
 final appTheme = _createAppTheme(Brightness.light);

@@ -131,7 +131,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 Text(
                   "Sign up",
                   style: TextStyle(
-                    fontSize: 40,
+                    fontSize: AppFontSize.display,
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
@@ -185,7 +185,7 @@ class _SignUpPageState extends State<SignUpPage> {
                   label: "Create account",
                   child: Text(
                     'Create account',
-                    style: Theme.of(context).textTheme.labelMedium!
+                    style: Theme.of(context).textTheme.titleMedium!
                         .apply(color: Colors.white),
                   ),
                 ),
@@ -205,7 +205,7 @@ class _SignUpPageState extends State<SignUpPage> {
                   },
                   child: Text(
                     'Log in',
-                    style: Theme.of(context).textTheme.labelMedium!
+                    style: Theme.of(context).textTheme.titleMedium!
                         .apply(color: Colors.white),
                   ),
                 ),

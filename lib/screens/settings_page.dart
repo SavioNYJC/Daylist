@@ -22,45 +22,24 @@ class SettingsPage extends StatelessWidget {
         child: ScrollConfiguration(
           behavior: const MaterialScrollBehavior().copyWith(overscroll: false),
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      child: Text(
-                        'Account',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 16, endIndent: 16),
-                    _AccountTile(profileLoader: profileLoader),
-                  ],
-                ),
-              ),
+              const _SectionHeader('Account'),
+              _AccountTile(profileLoader: profileLoader),
               const SizedBox(height: 24),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Appearance',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-              ),
+              const _SectionHeader('Appearance'),
               ValueListenableBuilder<bool>(
                 valueListenable: isDarkModeEnabled,
                 builder: (context, isDarkMode, _) => SwitchListTile(
                   secondary: const Icon(Icons.dark_mode_outlined),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   title: Text(
                     'Dark mode',
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
                   subtitle: Text(
                     'Use a darker appearance throughout Daylist',
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(fontSize: 16),
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   value: isDarkMode,
                   onChanged: (enabled) async {
@@ -136,6 +115,27 @@ class _AccountTileState extends State<_AccountTile> {
           });
         }
       },
+    );
+  }
+}
+
+/// Same header + divider for every settings section so they line up.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(title, style: Theme.of(context).textTheme.headlineSmall),
+        ),
+        const Divider(height: 1, indent: 16, endIndent: 16),
+      ],
     );
   }
 }

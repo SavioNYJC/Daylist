@@ -83,7 +83,7 @@ class _LoginPageState extends State<LoginPage> {
                 Text(
                   "Log in",
                   style: TextStyle(
-                    fontSize: 40,
+                    fontSize: AppFontSize.display,
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
