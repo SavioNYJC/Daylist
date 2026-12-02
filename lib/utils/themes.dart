@@ -59,10 +59,13 @@ ThemeData _createAppTheme(Brightness brightness) {
 final appTheme = _createAppTheme(Brightness.light);
 final darkAppTheme = _createAppTheme(Brightness.dark);
 
+const daylistPastelBlue = Color(0xFFD1DBFA);
+const daylistDarkBlue = Color(0xFF404B6C);
+
 List<Color> authGradientColors(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
     ? const [Color(0xFF090B13), Color(0xFF171D2C), Color(0xFF242338)]
-    : const [Color(0xFF0E162F), Color(0xFF404B6C), Color(0xFFD1DBFA)];
+    : const [Color(0xFF0E162F), daylistDarkBlue, daylistPastelBlue];
 
 // Liquid glass themes
 var glassCardStyle = LiquidGlassStyle(

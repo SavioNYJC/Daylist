@@ -7,11 +7,13 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.useLiquidGlassBackButton = true,
     this.subtitle,
+    this.action,
   });
 
   final String title;
   final bool useLiquidGlassBackButton;
   final String? subtitle;
+  final Widget? action;
 
   @override
   Size get preferredSize => const Size.fromHeight(220);
@@ -38,10 +40,16 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
           children: [
             const SizedBox(height: 50),
             Padding(
-              padding: const EdgeInsets.only(left: 24),
-              child: useLiquidGlassBackButton
-                  ? LiquidGlassLens(child: _buildBackButton(context))
-                  : _buildBackButton(context),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(
+                children: [
+                  useLiquidGlassBackButton
+                      ? LiquidGlassLens(child: _buildBackButton(context))
+                      : _buildBackButton(context),
+                  const Spacer(),
+                  ?action,
+                ],
+              ),
             ),
             const SizedBox(height: 20),
             SizedBox(
