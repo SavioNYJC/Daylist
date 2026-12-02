@@ -7,12 +7,16 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.useLiquidGlassBackButton = true,
     this.subtitle,
+    this.caption,
     this.action,
   });
 
   final String title;
   final bool useLiquidGlassBackButton;
   final String? subtitle;
+
+  /// Optional line(s) shown below the title, e.g. a blend's description.
+  final String? caption;
   final Widget? action;
 
   @override
@@ -52,19 +56,22 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
             const SizedBox(height: 20),
-            SizedBox(
-              height: 28,
-              child: subtitle == null
-                  ? null
-                  : Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Text(
-                        subtitle!,
-                        style: Theme.of(context).textTheme.bodyMedium!
-                            .apply(fontWeightDelta: 1),
+            // The slot above the title is only reserved when it's used or
+            // there's no caption, so a caption gets room for two lines.
+            if (subtitle != null || caption == null)
+              SizedBox(
+                height: 28,
+                child: subtitle == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Text(
+                          subtitle!,
+                          style: Theme.of(context).textTheme.bodyMedium!
+                              .apply(fontWeightDelta: 1),
+                        ),
                       ),
-                    ),
-            ),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Text(
@@ -73,6 +80,20 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
                 softWrap: true,
               ),
             ),
+            if (caption case final caption?)
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(32, 4, 32, 0),
+                  child: Text(
+                    caption,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

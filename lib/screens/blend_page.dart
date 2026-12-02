@@ -52,6 +52,9 @@ class _BlendPageState extends State<BlendPage> {
     return Scaffold(
       appBar: CustomAppbar(
         title: 'You + ${widget.connection.otherUsername}',
+        caption: widget.connection.description?.trim().isNotEmpty == true
+            ? widget.connection.description!.trim()
+            : null,
         useLiquidGlassBackButton: false,
       ),
       body: SafeArea(
@@ -60,10 +63,6 @@ class _BlendPageState extends State<BlendPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             children: [
-              if (widget.connection.description?.isNotEmpty == true) ...[
-                _BlendNote(text: widget.connection.description!),
-                const SizedBox(height: 20),
-              ],
               if (_availableDays.length > 1) ...[
                 SizedBox(
                   height: 68,
@@ -241,32 +240,6 @@ class _DayHeading extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// The invitation message, shown as a quote rather than a boxed field.
-class _BlendNote extends StatelessWidget {
-  const _BlendNote({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.only(left: 12),
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: colors.primary, width: 3)),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: AppFontSize.body,
-          fontStyle: FontStyle.italic,
-          color: colors.onSurfaceVariant,
-        ),
-      ),
     );
   }
 }
