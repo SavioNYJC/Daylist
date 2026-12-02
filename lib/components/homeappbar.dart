@@ -29,12 +29,15 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF38415C), Color(0xFFD1DBFA)],
+          colors: isDarkMode
+              ? const [Color(0xFF171827), Color(0xFF242338)]
+              : const [Color(0xFF38415C), Color(0xFFD1DBFA)],
           stops: [0, 0.4],
         ),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
@@ -52,7 +55,10 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 );
               },
-              icon: const Icon(Icons.settings_outlined, color: Colors.black),
+              icon: Icon(
+                Icons.settings_outlined,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
           ),
 
@@ -72,7 +78,9 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
               width: MediaQuery.of(context).size.width - 40,
               height: 120,
               child: LiquidGlassLens(
-                style: glassCardStyle,
+                style: isDarkMode
+                    ? glassCardStyle.copyWith(color: const Color(0xEE202027))
+                    : glassCardStyle,
                 child: Material(
                   color: Colors.transparent,
                   child: InkWell(
@@ -120,7 +128,9 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                               else
                                 Icon(
                                   activeEventIcon ?? Icons.event_note,
-                                  color: Colors.black,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   size: 30,
                                 ),
                               const SizedBox(width: 10),

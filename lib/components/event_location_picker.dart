@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 Future<String?> showEventLocationPicker(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
-    backgroundColor: Colors.white,
+    backgroundColor: Theme.of(context).colorScheme.surface,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (_) => const EventLocationPickerSheet(),
@@ -432,12 +432,14 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
                           borderSide: BorderSide(
-                            color: Colors.black.withAlpha(60),
+                            color: Theme.of(context).colorScheme.outline,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: Colors.black),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
                       ),
                     ),

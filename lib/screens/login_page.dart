@@ -2,6 +2,7 @@ import 'package:daylist/screens/home_page.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/utils/themes.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/user_facing_error.dart';
@@ -56,7 +57,7 @@ class _LoginPageState extends State<LoginPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF0E162F), Color(0xFF404B6C), Color(0xFFD1DBFA)],
+          colors: authGradientColors(context),
           stops: [0.3, 0.6, 1.0],
         ),
       ),

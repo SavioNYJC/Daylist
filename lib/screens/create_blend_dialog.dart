@@ -1,3 +1,4 @@
+import 'package:daylist/components/multi_date_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BlendInvitationDraft {
@@ -13,23 +14,97 @@ class BlendInvitationDraft {
 }
 
 class CreateBlendDialog extends StatefulWidget {
-  const CreateBlendDialog({super.key});
+  const CreateBlendDialog({super.key, this.usernameSearch});
+
+  /// Returns usernames similar to the query; null disables suggestions.
+  final Future<List<String>> Function(String query)? usernameSearch;
 
   @override
   State<CreateBlendDialog> createState() => _CreateBlendDialogState();
 }
 
 class _CreateBlendDialogState extends State<CreateBlendDialog> {
-  static const _mainTextColor = Color(0xFF211E25);
-  static const _secondaryTextColor = Color(0xFF514B59);
-  static const _accentTextColor = Color(0xFF4B3A68);
-  static const _errorTextColor = Color(0xFFB3261E);
-
   final _usernameController = TextEditingController();
+  final _usernameFocus = FocusNode();
   final _descriptionController = TextEditingController();
   final Set<DateTime> _selectedDates = {};
   String? _usernameError;
   String? _datesError;
+
+  // shortcut: queries on every keystroke, add a debounce if traffic matters.
+  Future<List<String>> _usernameOptions(TextEditingValue value) async {
+    final search = widget.usernameSearch;
+    if (search == null || value.text.trim().length < 2) return const [];
+    try {
+      return await search(value.text);
+    } catch (error) {
+      debugPrint('Username search failed: $error');
+      return const [];
+    }
+  }
+
+  Widget _buildUsernameOptions(
+    BuildContext context,
+    AutocompleteOnSelected<String> onSelected,
+    Iterable<String> options,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    // Drops down with a fade + slight slide each time the list opens.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, -8 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Material(
+            color: colorScheme.surfaceContainerHigh,
+            elevation: 4,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            // Grows/shrinks smoothly as the number of matches changes.
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxHeight: 240,
+                  maxWidth: 472,
+                ),
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  children: [
+                    for (final username in options)
+                      ListTile(
+                        leading: Icon(
+                          Icons.person_outline,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        title: Text(
+                          username,
+                          style: TextStyle(color: colorScheme.onSurface),
+                        ),
+                        onTap: () => onSelected(username),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   DateTime get _today {
     final now = DateTime.now();
@@ -39,6 +114,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
   @override
   void dispose() {
     _usernameController.dispose();
+    _usernameFocus.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
@@ -66,38 +142,23 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
     );
   }
 
-  Future<void> _addDate() async {
-    if (_selectedDates.length >= 7) return;
-
+  Future<void> _pickDates() async {
     final today = _today;
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _suggestedDate(today),
+    final dates = await showMultiDatePicker(
+      context,
+      initialDates: _selectedDates,
       firstDate: today,
       lastDate: today.add(const Duration(days: 90)),
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          brightness: Brightness.light,
-          colorScheme: const ColorScheme.light(primary: Color(0xFF8476A7)),
-        ),
-        child: child!,
-      ),
+      maxDates: 7,
     );
-    if (date == null || !mounted) return;
+    if (dates == null || !mounted) return;
 
-    final selectedDate = DateTime(date.year, date.month, date.day);
     setState(() {
-      _selectedDates.add(selectedDate);
-      _datesError = null;
+      _selectedDates
+        ..clear()
+        ..addAll(dates);
+      if (dates.isNotEmpty) _datesError = null;
     });
-  }
-
-  DateTime _suggestedDate(DateTime today) {
-    for (var offset = 0; offset <= 90; offset++) {
-      final date = today.add(Duration(days: offset));
-      if (!_selectedDates.contains(date)) return date;
-    }
-    return today;
   }
 
   String _formatDate(DateTime date) {
@@ -120,6 +181,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final viewInsets = MediaQuery.viewInsetsOf(context);
     final screenHeight = MediaQuery.sizeOf(context).height;
 
@@ -136,73 +198,85 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Create new blend',
                 style: TextStyle(
-                  color: Colors.black,
+                  color: colorScheme.onSurface,
                   fontSize: 27,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Username',
                 style: TextStyle(
-                  color: _mainTextColor,
+                  color: colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: _usernameController,
-                textInputAction: TextInputAction.next,
-                style: const TextStyle(color: _mainTextColor, fontSize: 16),
-                decoration: InputDecoration(
-                  hintText: 'Enter their username',
-                  hintStyle: const TextStyle(
-                    color: _secondaryTextColor,
-                    fontSize: 16,
-                  ),
-                  errorText: _usernameError,
-                  errorStyle: const TextStyle(
-                    color: _errorTextColor,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(color: Color(0xFFCBC7D0)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(color: Color(0xFFCBC7D0)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(
-                      color: Color(0xFF8476A7),
-                      width: 1.5,
+              RawAutocomplete<String>(
+                textEditingController: _usernameController,
+                focusNode: _usernameFocus,
+                optionsBuilder: _usernameOptions,
+                optionsViewBuilder: _buildUsernameOptions,
+                onSelected: (_) => setState(() => _usernameError = null),
+                fieldViewBuilder: (context, controller, focusNode, _) =>
+                    TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      textInputAction: TextInputAction.next,
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
+                        fontSize: 16,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Enter their username',
+                        hintStyle: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 16,
+                        ),
+                        errorText: _usernameError,
+                        errorStyle: TextStyle(
+                          color: colorScheme.error,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                        ),
+                        filled: true,
+                        fillColor: colorScheme.surface,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 16,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          borderSide: BorderSide(color: colorScheme.outline),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          borderSide: BorderSide(color: colorScheme.outline),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          borderSide: BorderSide(
+                            color: colorScheme.primary,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      onChanged: (_) {
+                        if (_usernameError != null) {
+                          setState(() => _usernameError = null);
+                        }
+                      },
                     ),
-                  ),
-                ),
-                onChanged: (_) {
-                  if (_usernameError != null) {
-                    setState(() => _usernameError = null);
-                  }
-                },
               ),
               const SizedBox(height: 18),
               Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: const Color(0xFFDDDDDD)),
+                  border: Border.all(color: colorScheme.outlineVariant),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 padding: const EdgeInsets.all(16),
@@ -211,14 +285,14 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Blend dates',
                                 style: TextStyle(
-                                  color: Colors.black,
+                                  color: colorScheme.onSurface,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -227,7 +301,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                               Text(
                                 'Choose up to 7 days to compare',
                                 style: TextStyle(
-                                  color: _secondaryTextColor,
+                                  color: colorScheme.onSurfaceVariant,
                                   fontSize: 14,
                                 ),
                               ),
@@ -235,19 +309,20 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                           ),
                         ),
                         TextButton.icon(
-                          onPressed: _selectedDates.length < 7
-                              ? _addDate
-                              : null,
-                          icon: const Icon(Icons.add, size: 21),
+                          onPressed: _pickDates,
+                          icon: const Icon(
+                            Icons.calendar_month_outlined,
+                            size: 21,
+                          ),
                           label: const Text(
-                            'Add date',
+                            'Choose dates',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           style: TextButton.styleFrom(
-                            foregroundColor: _accentTextColor,
+                            foregroundColor: colorScheme.primary,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
@@ -257,12 +332,12 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                       ],
                     ),
                     if (_selectedDates.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(top: 12),
                         child: Text(
                           'No dates selected yet',
                           style: TextStyle(
-                            color: _secondaryTextColor,
+                            color: colorScheme.onSurfaceVariant,
                             fontSize: 15,
                           ),
                         ),
@@ -278,13 +353,14 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                                 in (_selectedDates.toList()..sort()))
                               Chip(
                                 label: Text(_formatDate(date)),
-                                labelStyle: const TextStyle(
-                                  color: _mainTextColor,
+                                labelStyle: TextStyle(
+                                  color: colorScheme.onSurface,
                                   fontSize: 15,
                                 ),
-                                backgroundColor: const Color(0xFFF0EDF5),
+                                backgroundColor:
+                                    colorScheme.surfaceContainerHighest,
                                 side: BorderSide.none,
-                                deleteIconColor: _accentTextColor,
+                                deleteIconColor: colorScheme.primary,
                                 onDeleted: () => setState(() {
                                   _selectedDates.remove(date);
                                 }),
@@ -299,7 +375,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                         child: Text(
                           _datesError!,
                           style: TextStyle(
-                            color: _errorTextColor,
+                            color: colorScheme.error,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
@@ -309,10 +385,10 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'Description (optional)',
                 style: TextStyle(
-                  color: _mainTextColor,
+                  color: colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -322,33 +398,33 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 controller: _descriptionController,
                 maxLines: 3,
                 maxLength: 300,
-                style: const TextStyle(color: _mainTextColor, fontSize: 16),
+                style: TextStyle(color: colorScheme.onSurface, fontSize: 16),
                 decoration: InputDecoration(
                   hintText: 'What would you like to plan together?',
-                  hintStyle: const TextStyle(
-                    color: _secondaryTextColor,
+                  hintStyle: TextStyle(
+                    color: colorScheme.onSurfaceVariant,
                     fontSize: 16,
                   ),
-                  counterStyle: const TextStyle(
-                    color: _secondaryTextColor,
+                  counterStyle: TextStyle(
+                    color: colorScheme.onSurfaceVariant,
                     fontSize: 13,
                   ),
                   alignLabelWithHint: true,
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: colorScheme.surface,
                   contentPadding: const EdgeInsets.all(16),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(color: Color(0xFFCBC7D0)),
+                    borderSide: BorderSide(color: colorScheme.outline),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(color: Color(0xFFCBC7D0)),
+                    borderSide: BorderSide(color: colorScheme.outline),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide: const BorderSide(
-                      color: Color(0xFF8476A7),
+                    borderSide: BorderSide(
+                      color: colorScheme.primary,
                       width: 1.5,
                     ),
                   ),
@@ -358,8 +434,8 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
               FilledButton(
                 onPressed: _submit,
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFE9E5F0),
-                  foregroundColor: Colors.black,
+                  backgroundColor: colorScheme.primary,
+                  foregroundColor: colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: const Text(

@@ -3,7 +3,7 @@ import 'package:daylist/services/blend_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AcceptedBlendCard extends StatelessWidget {
-  const AcceptedBlendCard({required this.connection, required this.onTap});
+  const AcceptedBlendCard({super.key, required this.connection, required this.onTap});
 
   final BlendConnection connection;
   final VoidCallback onTap;

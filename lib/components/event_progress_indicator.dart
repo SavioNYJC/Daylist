@@ -63,13 +63,14 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Text(
             _formatTime(widget.startTime),
-            style: const TextStyle(color: Colors.black87, fontSize: 14),
+            style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -94,7 +95,11 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
                           label: 'Event progress',
                           value: '${(_progress * 100).round()}%',
                           child: CustomPaint(
-                            painter: _ProgressTrackPainter(progress: _progress),
+                            painter: _ProgressTrackPainter(
+                              progress: _progress,
+                              trackColor: colorScheme.surfaceContainerHighest,
+                              fillColor: colorScheme.primary,
+                            ),
                           ),
                         ),
                       ),
@@ -105,8 +110,8 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
                         child: Text(
                           _formatTime(_now),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Color(0xFF514B59),
+                          style: TextStyle(
+                            color: colorScheme.onSurfaceVariant,
                             fontSize: 13,
                           ),
                         ),
@@ -120,7 +125,7 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
           const SizedBox(width: 8),
           Text(
             _formatTime(widget.endTime),
-            style: const TextStyle(color: Colors.black87, fontSize: 14),
+            style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
           ),
         ],
       ),
@@ -129,9 +134,15 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
 }
 
 class _ProgressTrackPainter extends CustomPainter {
-  const _ProgressTrackPainter({required this.progress});
+  const _ProgressTrackPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.fillColor,
+  });
 
   final double progress;
+  final Color trackColor;
+  final Color fillColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -163,14 +174,14 @@ class _ProgressTrackPainter extends CustomPainter {
     canvas.drawRRect(
       trackRect,
       Paint()
-        ..color = const Color(0xFFB9C9EB)
+        ..color = trackColor
         ..style = PaintingStyle.fill,
     );
     if (progress > 0) {
       canvas.drawRRect(
         fillRect,
         Paint()
-          ..color = const Color(0xFF7895D0)
+          ..color = fillColor
           ..style = PaintingStyle.fill,
       );
     }
@@ -178,5 +189,7 @@ class _ProgressTrackPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ProgressTrackPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+      oldDelegate.progress != progress ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.fillColor != fillColor;
 }

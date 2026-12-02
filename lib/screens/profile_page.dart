@@ -19,7 +19,9 @@ class Profile {
 }
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({super.key, this.profileLoader});
+
+  final Future<Profile?> Function()? profileLoader;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -30,6 +32,8 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _isDeletingAccount = false;
 
   Future<Profile?> _loadProfile() async {
+    if (widget.profileLoader case final loader?) return loader();
+
     final client = Supabase.instance.client;
     final user = client.auth.currentUser;
 
@@ -49,7 +53,6 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: const CustomAppbar(
         title: 'Account details',
         useLiquidGlassBackButton: false,
@@ -85,20 +88,19 @@ class _ProfilePageState extends State<ProfilePage> {
                 label: 'Username',
                 value: profile.username ?? 'Not set',
               ),
-              const Divider(height: 1, color: Color(0xFFDDDDDD)),
+              const Divider(height: 1),
               _ProfileDetailRow(label: 'User ID', value: profile.userId),
 
               // edit profile details
-              const Divider(height: 1, color: Color(0xFFDDDDDD)),
+              const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.edit_outlined, color: Colors.black),
+                leading: const Icon(Icons.edit_outlined),
                 title: const Text('Update account details'),
                 onTap: () => _editAccountDetails(profile),
               ),
 
-              // sign out and delete account
-              const Divider(height: 1, color: Color(0xFFDDDDDD)),
+              const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.logout, color: Colors.redAccent),
@@ -108,7 +110,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 onTap: _signOut,
               ),
-              const Divider(height: 1, color: Color(0xFFDDDDDD)),
+
+              // delete account
+              const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(
@@ -128,7 +132,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     : null,
                 onTap: _isDeletingAccount ? null : _confirmDeleteAccount,
               ),
-              const Divider(height: 1, color: Color(0xFFDDDDDD)),
+              const Divider(height: 1),
             ],
           );
         },
@@ -140,7 +144,7 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       await Supabase.instance.client.auth.signOut();
       if (!mounted) return;
-      Navigator.of(context).pop();
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } on AuthException catch (error) {
       debugPrint('Sign out failed: $error');
       if (!mounted) return;
@@ -151,126 +155,17 @@ class _ProfilePageState extends State<ProfilePage> {
 
   // editing account details
   Future<void> _editAccountDetails(Profile profile) async {
-    final usernameController = TextEditingController(
-      text: profile.username ?? '',
-    );
-    String? errorMessage;
-    var isSaving = false;
-
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          Future<void> saveUsername() async {
-            if (isSaving) return;
-            final username = usernameController.text.trim();
-            if (username.isEmpty) {
-              setDialogState(() => errorMessage = 'Please enter a username.');
-              return;
-            }
-
-            setDialogState(() {
-              isSaving = true;
-              errorMessage = null;
-            });
-            try {
-              final client = Supabase.instance.client;
-              final usernameChanged =
-                  username.toLowerCase() !=
-                  (profile.username ?? '').trim().toLowerCase();
-              if (usernameChanged) {
-                final isAvailable = await client.rpc(
-                  'is_username_available',
-                  params: {'candidate_username': username},
-                );
-                if (isAvailable != true) {
-                  setDialogState(() {
-                    isSaving = false;
-                    errorMessage = 'That username is already taken. Please choose another.';
-                  });
-                  return;
-                }
-
-                final updatedProfile = await client
-                    .from('profiles')
-                    .update({'username': username})
-                    .eq('user_id', profile.userId)
-                    .select('user_id')
-                    .maybeSingle();
-                if (updatedProfile == null) {
-                  setDialogState(() {
-                    isSaving = false;
-                    errorMessage =
-                        'Could not save your username. Please try again or '
-                        'contact support.';
-                  });
-                  return;
-                }
-              }
-
-              if (!mounted || !dialogContext.mounted) return;
-              setState(() {
-                _profile = _loadProfile();
-              });
-              Navigator.of(dialogContext).pop();
-            } on PostgrestException catch (error) {
-              debugPrint('Account details update failed: $error');
-              if (!dialogContext.mounted) return;
-              setDialogState(() {
-                isSaving = false;
-                errorMessage = userFacingError(error);
-              });
-            }
-          }
-
-          return AlertDialog(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            title: const Text('Update account details'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: usernameController,
-                  autofocus: true,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => saveUsername(),
-                  decoration: const InputDecoration(labelText: 'Username'),
-                ),
-                if (errorMessage != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    errorMessage!,
-                    style: const TextStyle(color: Colors.redAccent),
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: isSaving
-                    ? null
-                    : () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: isSaving ? null : saveUsername,
-                child: isSaving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Save'),
-              ),
-            ],
-          );
+      builder: (_) => _UpdateAccountDetailsDialog(
+        profile: profile,
+        onSaved: () {
+          if (!mounted) return;
+          setState(() => _profile = _loadProfile());
         },
       ),
     );
-    usernameController.dispose();
   }
 
   // error handling for account deletion
@@ -308,12 +203,14 @@ class _ProfilePageState extends State<ProfilePage> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           elevation: 8,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFDDDDDD)),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           content: Row(
             children: [
@@ -330,12 +227,14 @@ class _ProfilePageState extends State<ProfilePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: Theme.of(dialogContext).colorScheme.surface,
+        surfaceTintColor: Theme.of(dialogContext).colorScheme.surface,
         elevation: 8,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
-          side: const BorderSide(color: Color(0xFFDDDDDD)),
+          side: BorderSide(
+            color: Theme.of(dialogContext).colorScheme.outlineVariant,
+          ),
         ),
         title: const Text('Delete account?'),
         content: const Text(
@@ -398,6 +297,144 @@ class _ProfileDetailRow extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       title: Text(label),
       subtitle: Text(value, style: Theme.of(context).textTheme.bodyLarge),
+    );
+  }
+}
+
+class _UpdateAccountDetailsDialog extends StatefulWidget {
+  const _UpdateAccountDetailsDialog({
+    required this.profile,
+    required this.onSaved,
+  });
+
+  final Profile profile;
+  final VoidCallback onSaved;
+
+  @override
+  State<_UpdateAccountDetailsDialog> createState() =>
+      _UpdateAccountDetailsDialogState();
+}
+
+class _UpdateAccountDetailsDialogState
+    extends State<_UpdateAccountDetailsDialog> {
+  late final TextEditingController _usernameController = TextEditingController(
+    text: widget.profile.username ?? '',
+  );
+  String? _errorMessage;
+  bool _isSaving = false;
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveUsername() async {
+    if (_isSaving) return;
+    final username = _usernameController.text.trim();
+    if (username.isEmpty) {
+      setState(() => _errorMessage = 'Please enter a username.');
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final client = Supabase.instance.client;
+      final usernameChanged =
+          username.toLowerCase() !=
+          (widget.profile.username ?? '').trim().toLowerCase();
+      if (usernameChanged) {
+        final isAvailable = await client.rpc(
+          'is_username_available',
+          params: {'candidate_username': username},
+        );
+        if (!mounted) return;
+        if (isAvailable != true) {
+          setState(() {
+            _isSaving = false;
+            _errorMessage =
+                'That username is already taken. Please choose another.';
+          });
+          return;
+        }
+
+        final updatedProfile = await client
+            .from('profiles')
+            .update({'username': username})
+            .eq('user_id', widget.profile.userId)
+            .select('user_id')
+            .maybeSingle();
+        if (!mounted) return;
+        if (updatedProfile == null) {
+          setState(() {
+            _isSaving = false;
+            _errorMessage =
+                'Could not save your username. Please try again or '
+                'contact support.';
+          });
+          return;
+        }
+      }
+
+      if (!mounted) return;
+      widget.onSaved();
+      Navigator.of(context).pop();
+    } on PostgrestException catch (error) {
+      debugPrint('Account details update failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _errorMessage = userFacingError(error);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      surfaceTintColor: Theme.of(context).colorScheme.surface,
+      title: const Text('Update account details'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _usernameController,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _saveUsername(),
+            decoration: const InputDecoration(labelText: 'Username'),
+          ),
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _errorMessage!,
+              style: const TextStyle(color: Colors.redAccent),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _isSaving ? null : _saveUsername,
+          child: _isSaving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Save'),
+        ),
+      ],
     );
   }
 }

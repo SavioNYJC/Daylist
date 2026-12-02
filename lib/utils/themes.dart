@@ -1,44 +1,72 @@
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
-// App theme
-var appTheme = ThemeData(
-  useMaterial3: true,
-  brightness: Brightness.light,
-  fontFamily: "DM Sans",
-  inputDecorationTheme: InputDecorationTheme(
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(20),
-      borderSide: BorderSide(color: Colors.grey.shade100),
+ThemeData _createAppTheme(Brightness brightness) {
+  final isDark = brightness == Brightness.dark;
+  final base = ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: const Color(0xFF8476A7),
+      brightness: brightness,
     ),
-  ),
-  textTheme: TextTheme(
-    headlineLarge: TextStyle(
-      fontSize: 40,
-      fontWeight: FontWeight.bold,
-      letterSpacing: -1,
+    fontFamily: 'DM Sans',
+    scaffoldBackgroundColor: isDark ? const Color(0xFF121218) : Colors.white,
+    inputDecorationTheme: InputDecorationTheme(
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(20),
+        borderSide: BorderSide(
+          color: isDark ? const Color(0xFFBBA9E1) : Colors.grey.shade500,
+        ),
+      ),
     ),
-    headlineMedium: TextStyle(
-      fontSize: 32,
-      fontWeight: FontWeight.bold,
-      letterSpacing: -0.5,
+  );
+  final textTheme = base.textTheme;
+
+  return base.copyWith(
+    textTheme: textTheme.copyWith(
+      headlineLarge: textTheme.headlineLarge?.copyWith(
+        fontSize: 40,
+        fontWeight: FontWeight.bold,
+        letterSpacing: -1,
+      ),
+      headlineMedium: textTheme.headlineMedium?.copyWith(
+        fontSize: 32,
+        fontWeight: FontWeight.bold,
+        letterSpacing: -0.5,
+      ),
+      headlineSmall: textTheme.headlineSmall?.copyWith(
+        fontSize: 24,
+        fontWeight: FontWeight.bold,
+        letterSpacing: -0.5,
+      ),
+      bodyMedium: textTheme.bodyMedium?.copyWith(fontSize: 18),
+      bodySmall: textTheme.bodySmall?.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w400,
+      ),
+      labelMedium: textTheme.labelMedium?.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.25,
+      ),
+      displayMedium: textTheme.displayMedium?.copyWith(fontSize: 24),
     ),
-    headlineSmall: TextStyle(
-      fontSize: 24,
-      fontWeight: FontWeight.bold,
-      letterSpacing: -0.5,
-    ),
-    bodyMedium: TextStyle(fontSize: 18),
-    bodySmall: TextStyle(fontSize: 18, fontWeight: FontWeight.w400),
-    labelMedium: TextStyle(
-      fontSize: 18,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.25,
-    ),
-    displayMedium: TextStyle(fontSize: 24),
-  ),
-);
+  );
+}
+
+final appTheme = _createAppTheme(Brightness.light);
+final darkAppTheme = _createAppTheme(Brightness.dark);
+
+const daylistPastelBlue = Color(0xFFD1DBFA);
+const daylistDarkBlue = Color(0xFF404B6C);
+
+List<Color> authGradientColors(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const [Color(0xFF090B13), Color(0xFF171D2C), Color(0xFF242338)]
+    : const [Color(0xFF0E162F), daylistDarkBlue, daylistPastelBlue];
+
 // Liquid glass themes
 var glassCardStyle = LiquidGlassStyle(
   shape: LiquidGlassShape.continuousRoundedRectangle(cornerRadius: 28),
@@ -61,6 +89,13 @@ var opaqueCardStyle = glassCardStyle.copyWith(
   refractionWidth: 32,
   color: Color(0xCCFFFFFF),
 );
+
+LiquidGlassStyle opaqueCardStyleFor(BuildContext context) =>
+    opaqueCardStyle.copyWith(
+      color: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xEE202027)
+          : const Color(0xCCFFFFFF),
+    );
 
 var glassButtonStyle = LiquidGlassStyle(
   shape: LiquidGlassShape.continuousRoundedRectangle(cornerRadius: 28),

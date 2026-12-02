@@ -7,12 +7,14 @@ class FloatingListItem extends StatefulWidget {
     required this.floatingChild,
     this.bottomMenu,
     this.onFloatingChanged,
+    this.enabled = true,
   });
 
   final Widget child;
   final Widget? floatingChild;
   final Widget? bottomMenu;
   final ValueChanged<bool>? onFloatingChanged;
+  final bool enabled;
 
   @override
   State<FloatingListItem> createState() => FloatingListItemState();
@@ -116,7 +118,7 @@ class FloatingListItemState extends State<FloatingListItem> {
     return CompositedTransformTarget(
       link: _layerLink,
       child: GestureDetector(
-        onLongPress: _showOverlay,
+        onLongPress: widget.enabled ? _showOverlay : null,
         child: Visibility(
           visible: !_isFloatingShown,
           maintainSize: true,

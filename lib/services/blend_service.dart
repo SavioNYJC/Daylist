@@ -179,6 +179,16 @@ class BlendService {
     );
   }
 
+  Future<List<String>> searchUsernames(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.length < 2) return const [];
+    final rows = await _client.rpc(
+      'search_usernames',
+      params: {'query': trimmed},
+    );
+    return [for (final row in rows as List) row['username'] as String];
+  }
+
   Future<void> inviteByUsername(
     String rawUsername, {
     required List<DateTime> selectedDates,

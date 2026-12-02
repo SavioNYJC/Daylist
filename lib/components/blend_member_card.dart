@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 class BlendMemberCard extends StatelessWidget {
   const BlendMemberCard({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.icon,
@@ -17,8 +18,9 @@ class BlendMemberCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return LiquidGlassLens(
-      style: glassCardStyle,
+      style: isDarkMode ? opaqueCardStyleFor(context) : glassCardStyle,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(28),
@@ -49,7 +51,11 @@ class BlendMemberCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(icon, color: Colors.black, size: 22),
+                    Icon(
+                      icon,
+                      color: Theme.of(context).colorScheme.onSurface,
+                      size: 22,
+                    ),
                   ],
                 ),
               ],

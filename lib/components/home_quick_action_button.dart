@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 class QuickActionButton extends StatelessWidget {
   const QuickActionButton({
+    super.key,
     required this.label,
     required this.icon,
     required this.onTap,
@@ -16,10 +17,12 @@ class QuickActionButton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         elevation: 5,
         shadowColor: Colors.black26,
-        shape: const StadiumBorder(side: BorderSide(color: Color(0xFFE0DDE4))),
+        shape: StadiumBorder(
+          side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
         child: InkWell(
           onTap: onTap,
           customBorder: const StadiumBorder(),
@@ -28,7 +31,11 @@ class QuickActionButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 20, color: Colors.black87),
+                Icon(
+                  icon,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
                 const SizedBox(width: 10),
                 Text(
                   label,

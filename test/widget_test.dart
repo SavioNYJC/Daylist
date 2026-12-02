@@ -3,6 +3,7 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:daylist/screens/home_page.dart';
+import 'package:daylist/screens/create_blend_dialog.dart';
 import 'package:daylist/main.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/now_playing_card.dart';
@@ -12,6 +13,8 @@ import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/add_content.dart';
+import 'package:daylist/utils/app_theme_mode.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 HomePage _testHomePage({
   BlendHomeLoader? blendLoader,
@@ -95,6 +98,7 @@ void main() {
     var previousTapped = false;
     var nextTapped = false;
     var openTapped = false;
+    var cardTapped = false;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -106,12 +110,14 @@ void main() {
             onPrevious: () => previousTapped = true,
             onNext: () => nextTapped = true,
             onOpenEvent: () => openTapped = true,
+            onTap: () => cardTapped = true,
           ),
         ),
       ),
     );
 
     expect(find.text('Travel to school'), findsOneWidget);
+    await tester.tap(find.text('Now playing'));
     await tester.tap(find.byTooltip('Previous playlist item'));
     await tester.tap(find.byTooltip('Next playlist item'));
     await tester.tap(find.byTooltip('Show this event in the playlist'));
@@ -119,6 +125,7 @@ void main() {
     expect(previousTapped, isTrue);
     expect(nextTapped, isTrue);
     expect(openTapped, isTrue);
+    expect(cardTapped, isTrue);
   });
 
   testWidgets('home active card displays the scheduled active event', (
@@ -291,6 +298,32 @@ void main() {
     expect(find.text('No pending invitations'), findsOneWidget);
   });
 
+  testWidgets('blend username field suggests similar usernames', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CreateBlendDialog(
+            usernameSearch: (query) async => ['john', 'johnny'],
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'jonh');
+    await tester.pumpAndSettle();
+
+    expect(find.text('johnny'), findsOneWidget);
+    await tester.tap(find.text('john'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      'john',
+    );
+    expect(find.text('johnny'), findsNothing);
+  });
+
   testWidgets('creates a username blend invitation with dates and a note', (
     WidgetTester tester,
   ) async {
@@ -336,10 +369,18 @@ void main() {
     expect(usernameError.style?.color, const Color(0xFFB3261E));
     expect(usernameError.style?.fontSize, 15);
 
-    await tester.ensureVisible(find.text('Add date'));
-    await tester.tap(find.text('Add date'));
+    await tester.ensureVisible(find.text('Choose dates'));
+    await tester.tap(find.text('Choose dates'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    // Pick two days at once; the first in-range day may be near month end,
+    // so step forward a month to be sure both exist.
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10'));
+    await tester.tap(find.text('12'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 7 days selected'), findsOneWidget);
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'edward');
     await tester.enterText(find.byType(TextField).last, 'Study together');
@@ -349,7 +390,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(createdUsername, 'edward');
-    expect(createdDates, hasLength(1));
+    expect(createdDates, hasLength(2));
     expect(createdDescription, 'Study together');
   });
 
@@ -388,20 +429,108 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: SettingsPage()));
 
-    final accountPanel = find.byType(LiquidGlassLens);
-    expect(accountPanel, findsOneWidget);
+    expect(find.byType(LiquidGlassLens), findsNothing);
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Account details'), findsOneWidget);
     expect(
-      find.descendant(of: accountPanel, matching: find.text('Account')),
-      findsOneWidget,
+      tester.widget<Text>(find.text('Appearance')).style?.fontSize,
+      tester.widget<Text>(find.text('Account')).style?.fontSize,
     );
-    expect(
-      find.descendant(of: accountPanel, matching: find.text('Account details')),
-      findsOneWidget,
-    );
+    final appearanceFontSize = tester
+        .widget<Text>(find.text('Appearance'))
+        .style!
+        .fontSize!;
+    final darkModeFontSize = tester
+        .widget<Text>(find.text('Dark mode'))
+        .style!
+        .fontSize!;
+    final descriptionFontSize = tester
+        .widget<Text>(find.text('Use a darker appearance throughout Daylist'))
+        .style!
+        .fontSize!;
+    expect(darkModeFontSize, greaterThan(descriptionFontSize));
+    expect(darkModeFontSize, lessThan(appearanceFontSize));
     await tester.tap(find.text('Account details'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(ProfilePage), findsOneWidget);
+  });
+
+  testWidgets('profile account details contains the sign out action', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfilePage(
+          profileLoader: () async =>
+              const Profile(userId: 'test-user', username: 'testname'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out'), findsOneWidget);
+  });
+
+  testWidgets('dark mode updates the app theme and persists its setting', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    isDarkModeEnabled.value = false;
+    await tester.pumpWidget(const MyApp(home: SettingsPage()));
+
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      false,
+    );
+    expect(
+      Theme.of(tester.element(find.text('Dark mode'))).brightness,
+      Brightness.light,
+    );
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(isDarkModeEnabled.value, isTrue);
+    expect(preferences.getBool('dark_mode_enabled'), isTrue);
+    expect(
+      Theme.of(tester.element(find.text('Dark mode'))).brightness,
+      Brightness.dark,
+    );
+
+    isDarkModeEnabled.value = false;
+    await loadAppThemePreference();
+    expect(isDarkModeEnabled.value, isTrue);
+
+    await setDarkModeEnabled(false);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('canceling username update closes the dialog cleanly', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'dark_mode_enabled': true});
+    await loadAppThemePreference();
+    await tester.pumpWidget(
+      MyApp(
+        home: SettingsPage(
+          profileLoader: () async =>
+              const Profile(userId: 'test-user', username: 'testname'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Account details'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update account details'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Account details'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(tester.takeException(), isNull);
+    await setDarkModeEnabled(false);
   });
 }

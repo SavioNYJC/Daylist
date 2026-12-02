@@ -48,7 +48,6 @@ class _BlendPageState extends State<BlendPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: CustomAppbar(
         title: 'You + ${widget.connection.otherUsername}',
         useLiquidGlassBackButton: false,
@@ -106,7 +105,9 @@ class _BlendPageState extends State<BlendPage> {
                   if (widget.connection.description?.isNotEmpty == true) ...[
                     const SizedBox(height: 14),
                     LiquidGlassLens(
-                      style: glassCardStyle,
+                      style: Theme.of(context).brightness == Brightness.dark
+                          ? opaqueCardStyleFor(context)
+                          : glassCardStyle,
                       child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Text(widget.connection.description!),
@@ -219,9 +220,13 @@ class _DayChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFE9E5F0) : Colors.white,
+          color: selected
+              ? Theme.of(context).colorScheme.secondaryContainer
+              : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFDDDDDD)),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
         child: Text('${day.day} ${months[day.month - 1]}'),
       ),
@@ -278,7 +283,9 @@ class _ScheduleEventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LiquidGlassLens(
-      style: glassCardStyle,
+      style: Theme.of(context).brightness == Brightness.dark
+          ? opaqueCardStyleFor(context)
+          : glassCardStyle,
       child: SizedBox(
         height: 112,
         child: Padding(
@@ -317,7 +324,9 @@ class _EmptyScheduleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LiquidGlassLens(
-      style: glassCardStyle,
+      style: Theme.of(context).brightness == Brightness.dark
+          ? opaqueCardStyleFor(context)
+          : glassCardStyle,
       child: const SizedBox(
         height: 112,
         child: Center(
