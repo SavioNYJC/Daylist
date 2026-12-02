@@ -1,4 +1,7 @@
+import 'package:daylist/components/profile_avatar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+typedef UsernameSuggestion = ({String username, AvatarInfo avatar});
 
 class BlendConnection {
   const BlendConnection({
@@ -12,6 +15,8 @@ class BlendConnection {
     this.description,
     this.myPreviewEvent,
     this.otherPreviewEvent,
+    this.myAvatar = const AvatarInfo(),
+    this.otherAvatar = const AvatarInfo(),
   });
 
   final String user1Id;
@@ -24,6 +29,8 @@ class BlendConnection {
   final String? description;
   final String? myPreviewEvent;
   final String? otherPreviewEvent;
+  final AvatarInfo myAvatar;
+  final AvatarInfo otherAvatar;
 }
 
 class BlendHomeData {
@@ -43,17 +50,20 @@ class ScheduleEvent {
     required this.name,
     required this.startTime,
     required this.endTime,
+    this.iconCodepoint,
   });
 
   final String name;
   final DateTime startTime;
   final DateTime endTime;
+  final int? iconCodepoint;
 
   factory ScheduleEvent.fromMap(Map<String, dynamic> row) {
     return ScheduleEvent(
       name: row['event_name'] as String,
       startTime: DateTime.parse(row['start_time'] as String).toLocal(),
       endTime: DateTime.parse(row['end_time'] as String).toLocal(),
+      iconCodepoint: (row['icon_codePoint'] as num?)?.toInt(),
     );
   }
 }
@@ -121,15 +131,22 @@ class BlendService {
 
     final profileRows = await _client
         .from('profiles')
-        .select('user_id, username')
+        .select('user_id, username, $avatarColumns')
         .inFilter(
           'user_id',
-          records.map((record) => record.otherUserId).toSet().toList(),
+          {
+            currentUserId,
+            ...records.map((record) => record.otherUserId),
+          }.toList(),
         );
     final usernames = {
       for (final profile in profileRows)
         profile['user_id'] as String:
             (profile['username'] as String?) ?? 'User',
+    };
+    final avatars = {
+      for (final profile in profileRows)
+        profile['user_id'] as String: AvatarInfo.fromRow(profile),
     };
 
     final acceptedRecords = records
@@ -157,6 +174,8 @@ class BlendService {
         description: record.description,
         myPreviewEvent: previews[currentUserId],
         otherPreviewEvent: previews[record.otherUserId],
+        myAvatar: avatars[currentUserId] ?? const AvatarInfo(),
+        otherAvatar: avatars[record.otherUserId] ?? const AvatarInfo(),
       );
 
       switch (record.status) {
@@ -179,14 +198,20 @@ class BlendService {
     );
   }
 
-  Future<List<String>> searchUsernames(String query) async {
+  Future<List<UsernameSuggestion>> searchUsernames(String query) async {
     final trimmed = query.trim();
     if (trimmed.length < 2) return const [];
     final rows = await _client.rpc(
       'search_usernames',
       params: {'query': trimmed},
     );
-    return [for (final row in rows as List) row['username'] as String];
+    return [
+      for (final row in rows as List)
+        (
+          username: row['username'] as String,
+          avatar: AvatarInfo.fromRow(Map<String, dynamic>.from(row as Map)),
+        ),
+    ];
   }
 
   Future<void> inviteByUsername(
@@ -365,7 +390,7 @@ class BlendService {
   ) async {
     final rows = await _client
         .from('events')
-        .select('event_name, start_time, end_time')
+        .select('event_name, start_time, end_time, icon_codePoint')
         .eq('user_id', userId)
         .gt('end_time', startUtc)
         .lt('start_time', endUtc)

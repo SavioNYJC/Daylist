@@ -482,7 +482,7 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                       )
                     : Text(
                         'Use this location',
-                        style: Theme.of(context).textTheme.labelMedium,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
               ),
             ],

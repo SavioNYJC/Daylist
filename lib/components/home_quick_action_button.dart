@@ -1,3 +1,4 @@
+import 'package:daylist/utils/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 class QuickActionButton extends StatelessWidget {
@@ -40,7 +41,7 @@ class QuickActionButton extends StatelessWidget {
                 Text(
                   label,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: AppFontSize.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

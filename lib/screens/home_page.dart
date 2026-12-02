@@ -65,6 +65,11 @@ class _HomePageState extends State<HomePage> {
   late Future<BlendHomeData> _blendFuture = _loadBlends();
   late Future<List<dynamic>> _playlistsFuture = _loadPlaylists();
   Timer? _activeEventRefreshTimer;
+  // Reload when the app comes back to the foreground, e.g. after a friend
+  // accepted a blend while it was in the background.
+  late final AppLifecycleListener _lifecycleListener = AppLifecycleListener(
+    onResume: () => _refreshAll(),
+  );
   HomeActiveEvent? _activeEvent;
   bool _isLoadingActiveEvent = true;
   bool _activeEventLoadFailed = false;
@@ -174,6 +179,16 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  Future<void> _refreshAll() async {
+    _refreshBlends();
+    _refreshPlaylists();
+    await Future.wait<Object?>([
+      _blendFuture.then<Object?>((value) => value, onError: (_) => null),
+      _playlistsFuture.then<Object?>((value) => value, onError: (_) => null),
+      _refreshActiveEvent(),
+    ]);
+  }
+
   Future<void> _refreshActiveEvent() async {
     try {
       final activeEvent = await _loadActiveEvent();
@@ -196,6 +211,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _lifecycleListener;
     _refreshActiveEvent();
     _activeEventRefreshTimer = Timer.periodic(
       const Duration(minutes: 1),
@@ -206,6 +222,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _activeEventRefreshTimer?.cancel();
+    _lifecycleListener.dispose();
     super.dispose();
   }
 
@@ -392,7 +409,7 @@ class _HomePageState extends State<HomePage> {
                   style: glassButtonStyle,
                   child: Text(
                     "Create",
-                    style: Theme.of(context).textTheme.labelMedium,
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   onPressed: () async {
                     var navigator = Navigator.of(context);
@@ -436,13 +453,15 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _openPendingBlends() {
+  Future<void> _openPendingBlends() async {
     _closeActionMenu();
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       CupertinoPageRoute<void>(
         builder: (_) => PendingBlendsPage(blendLoader: widget.blendLoader),
       ),
     );
+    // Invitations may have been accepted or declined there.
+    if (mounted) _refreshBlends();
   }
 
   void _openBlendPreview() {
@@ -534,222 +553,233 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: ScrollConfiguration(
           behavior: const MaterialScrollBehavior().copyWith(overscroll: false),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
-            children: [
-              Text(
-                'Upcoming playlists',
-                style: Theme.of(context).textTheme.headlineMedium,
-                textAlign: TextAlign.left,
-              ),
-              const SizedBox(height: 10),
-              const Divider(),
-              FutureBuilder(
-                future: _playlistsFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError) {
-                    return Center(child: Text('Error: ${snapshot.error}'));
-                  }
+          child: RefreshIndicator(
+            onRefresh: _refreshAll,
+            child: ListView(
+              // Always scrollable so pull-to-refresh works on short content.
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
+              children: [
+                Text(
+                  'Upcoming playlists',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                  textAlign: TextAlign.left,
+                ),
+                const SizedBox(height: 10),
+                const Divider(),
+                FutureBuilder(
+                  future: _playlistsFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return Center(child: Text('Error: ${snapshot.error}'));
+                    }
 
-                  final playlists = snapshot.data ?? ["Error"];
-                  final visiblePlaylists = playlists
-                      .where(
-                        (playlist) =>
-                            !_removedPlaylistIds.contains(playlist["id"]),
-                      )
-                      .toList();
-                  if (visiblePlaylists.isEmpty) {
-                    return Padding(
-                      padding: EdgeInsets.symmetric(vertical: 10),
-                      child: Text(
-                        'No playlists yet. Use the + menu to create a playlist.',
-                      ),
-                    );
-                  }
-
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: List<Widget>.generate(visiblePlaylists.length, (
-                      index,
-                    ) {
-                      final playlistId =
-                          visiblePlaylists[index]["id"] as String;
-                      var playlistDate = DateTime.parse(
-                        visiblePlaylists[index]["date"],
+                    final playlists = snapshot.data ?? ["Error"];
+                    final visiblePlaylists = playlists
+                        .where(
+                          (playlist) =>
+                              !_removedPlaylistIds.contains(playlist["id"]),
+                        )
+                        .toList();
+                    if (visiblePlaylists.isEmpty) {
+                      return Padding(
+                        padding: EdgeInsets.symmetric(vertical: 10),
+                        child: Text(
+                          'No playlists yet. Use the + menu to create a playlist.',
+                        ),
                       );
+                    }
 
-                      String formattedDate = DateFormat("d MMMM")
-                          .format(playlistDate);
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: List<Widget>.generate(visiblePlaylists.length, (
+                        index,
+                      ) {
+                        final playlistId =
+                            visiblePlaylists[index]["id"] as String;
+                        var playlistDate = DateTime.parse(
+                          visiblePlaylists[index]["date"],
+                        );
 
-                      return AnimatedSize(
-                        key: ValueKey(playlistId),
-                        alignment: Alignment.topCenter,
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeInOut,
-                        child: _collapsingPlaylistIds.contains(playlistId)
-                            ? const SizedBox.shrink()
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (index > 0)
-                                    Divider(
-                                      thickness: 1,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .outlineVariant,
-                                    ),
-                                  FutureBuilder<Map<String, DateTime?>>(
-                                    future: _playlistTimeRangeFuture(
-                                      playlistId,
-                                    ),
-                                    builder: (context, timeRangeSnapshot) {
-                                      if (timeRangeSnapshot.connectionState ==
-                                          ConnectionState.waiting) {
-                                        return const Padding(
-                                          padding: EdgeInsets.all(10),
-                                          child: Center(
-                                            child: CircularProgressIndicator(),
-                                          ),
-                                        );
-                                      }
-                                      if (timeRangeSnapshot.hasError) {
+                        String formattedDate = DateFormat("d MMMM")
+                            .format(playlistDate);
+
+                        return AnimatedSize(
+                          key: ValueKey(playlistId),
+                          alignment: Alignment.topCenter,
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeInOut,
+                          child: _collapsingPlaylistIds.contains(playlistId)
+                              ? const SizedBox.shrink()
+                              : Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (index > 0)
+                                      Divider(
+                                        thickness: 1,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .outlineVariant,
+                                      ),
+                                    FutureBuilder<Map<String, DateTime?>>(
+                                      future: _playlistTimeRangeFuture(
+                                        playlistId,
+                                      ),
+                                      builder: (context, timeRangeSnapshot) {
+                                        if (timeRangeSnapshot.connectionState ==
+                                            ConnectionState.waiting) {
+                                          return const Padding(
+                                            padding: EdgeInsets.all(10),
+                                            child: Center(
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            ),
+                                          );
+                                        }
+                                        if (timeRangeSnapshot.hasError) {
+                                          return Padding(
+                                            padding: const EdgeInsets.all(10),
+                                            child: Text(
+                                              'Error loading playlist time: '
+                                              '${timeRangeSnapshot.error}',
+                                            ),
+                                          );
+                                        }
+
+                                        final playlistTimeRange =
+                                            timeRangeSnapshot.data!;
+                                        final earliestStart =
+                                            playlistTimeRange["earliest_start_time"];
+                                        final latestEnd =
+                                            playlistTimeRange["latest_end_time"];
+
                                         return Padding(
                                           padding: const EdgeInsets.all(10),
-                                          child: Text(
-                                            'Error loading playlist time: '
-                                            '${timeRangeSnapshot.error}',
-                                          ),
-                                        );
-                                      }
-
-                                      final playlistTimeRange =
-                                          timeRangeSnapshot.data!;
-                                      final earliestStart =
-                                          playlistTimeRange["earliest_start_time"];
-                                      final latestEnd =
-                                          playlistTimeRange["latest_end_time"];
-
-                                      return Padding(
-                                        padding: const EdgeInsets.all(10),
-                                        child: ListTile(
-                                          trailing: SizedBox(
-                                            width: 48,
-                                            height: 48,
-                                            child: IconButton(
-                                              onPressed: () =>
-                                                  _deletePlaylist(playlistId),
-                                              icon: Icon(
-                                                Icons.delete,
-                                                size: 30,
-                                                color: Color(0xffff3b30),
-                                              ),
-                                            ),
-                                          ),
-                                          onTap: () async {
-                                            await Navigator.of(
-                                              context,
-                                            ).push<void>(
-                                              CupertinoPageRoute<void>(
-                                                builder: (context) => Playlist(
-                                                  playlistId: playlistId,
+                                          child: ListTile(
+                                            trailing: SizedBox(
+                                              width: 48,
+                                              height: 48,
+                                              child: IconButton(
+                                                onPressed: () =>
+                                                    _deletePlaylist(playlistId),
+                                                icon: Icon(
+                                                  Icons.delete,
+                                                  size: 30,
+                                                  color: Color(0xffff3b30),
                                                 ),
                                               ),
-                                            );
-                                            if (mounted) _refreshPlaylists();
-                                          },
-                                          title: Text(
-                                            formattedDate,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .displayMedium!
-                                                .apply(fontWeightDelta: 1),
-                                          ),
-                                          leading: Padding(
-                                            padding: const EdgeInsets.fromLTRB(
-                                              0,
-                                              8,
-                                              8,
-                                              8,
                                             ),
-                                            child: Icon(
-                                              Icons.calendar_month,
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface,
-                                              size: 30,
+                                            onTap: () async {
+                                              await Navigator.of(
+                                                context,
+                                              ).push<void>(
+                                                CupertinoPageRoute<void>(
+                                                  builder: (context) =>
+                                                      Playlist(
+                                                        playlistId: playlistId,
+                                                      ),
+                                                ),
+                                              );
+                                              if (mounted) _refreshPlaylists();
+                                            },
+                                            title: Text(
+                                              formattedDate,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .displayMedium!
+                                                  .apply(fontWeightDelta: 1),
                                             ),
-                                          ),
-                                          subtitle: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              SizedBox(height: 10),
-                                              Text(
-                                                visiblePlaylists[index]["playlist_name"],
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodySmall,
-                                                textAlign: TextAlign.left,
-                                              ),
-                                              SizedBox(height: 4),
-                                              Row(
-                                                children: [
-                                                  Text(
-                                                    earliestStart == null
-                                                        ? "--"
-                                                        : DateFormat("HHmm")
-                                                              .format(
-                                                                earliestStart,
-                                                              ),
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodySmall,
+                                            leading: Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    0,
+                                                    8,
+                                                    8,
+                                                    8,
                                                   ),
-                                                  SizedBox(width: 6),
-                                                  SizedBox(
-                                                    width: 10,
-                                                    child: Divider(
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .onSurface,
-                                                      thickness: 1,
+                                              child: Icon(
+                                                Icons.calendar_month,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                                size: 30,
+                                              ),
+                                            ),
+                                            subtitle: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                SizedBox(height: 10),
+                                                Text(
+                                                  visiblePlaylists[index]["playlist_name"],
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodyMedium,
+                                                  textAlign: TextAlign.left,
+                                                ),
+                                                SizedBox(height: 4),
+                                                Row(
+                                                  children: [
+                                                    Text(
+                                                      earliestStart == null
+                                                          ? "--"
+                                                          : DateFormat("HHmm")
+                                                                .format(
+                                                                  earliestStart,
+                                                                ),
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .bodyMedium,
                                                     ),
-                                                  ),
-                                                  SizedBox(width: 6),
-                                                  Text(
-                                                    latestEnd == null
-                                                        ? "--"
-                                                        : DateFormat(
-                                                            "HHmm",
-                                                          ).format(latestEnd),
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodySmall,
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
+                                                    SizedBox(width: 6),
+                                                    SizedBox(
+                                                      width: 10,
+                                                      child: Divider(
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurface,
+                                                        thickness: 1,
+                                                      ),
+                                                    ),
+                                                    SizedBox(width: 6),
+                                                    Text(
+                                                      latestEnd == null
+                                                          ? "--"
+                                                          : DateFormat(
+                                                              "HHmm",
+                                                            ).format(latestEnd),
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .bodyMedium,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                      );
-                    }),
-                  );
-                },
-              ),
-              const SizedBox(height: 20),
-              Text('Blends', style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: 8),
-              _buildBlendContent(),
-            ],
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                        );
+                      }),
+                    );
+                  },
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Blends',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 8),
+                _buildBlendContent(),
+              ],
+            ),
           ),
         ),
       ),

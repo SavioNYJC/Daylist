@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:daylist/screens/home_page.dart';
 import 'package:daylist/screens/create_blend_dialog.dart';
+import 'package:daylist/components/profile_avatar.dart';
+import 'package:daylist/components/accepted_blend_card.dart';
 import 'package:daylist/main.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/now_playing_card.dart';
@@ -14,6 +16,7 @@ import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
+import 'package:daylist/utils/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 HomePage _testHomePage({
@@ -181,6 +184,65 @@ void main() {
     expect(find.text('Blends'), findsOneWidget);
   });
 
+  testWidgets('blend card grows with large system text instead of clipping', (
+    WidgetTester tester,
+  ) async {
+    const connection = BlendConnection(
+      user1Id: 'current-user',
+      user2Id: 'friend-user',
+      otherUserId: 'friend-user',
+      otherUsername: 'Edward',
+      status: 'accepted',
+      isIncoming: false,
+      myPreviewEvent: 'Travel to school',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: Scaffold(
+            body: ListView(
+              children: [
+                AcceptedBlendCard(connection: connection, onTap: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('You + Edward'), findsOneWidget);
+    expect(find.text('Nothing scheduled'), findsOneWidget);
+  });
+
+  testWidgets('pulling down on the home page reloads blends', (
+    WidgetTester tester,
+  ) async {
+    var loads = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _testHomePage(
+          blendLoader: () async {
+            loads++;
+            return const BlendHomeData();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(loads, 1);
+
+    await tester.fling(
+      find.text('Upcoming playlists'),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(loads, 2);
+  });
+
   testWidgets('shows accepted blends and their event previews', (
     WidgetTester tester,
   ) async {
@@ -298,6 +360,61 @@ void main() {
     expect(find.text('No pending invitations'), findsOneWidget);
   });
 
+  testWidgets('profile avatar falls back from icon to initial', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            const ProfileAvatar(username: 'edward'),
+            ProfileAvatar(
+              username: 'edward',
+              avatar: AvatarInfo(
+                iconCodepoint: Icons.pets.codePoint,
+                colorValue: 0xFF475FAB,
+              ),
+            ),
+            // Unknown codepoints (e.g. icon removed from the list) use the initial.
+            const ProfileAvatar(
+              username: 'zoe',
+              avatar: AvatarInfo(iconCodepoint: 1),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('E'), findsOneWidget);
+    expect(find.byIcon(Icons.pets), findsOneWidget);
+    expect(find.text('Z'), findsOneWidget);
+  });
+
+  testWidgets('profile page opens the profile icon editor', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfilePage(
+          profileLoader: () async =>
+              const Profile(userId: 'test-user', username: 'testname'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('T'), findsOneWidget);
+    await tester.tap(find.text('T'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profile icon'), findsOneWidget);
+    expect(find.text('Upload photo'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.rocket_launch));
+    await tester.pumpAndSettle();
+    // Preview updates to the picked icon (grid tile + preview).
+    expect(find.byIcon(Icons.rocket_launch), findsNWidgets(2));
+  });
+
   testWidgets('blend username field suggests similar usernames', (
     WidgetTester tester,
   ) async {
@@ -305,7 +422,10 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: CreateBlendDialog(
-            usernameSearch: (query) async => ['john', 'johnny'],
+            usernameSearch: (query) async => [
+              (username: 'john', avatar: const AvatarInfo()),
+              (username: 'johnny', avatar: const AvatarInfo()),
+            ],
           ),
         ),
       ),
@@ -358,7 +478,7 @@ void main() {
     );
     expect(
       tester.widget<Text>(find.text('Create new blend')).style?.fontSize,
-      27,
+      AppFontSize.subheadline,
     );
     expect(find.text('Username'), findsOneWidget);
     await tester.ensureVisible(find.text('Create'));
@@ -367,7 +487,7 @@ void main() {
     await tester.pumpAndSettle();
     final usernameError = tester.widget<Text>(find.text('Enter a username.'));
     expect(usernameError.style?.color, const Color(0xFFB3261E));
-    expect(usernameError.style?.fontSize, 15);
+    expect(usernameError.style?.fontSize, AppFontSize.body);
 
     await tester.ensureVisible(find.text('Choose dates'));
     await tester.tap(find.text('Choose dates'));

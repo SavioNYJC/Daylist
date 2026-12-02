@@ -1,3 +1,5 @@
+import 'package:daylist/utils/themes.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -70,7 +72,10 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
         children: [
           Text(
             _formatTime(widget.startTime),
-            style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontSize: AppFontSize.small,
+            ),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -112,7 +117,7 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: colorScheme.onSurfaceVariant,
-                            fontSize: 13,
+                            fontSize: AppFontSize.small,
                           ),
                         ),
                       ),
@@ -125,7 +130,10 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
           const SizedBox(width: 8),
           Text(
             _formatTime(widget.endTime),
-            style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontSize: AppFontSize.small,
+            ),
           ),
         ],
       ),

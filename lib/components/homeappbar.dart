@@ -145,7 +145,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.bodyMedium!
-                                      .copyWith(fontSize: 20),
+                                      .copyWith(fontSize: AppFontSize.title),
                                 ),
                               ),
                             ],

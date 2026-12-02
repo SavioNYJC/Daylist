@@ -63,7 +63,7 @@ class NowPlayingCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: colorScheme.onSurfaceVariant,
-                            fontSize: 16,
+                            fontSize: AppFontSize.body,
                           ),
                         ),
                         if (startTime != null && endTime != null)
@@ -72,7 +72,7 @@ class NowPlayingCard extends StatelessWidget {
                             '${DateFormat('HHmm').format(endTime!)}',
                             style: TextStyle(
                               color: colorScheme.onSurfaceVariant,
-                              fontSize: 13,
+                              fontSize: AppFontSize.small,
                             ),
                           ),
                       ],
