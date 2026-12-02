@@ -397,26 +397,38 @@ class _PlaylistState extends State<Playlist> {
   }
 
   Widget _buildAnimatedTime(BuildContext context, String time) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 260),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) => ClipRect(
-        child: FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.35),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
+    final key = ValueKey(time);
+    // Odometer-style roll: new time rises in from below while the old one
+    // rises out the top, so both move the same way instead of crossing.
+    return ClipRect(
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeOutCubic,
+        layoutBuilder: (current, previous) => Stack(
+          alignment: Alignment.centerLeft,
+          children: [...previous, ?current],
         ),
-      ),
-      child: Text(
-        time,
-        key: ValueKey(time),
-        style: Theme.of(context).textTheme.bodySmall,
+        transitionBuilder: (child, animation) {
+          final isIncoming = child.key == key;
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: Offset(0, isIncoming ? 0.6 : -0.6),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        child: Text(
+          time,
+          key: key,
+          // Fixed-width digits stop the row jittering as times change.
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
       ),
     );
   }
@@ -569,29 +581,45 @@ class _PlaylistState extends State<Playlist> {
                                     final t = Curves.easeOutCubic.transform(
                                       animation.value,
                                     );
-                                    return Transform.scale(
-                                      scale: 1 + 0.05 * t,
-                                      child: Material(
-                                        color: Color.lerp(
-                                          Colors.transparent,
-                                          colors.primaryContainer,
-                                          t,
-                                        ),
-                                        elevation: 8 * t,
-                                        shadowColor: colors.shadow,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            20,
+                                    // Inset before scaling so the enlarged card
+                                    // and its border stay inside the screen.
+                                    return Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 14 * t,
+                                      ),
+                                      child: Transform.scale(
+                                        scale: 1 + 0.04 * t,
+                                        child: Material(
+                                          color: Color.lerp(
+                                            colors.surface,
+                                            colors.primaryContainer,
+                                            0.6 * t,
                                           ),
-                                          side: BorderSide(
-                                            color: colors.primary.withValues(
-                                              alpha: t,
+                                          elevation: 10 * t,
+                                          shadowColor: colors.shadow,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              20,
                                             ),
-                                            width: 1.5,
+                                            side: BorderSide(
+                                              color: colors.primary.withValues(
+                                                alpha: t,
+                                              ),
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          // Collapse the item's trailing divider so
+                                          // it isn't drawn inside the highlight.
+                                          child: DividerTheme(
+                                            data: const DividerThemeData(
+                                              space: 0,
+                                              thickness: 0,
+                                              color: Colors.transparent,
+                                            ),
+                                            child: child!,
                                           ),
                                         ),
-                                        clipBehavior: Clip.antiAlias,
-                                        child: child,
                                       ),
                                     );
                                   },
@@ -882,13 +910,10 @@ class _PlaylistState extends State<Playlist> {
                                             : listItem,
                                       ),
                                     ),
+                                    // Themed (M3 default: 1px outlineVariant) so the
+                                    // drag proxy can collapse it via DividerTheme.
                                     if (index < displayedEvents.length - 1)
-                                      Divider(
-                                        thickness: 1,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .outlineVariant,
-                                      ),
+                                      const Divider(),
                                   ],
                                 );
                               },
