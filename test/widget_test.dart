@@ -3,6 +3,7 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:daylist/screens/home_page.dart';
+import 'package:daylist/screens/create_blend_dialog.dart';
 import 'package:daylist/main.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/now_playing_card.dart';
@@ -297,6 +298,32 @@ void main() {
     expect(find.text('No pending invitations'), findsOneWidget);
   });
 
+  testWidgets('blend username field suggests similar usernames', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CreateBlendDialog(
+            usernameSearch: (query) async => ['john', 'johnny'],
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField).first, 'jonh');
+    await tester.pumpAndSettle();
+
+    expect(find.text('johnny'), findsOneWidget);
+    await tester.tap(find.text('john'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      'john',
+    );
+    expect(find.text('johnny'), findsNothing);
+  });
+
   testWidgets('creates a username blend invitation with dates and a note', (
     WidgetTester tester,
   ) async {
@@ -342,10 +369,18 @@ void main() {
     expect(usernameError.style?.color, const Color(0xFFB3261E));
     expect(usernameError.style?.fontSize, 15);
 
-    await tester.ensureVisible(find.text('Add date'));
-    await tester.tap(find.text('Add date'));
+    await tester.ensureVisible(find.text('Choose dates'));
+    await tester.tap(find.text('Choose dates'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    // Pick two days at once; the first in-range day may be near month end,
+    // so step forward a month to be sure both exist.
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10'));
+    await tester.tap(find.text('12'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 7 days selected'), findsOneWidget);
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'edward');
     await tester.enterText(find.byType(TextField).last, 'Study together');
@@ -355,7 +390,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(createdUsername, 'edward');
-    expect(createdDates, hasLength(1));
+    expect(createdDates, hasLength(2));
     expect(createdDescription, 'Study together');
   });
 

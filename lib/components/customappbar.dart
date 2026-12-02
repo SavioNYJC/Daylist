@@ -81,7 +81,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
 
   Widget _buildBackButton(BuildContext context) {
     return IconButton(
-      onPressed: () => Navigator.of(context).pop(),
+      onPressed: () => Navigator.of(context).maybePop(),
       icon: Icon(
         Icons.chevron_left,
         color: Theme.of(context).colorScheme.onSurface,
