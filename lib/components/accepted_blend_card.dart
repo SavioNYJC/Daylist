@@ -1,9 +1,14 @@
 import 'package:daylist/components/blend_member_card.dart';
+import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AcceptedBlendCard extends StatelessWidget {
-  const AcceptedBlendCard({super.key, required this.connection, required this.onTap});
+  const AcceptedBlendCard({
+    super.key,
+    required this.connection,
+    required this.onTap,
+  });
 
   final BlendConnection connection;
   final VoidCallback onTap;
@@ -15,9 +20,12 @@ class AcceptedBlendCard extends StatelessWidget {
         Expanded(
           child: BlendMemberCard(
             title: 'You',
-            subtitle:
-                connection.myPreviewEvent ?? _blendCardFallback(connection),
-            icon: Icons.directions_car_outlined,
+            avatar: ProfileAvatar(
+              username: 'You',
+              avatar: connection.myAvatar,
+              radius: 14,
+            ),
+            subtitle: connection.myPreviewEvent ?? 'Nothing scheduled',
             onTap: onTap,
           ),
         ),
@@ -28,20 +36,16 @@ class AcceptedBlendCard extends StatelessWidget {
         Expanded(
           child: BlendMemberCard(
             title: connection.otherUsername,
-            subtitle:
-                connection.otherPreviewEvent ?? _blendCardFallback(connection),
-            icon: Icons.bookmark_border,
+            avatar: ProfileAvatar(
+              username: connection.otherUsername,
+              avatar: connection.otherAvatar,
+              radius: 14,
+            ),
+            subtitle: connection.otherPreviewEvent ?? 'Nothing scheduled',
             onTap: onTap,
           ),
         ),
       ],
     );
-  }
-
-  String _blendCardFallback(BlendConnection connection) {
-    final dateCount = connection.selectedDates.length;
-    return dateCount == 0
-        ? 'Nothing scheduled'
-        : '$dateCount ${dateCount == 1 ? 'date' : 'dates'} selected';
   }
 }

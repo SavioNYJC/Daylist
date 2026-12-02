@@ -1,21 +1,46 @@
 import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/profile_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/user_facing_error.dart';
 
 class Profile {
-  const Profile({required this.userId, this.username});
+  const Profile({
+    required this.userId,
+    this.username,
+    this.avatar = const AvatarInfo(),
+  });
 
   final String userId;
   final String? username;
+  final AvatarInfo avatar;
 
   factory Profile.fromMap(Map<String, dynamic> row) {
     return Profile(
       userId: row['user_id'] as String,
       username: row['username'] as String?,
+      avatar: AvatarInfo.fromRow(row),
     );
   }
+}
+
+/// Loads the signed-in user's profile row.
+Future<Profile?> loadCurrentProfile() async {
+  final client = Supabase.instance.client;
+  final user = client.auth.currentUser;
+
+  if (user == null) {
+    throw StateError('You must be signed in to view your profile');
+  }
+
+  final row = await client
+      .from('profiles')
+      .select('user_id, username, $avatarColumns')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+  return row == null ? null : Profile.fromMap(row);
 }
 
 class ProfilePage extends StatefulWidget {
@@ -30,24 +55,71 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   late Future<Profile?> _profile = _loadProfile();
   bool _isDeletingAccount = false;
+  bool _isSavingAvatar = false;
 
-  Future<Profile?> _loadProfile() async {
-    if (widget.profileLoader case final loader?) return loader();
+  Future<Profile?> _loadProfile() =>
+      (widget.profileLoader ?? loadCurrentProfile)();
 
-    final client = Supabase.instance.client;
-    final user = client.auth.currentUser;
+  Future<void> _editAvatar(Profile profile) async {
+    final edit = await showAvatarEditor(
+      context,
+      username: profile.username,
+      current: profile.avatar,
+    );
+    if (edit == null || !mounted) return;
 
-    if (user == null) {
-      throw StateError('You must be signed in to view your profile');
+    setState(() => _isSavingAvatar = true);
+    try {
+      final client = Supabase.instance.client;
+      final bucket = client.storage.from('avatars');
+      // One fixed path per user, so a new upload replaces the old photo.
+      final path = '${profile.userId}/avatar';
+      var photoUrl = profile.avatar.photoUrl;
+
+      if (edit.newPhotoBytes case final bytes?) {
+        final ext = edit.newPhotoExtension;
+        await bucket.uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            upsert: true,
+            contentType: 'image/${ext == 'jpg' ? 'jpeg' : ext}',
+          ),
+        );
+        // Version query busts image caches that still hold the old photo.
+        photoUrl =
+            '${bucket.getPublicUrl(path)}?v=${DateTime.now().millisecondsSinceEpoch}';
+      } else if (edit.removePhoto) {
+        await bucket.remove([path]);
+        photoUrl = null;
+      }
+
+      await client
+          .from('profiles')
+          .update({
+            'avatar_url': photoUrl,
+            'avatar_icon': edit.iconCodepoint,
+            'avatar_color': edit.colorValue,
+          })
+          .eq('user_id', profile.userId);
+
+      if (!mounted) return;
+      setState(() {
+        _profile = _loadProfile();
+      });
+    } catch (error) {
+      debugPrint('Saving profile icon failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not save your profile icon. ${userFacingError(error)}',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSavingAvatar = false);
     }
-
-    final row = await client
-        .from('profiles')
-        .select('user_id, username')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-    return row == null ? null : Profile.fromMap(row);
   }
 
   @override
@@ -84,6 +156,48 @@ class _ProfilePageState extends State<ProfilePage> {
           return ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
+              const SizedBox(height: 16),
+              Center(
+                child: Semantics(
+                  button: true,
+                  label: 'Change profile icon',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _isSavingAvatar ? null : () => _editAvatar(profile),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        ProfileAvatar(
+                          username: profile.username,
+                          avatar: profile.avatar,
+                          radius: 48,
+                        ),
+                        if (_isSavingAvatar)
+                          const SizedBox.square(
+                            dimension: 96,
+                            child: CircularProgressIndicator(),
+                          ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            child: Icon(
+                              Icons.edit,
+                              size: 16,
+                              color: Theme.of(context).colorScheme.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
               _ProfileDetailRow(
                 label: 'Username',
                 value: profile.username ?? 'Not set',
@@ -162,7 +276,9 @@ class _ProfilePageState extends State<ProfilePage> {
         profile: profile,
         onSaved: () {
           if (!mounted) return;
-          setState(() => _profile = _loadProfile());
+          setState(() {
+            _profile = _loadProfile();
+          });
         },
       ),
     );

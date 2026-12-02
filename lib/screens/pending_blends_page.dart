@@ -1,3 +1,4 @@
+import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/components/customappbar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/themes.dart';
@@ -317,7 +318,11 @@ class _IncomingInvitationCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _InvitationAvatar(username: invitation.otherUsername),
+                  ProfileAvatar(
+                    username: invitation.otherUsername,
+                    avatar: invitation.otherAvatar,
+                    radius: 23,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -411,7 +416,11 @@ class _OutgoingInvitationCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _InvitationAvatar(username: invitation.otherUsername),
+                  ProfileAvatar(
+                    username: invitation.otherUsername,
+                    avatar: invitation.otherAvatar,
+                    radius: 23,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -498,29 +507,6 @@ class _InvitationDateDetails extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _InvitationAvatar extends StatelessWidget {
-  const _InvitationAvatar({required this.username});
-
-  final String username;
-
-  @override
-  Widget build(BuildContext context) {
-    final initial = username.isEmpty ? '?' : username[0].toUpperCase();
-    return CircleAvatar(
-      radius: 23,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Text(
-        initial,
-        style: TextStyle(
-          color: Theme.of(context).colorScheme.primary,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-        ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,22 +37,7 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                     const Divider(height: 1, indent: 16, endIndent: 16),
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                      ),
-                      leading: const Icon(Icons.person_outline),
-                      title: const Text('Account details'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute<void>(
-                            builder: (_) =>
-                                ProfilePage(profileLoader: profileLoader),
-                          ),
-                        );
-                      },
-                    ),
+                    _AccountTile(profileLoader: profileLoader),
                   ],
                 ),
               ),
@@ -100,6 +86,56 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AccountTile extends StatefulWidget {
+  const _AccountTile({this.profileLoader});
+
+  final Future<Profile?> Function()? profileLoader;
+
+  @override
+  State<_AccountTile> createState() => _AccountTileState();
+}
+
+class _AccountTileState extends State<_AccountTile> {
+  late Future<Profile?> _profile = _load();
+
+  Future<Profile?> _load() => (widget.profileLoader ?? loadCurrentProfile)();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      leading: FutureBuilder<Profile?>(
+        future: _profile,
+        builder: (context, snapshot) {
+          final profile = snapshot.data;
+          // Plain icon while loading or if the profile can't be fetched.
+          if (profile == null) return const Icon(Icons.person_outline);
+          return ProfileAvatar(
+            username: profile.username,
+            avatar: profile.avatar,
+            radius: 16,
+          );
+        },
+      ),
+      title: const Text('Account details'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        await Navigator.of(context).push(
+          CupertinoPageRoute<void>(
+            builder: (_) => ProfilePage(profileLoader: widget.profileLoader),
+          ),
+        );
+        // Pick up a profile icon changed on the profile page.
+        if (mounted) {
+          setState(() {
+            _profile = _load();
+          });
+        }
+      },
     );
   }
 }

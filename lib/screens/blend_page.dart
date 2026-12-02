@@ -1,6 +1,8 @@
 import 'package:daylist/components/customappbar.dart';
 import 'package:daylist/services/blend_service.dart';
+import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
+import 'package:intl/intl.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -55,67 +57,60 @@ class _BlendPageState extends State<BlendPage> {
       body: SafeArea(
         child: ScrollConfiguration(
           behavior: const MaterialScrollBehavior().copyWith(overscroll: false),
-          child: FutureBuilder<BlendDayData>(
-            future: _day,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.hasError) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      _errorMessage(snapshot.error),
-                      textAlign: TextAlign.center,
-                    ),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            children: [
+              if (widget.connection.description?.isNotEmpty == true) ...[
+                _BlendNote(text: widget.connection.description!),
+                const SizedBox(height: 20),
+              ],
+              if (_availableDays.length > 1) ...[
+                SizedBox(
+                  height: 68,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _availableDays.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final availableDay = _availableDays[index];
+                      return _DayChip(
+                        day: availableDay,
+                        isToday: _isSameDay(availableDay, DateTime.now()),
+                        selected: _isSameDay(availableDay, _selectedDay),
+                        onTap: () => _selectDay(availableDay),
+                      );
+                    },
                   ),
-                );
-              }
+                ),
+                const SizedBox(height: 20),
+              ],
+              _DayHeading(
+                day: _selectedDay,
+                isToday: _isSameDay(_selectedDay, DateTime.now()),
+              ),
+              const SizedBox(height: 16),
+              // Only the schedule reloads when switching days; the header stays.
+              FutureBuilder<BlendDayData>(
+                future: _day,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
+                      child: Text(
+                        _errorMessage(snapshot.error),
+                        textAlign: TextAlign.center,
+                      ),
+                    );
+                  }
 
-              final day = snapshot.data!;
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-                children: [
-                  Center(
-                    child: Text(
-                      _formatDay(day.day),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (_availableDays.length > 1) ...[
-                    const SizedBox(height: 14),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final availableDay in _availableDays)
-                          _DayChip(
-                            day: availableDay,
-                            selected: _isSameDay(availableDay, _selectedDay),
-                            onTap: () => _selectDay(availableDay),
-                          ),
-                      ],
-                    ),
-                  ],
-                  if (widget.connection.description?.isNotEmpty == true) ...[
-                    const SizedBox(height: 14),
-                    LiquidGlassLens(
-                      style: Theme.of(context).brightness == Brightness.dark
-                          ? opaqueCardStyleFor(context)
-                          : glassCardStyle,
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(widget.connection.description!),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  Row(
+                  final day = snapshot.data!;
+                  return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
@@ -132,10 +127,10 @@ class _BlendPageState extends State<BlendPage> {
                         ),
                       ),
                     ],
-                  ),
-                ],
-              );
-            },
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),
@@ -152,35 +147,6 @@ class _BlendPageState extends State<BlendPage> {
         'try again.';
   }
 
-  String _formatDay(DateTime day) {
-    const weekdays = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    final prefix = _isSameDay(day, DateTime.now()) ? 'Today · ' : '';
-    return '$prefix${weekdays[day.weekday - 1]}, '
-        '${months[day.month - 1]} ${day.day}';
-  }
-
   bool _isSameDay(DateTime first, DateTime second) =>
       first.year == second.year &&
       first.month == second.month &&
@@ -190,45 +156,113 @@ class _BlendPageState extends State<BlendPage> {
 class _DayChip extends StatelessWidget {
   const _DayChip({
     required this.day,
+    required this.isToday,
     required this.selected,
     required this.onTap,
   });
 
   final DateTime day;
+  final bool isToday;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected
-              ? Theme.of(context).colorScheme.secondaryContainer
-              : Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
+    final colors = Theme.of(context).colorScheme;
+    final foreground = selected ? colors.onPrimary : colors.onSurface;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: DateFormat.MMMMEEEEd().format(day),
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          width: 56,
+          decoration: BoxDecoration(
+            color: selected ? colors.primary : colors.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                isToday ? 'Today' : DateFormat.E().format(day),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: foreground.withValues(alpha: 0.8),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${day.day}',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: foreground,
+                ),
+              ),
+            ],
           ),
         ),
-        child: Text('${day.day} ${months[day.month - 1]}'),
+      ),
+    );
+  }
+}
+
+class _DayHeading extends StatelessWidget {
+  const _DayHeading({required this.day, required this.isToday});
+
+  final DateTime day;
+  final bool isToday;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          isToday ? 'Today' : DateFormat.EEEE().format(day),
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: colors.onSurface,
+          ),
+        ),
+        Text(
+          DateFormat.MMMMd().format(day),
+          style: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+/// The invitation message, shown as a quote rather than a boxed field.
+class _BlendNote extends StatelessWidget {
+  const _BlendNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.only(left: 12),
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: colors.primary, width: 3)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 15,
+          fontStyle: FontStyle.italic,
+          color: colors.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -245,43 +279,58 @@ class _ScheduleColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: 54,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: Text(
-              title,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 10),
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
         ),
         if (events.isEmpty)
-          const _EmptyScheduleCard()
+          const _ScheduleCard(
+            icon: Icons.event_busy_outlined,
+            title: 'No events',
+            subtitle: 'Free this day',
+            muted: true,
+          )
         else
           for (final event in events)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _ScheduleEventCard(event: event),
+              child: _ScheduleCard(
+                icon: eventIconForCodepoint(event.iconCodepoint),
+                title: event.name,
+                subtitle:
+                    '${DateFormat('HHmm').format(event.startTime)} – '
+                    '${DateFormat('HHmm').format(event.endTime)}',
+              ),
             ),
       ],
     );
   }
 }
 
-class _ScheduleEventCard extends StatelessWidget {
-  const _ScheduleEventCard({required this.event});
+/// Shared layout for event and empty cards so both columns line up:
+/// icon top-left, title + subtitle bottom-left.
+class _ScheduleCard extends StatelessWidget {
+  const _ScheduleCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.muted = false,
+  });
 
-  final ScheduleEvent event;
-
-  String _time(DateTime value) =>
-      '${value.hour.toString().padLeft(2, '0')}'
-      '${value.minute.toString().padLeft(2, '0')}';
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool muted;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final titleColor = muted ? colors.onSurfaceVariant : colors.onSurface;
     return LiquidGlassLens(
       style: Theme.of(context).brightness == Brightness.dark
           ? opaqueCardStyleFor(context)
@@ -289,54 +338,38 @@ class _ScheduleEventCard extends StatelessWidget {
       child: SizedBox(
         height: 112,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.wb_sunny_outlined,
+              Icon(
+                icon,
                 size: 22,
-                color: Color(0xFFFFB800),
+                color: muted ? colors.onSurfaceVariant : colors.primary,
               ),
               const Spacer(),
               Text(
-                event.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14),
-              ),
-              Text(
-                '${_time(event.startTime)} - ${_time(event.endTime)}',
+                title,
                 maxLines: 1,
-                style: const TextStyle(fontSize: 12),
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: titleColor,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: colors.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyScheduleCard extends StatelessWidget {
-  const _EmptyScheduleCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return LiquidGlassLens(
-      style: Theme.of(context).brightness == Brightness.dark
-          ? opaqueCardStyleFor(context)
-          : glassCardStyle,
-      child: const SizedBox(
-        height: 112,
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.all(10),
-            child: Text(
-              'No events this day',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13),
-            ),
           ),
         ),
       ),

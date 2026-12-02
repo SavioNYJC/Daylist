@@ -1,4 +1,6 @@
 import 'package:daylist/components/multi_date_picker.dart';
+import 'package:daylist/components/profile_avatar.dart';
+import 'package:daylist/services/blend_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BlendInvitationDraft {
@@ -17,7 +19,7 @@ class CreateBlendDialog extends StatefulWidget {
   const CreateBlendDialog({super.key, this.usernameSearch});
 
   /// Returns usernames similar to the query; null disables suggestions.
-  final Future<List<String>> Function(String query)? usernameSearch;
+  final Future<List<UsernameSuggestion>> Function(String query)? usernameSearch;
 
   @override
   State<CreateBlendDialog> createState() => _CreateBlendDialogState();
@@ -32,7 +34,9 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
   String? _datesError;
 
   // shortcut: queries on every keystroke, add a debounce if traffic matters.
-  Future<List<String>> _usernameOptions(TextEditingValue value) async {
+  Future<List<UsernameSuggestion>> _usernameOptions(
+    TextEditingValue value,
+  ) async {
     final search = widget.usernameSearch;
     if (search == null || value.text.trim().length < 2) return const [];
     try {
@@ -45,8 +49,8 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
 
   Widget _buildUsernameOptions(
     BuildContext context,
-    AutocompleteOnSelected<String> onSelected,
-    Iterable<String> options,
+    AutocompleteOnSelected<UsernameSuggestion> onSelected,
+    Iterable<UsernameSuggestion> options,
   ) {
     final colorScheme = Theme.of(context).colorScheme;
     // Drops down with a fade + slight slide each time the list opens.
@@ -84,17 +88,18 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                   padding: EdgeInsets.zero,
                   shrinkWrap: true,
                   children: [
-                    for (final username in options)
+                    for (final option in options)
                       ListTile(
-                        leading: Icon(
-                          Icons.person_outline,
-                          color: colorScheme.onSurfaceVariant,
+                        leading: ProfileAvatar(
+                          username: option.username,
+                          avatar: option.avatar,
+                          radius: 18,
                         ),
                         title: Text(
-                          username,
+                          option.username,
                           style: TextStyle(color: colorScheme.onSurface),
                         ),
-                        onTap: () => onSelected(username),
+                        onTap: () => onSelected(option),
                       ),
                   ],
                 ),
@@ -216,10 +221,11 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 ),
               ),
               const SizedBox(height: 8),
-              RawAutocomplete<String>(
+              RawAutocomplete<UsernameSuggestion>(
                 textEditingController: _usernameController,
                 focusNode: _usernameFocus,
                 optionsBuilder: _usernameOptions,
+                displayStringForOption: (option) => option.username,
                 optionsViewBuilder: _buildUsernameOptions,
                 onSelected: (_) => setState(() => _usernameError = null),
                 fieldViewBuilder: (context, controller, focusNode, _) =>

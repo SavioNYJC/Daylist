@@ -7,14 +7,14 @@ class BlendMemberCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
-    required this.icon,
     required this.onTap,
+    this.avatar,
   });
 
   final String title;
   final String subtitle;
-  final IconData icon;
   final VoidCallback onTap;
+  final Widget? avatar;
 
   @override
   Widget build(BuildContext context) {
@@ -31,32 +31,34 @@ class BlendMemberCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Spacer(),
                 Row(
                   children: [
+                    if (avatar case final avatar?) ...[
+                      avatar,
+                      const SizedBox(width: 8),
+                    ],
                     Expanded(
                       child: Text(
-                        subtitle,
-                        maxLines: 2,
+                        title,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      icon,
-                      color: Theme.of(context).colorScheme.onSurface,
-                      size: 22,
-                    ),
                   ],
+                ),
+                const Spacer(),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
