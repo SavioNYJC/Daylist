@@ -1,4 +1,5 @@
 import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/day_completion_progress_bar.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/event_location_picker.dart';
 import 'package:daylist/components/floating_list_item.dart';
@@ -13,6 +14,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:intl/intl.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class Playlist extends StatefulWidget {
@@ -53,6 +55,8 @@ class _PlaylistState extends State<Playlist> {
   final Map<String, Duration> _draftEventDurations = {};
   DateTime? _draftOrderStartTime;
   String? _nowPlayingEventId;
+  final Set<String> _completedEventIds = {};
+  final Set<String> _pendingCompletionEventIds = {};
   bool _isEditingOrder = false;
   bool _isSavingOrder = false;
 
@@ -118,6 +122,62 @@ class _PlaylistState extends State<Playlist> {
     return nextPosition;
   }
 
+  String get _completionPreferencePrefix =>
+      'completed_event_${widget.playlistId}_';
+
+  Future<Set<String>> _loadCompletedEventIds() async {
+    final preferences = await SharedPreferences.getInstance();
+    final prefix = _completionPreferencePrefix;
+    return preferences
+        .getKeys()
+        .where(
+          (key) => key.startsWith(prefix) && preferences.getBool(key) == true,
+        )
+        .map((key) => key.substring(prefix.length))
+        .toSet();
+  }
+
+  Future<bool> _toggleEventCompletion(String eventId) async {
+    if (!_pendingCompletionEventIds.add(eventId)) {
+      return _completedEventIds.contains(eventId);
+    }
+    final wasCompleted = _completedEventIds.contains(eventId);
+    setState(() {});
+
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final key = '$_completionPreferencePrefix$eventId';
+      final saved = wasCompleted
+          ? await preferences.remove(key)
+          : await preferences.setBool(key, true);
+      if (!saved) {
+        throw StateError('Could not save event completion.');
+      }
+
+      if (mounted) {
+        setState(() {
+          if (wasCompleted) {
+            _completedEventIds.remove(eventId);
+          } else {
+            _completedEventIds.add(eventId);
+          }
+        });
+      }
+      return !wasCompleted;
+    } catch (error) {
+      debugPrint('Updating event completion failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(userFacingError(error))));
+      }
+      return wasCompleted;
+    } finally {
+      _pendingCompletionEventIds.remove(eventId);
+      if (mounted) setState(() {});
+    }
+  }
+
   Future _loadEvents() async {
     final playlist = await supabase
         .from("playlists")
@@ -147,6 +207,10 @@ class _PlaylistState extends State<Playlist> {
     final events = List<Map<String, dynamic>>.from(
       response.map((event) => Map<String, dynamic>.from(event as Map)),
     );
+    final completedEventIds = await _loadCompletedEventIds();
+    _completedEventIds
+      ..clear()
+      ..addAll(completedEventIds);
     _sortEventsByPlaylistPosition(events);
     _loadedEvents = events;
     if (mounted && _loadedEvents.isNotEmpty) {
@@ -549,16 +613,19 @@ class _PlaylistState extends State<Playlist> {
                 : visibleEvents;
             final nowPlayingEvent = _findNowPlayingEvent(visibleEvents);
 
-            return Stack(
-              children: [
-                SafeArea(
+            return SafeArea(
                   child: Column(
                     children: [
                       SizedBox(height: 10),
+                  Expanded(
+                    child: Row(
+                      children: [
                       Expanded(
                         child: ScrollbarTheme(
                           data: ScrollbarThemeData(
-                            thumbColor: WidgetStatePropertyAll(scrollbarColor),
+                              thumbColor: WidgetStatePropertyAll(
+                                scrollbarColor,
+                              ),
                             thickness: const WidgetStatePropertyAll(10.0),
                             radius: const Radius.circular(12),
                           ),
@@ -598,13 +665,11 @@ class _PlaylistState extends State<Playlist> {
                                           elevation: 10 * t,
                                           shadowColor: colors.shadow,
                                           shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              20,
-                                            ),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
                                             side: BorderSide(
-                                              color: colors.primary.withValues(
-                                                alpha: t,
-                                              ),
+                                                color: colors.primary
+                                                    .withValues(alpha: t),
                                               width: 1.5,
                                             ),
                                           ),
@@ -747,7 +812,8 @@ class _PlaylistState extends State<Playlist> {
                                               color: Color(0xff6d6d6d),
                                             ),
                                             SizedBox(height: 4),
-                                            if (event["location"] != null) ...[
+                                              if (event["location"] !=
+                                                  null) ...[
                                               Row(
                                                 children: [
                                                   Icon(
@@ -787,12 +853,17 @@ class _PlaylistState extends State<Playlist> {
                                           height: 60,
                                           width: 60,
                                           child: LiquidGlassLens(
-                                            style: opaqueCardStyleFor(context),
+                                              style: opaqueCardStyleFor(
+                                                context,
+                                              ),
                                             child: IconButton(
                                               onPressed: () {
                                                 // Run edit action
                                               },
-                                              icon: Icon(Icons.edit, size: 30),
+                                                icon: Icon(
+                                                  Icons.edit,
+                                                  size: 30,
+                                                ),
                                             ),
                                           ),
                                         ),
@@ -812,6 +883,10 @@ class _PlaylistState extends State<Playlist> {
                                               var navigator = Navigator.of(
                                                 context,
                                               );
+                                                final isCompleted =
+                                                    _completedEventIds.contains(
+                                                      eventId,
+                                                    );
                                               navigator.push(
                                                 slideUpRoute(
                                                   NowPlayingView(
@@ -831,6 +906,11 @@ class _PlaylistState extends State<Playlist> {
                                                     notesText:
                                                         event["description"]
                                                             as String?,
+                                                      isCompleted: isCompleted,
+                                                      onToggleCompletion: () =>
+                                                          _toggleEventCompletion(
+                                                            eventId,
+                                                          ),
                                                   ),
                                                 ),
                                               );
@@ -921,13 +1001,15 @@ class _PlaylistState extends State<Playlist> {
                           ),
                         ),
                       ),
+                        const SizedBox(width: 8),
+                        DayCompletionProgressBar(
+                          events: visibleEvents,
+                          completedEventIds: _completedEventIds,
+                        ),
                     ],
                   ),
                 ),
                 if (!_isEditingOrder)
-                  Column(
-                    children: [
-                      Spacer(),
                       AnimatedSlide(
                         offset: _floatingEventId == null
                             ? Offset.zero
@@ -1024,9 +1106,12 @@ class _PlaylistState extends State<Playlist> {
                                                                       .colorScheme
                                                                       .onSurface,
                                                               side: BorderSide(
-                                                                color: Theme.of(
+                                                              color:
+                                                                  Theme.of(
                                                                   context,
-                                                                ).colorScheme.outline,
+                                                                      )
+                                                                      .colorScheme
+                                                                      .outline,
                                                               ),
                                                               shape: RoundedRectangleBorder(
                                                                 borderRadius:
@@ -1037,8 +1122,7 @@ class _PlaylistState extends State<Playlist> {
                                                             ),
                                                             onPressed: () async {
                                                               final icon = await showModalBottomSheet<IconData>(
-                                                                context:
-                                                                    context,
+                                                              context: context,
                                                                 backgroundColor:
                                                                     Theme.of(
                                                                           context,
@@ -1073,10 +1157,14 @@ class _PlaylistState extends State<Playlist> {
                                                                                 context,
                                                                               ).colorScheme.onSurface,
                                                                               side: BorderSide(
-                                                                                color: Theme.of(context).colorScheme.outline,
+                                                                              color: Theme.of(
+                                                                                context,
+                                                                              ).colorScheme.outline,
                                                                               ),
                                                                               shape: RoundedRectangleBorder(
-                                                                                borderRadius: BorderRadius.circular(16),
+                                                                              borderRadius: BorderRadius.circular(
+                                                                                16,
+                                                                              ),
                                                                               ),
                                                                             ),
                                                                             onPressed: () => Navigator.of(
@@ -1093,8 +1181,7 @@ class _PlaylistState extends State<Playlist> {
                                                                 },
                                                               );
 
-                                                              if (icon !=
-                                                                  null) {
+                                                            if (icon != null) {
                                                                 setModalState(() {
                                                                   selectedEventIcon =
                                                                       icon;
@@ -1151,8 +1238,7 @@ class _PlaylistState extends State<Playlist> {
 
                                                 SizedBox(height: 10),
                                                 TextField(
-                                                  controller:
-                                                      dateFieldController,
+                                                controller: dateFieldController,
                                                   readOnly: true,
                                                   onTap: () async {
                                                     final localizations =
@@ -1213,12 +1299,9 @@ class _PlaylistState extends State<Playlist> {
                                                                 20,
                                                               ),
                                                           borderSide: BorderSide(
-                                                            color:
-                                                                Theme.of(
+                                                          color: Theme.of(
                                                                       context,
-                                                                    )
-                                                                    .colorScheme
-                                                                    .primary,
+                                                          ).colorScheme.primary,
                                                           ),
                                                         ),
                                                   ),
@@ -1244,8 +1327,7 @@ class _PlaylistState extends State<Playlist> {
                                                               );
                                                           final pickedTime =
                                                               await showTimePicker(
-                                                                context:
-                                                                    context,
+                                                              context: context,
                                                                 initialTime:
                                                                     _selectedStartTime ??
                                                                     TimeOfDay.now(),
@@ -1263,8 +1345,7 @@ class _PlaylistState extends State<Playlist> {
                                                           }
                                                         },
                                                         decoration: InputDecoration(
-                                                          hintText:
-                                                              "Start Time",
+                                                        hintText: "Start Time",
                                                           suffixIcon: Icon(
                                                             Icons.access_time,
                                                             color: Theme.of(context)
@@ -1321,8 +1402,7 @@ class _PlaylistState extends State<Playlist> {
                                                               );
                                                           final pickedTime =
                                                               await showTimePicker(
-                                                                context:
-                                                                    context,
+                                                              context: context,
                                                                 initialTime:
                                                                     _selectedEndTime ??
                                                                     TimeOfDay.now(),
@@ -1394,8 +1474,7 @@ class _PlaylistState extends State<Playlist> {
                                                         location == null) {
                                                       return;
                                                     }
-                                                    locationFieldController
-                                                            .text =
+                                                  locationFieldController.text =
                                                         location;
                                                   },
                                                   decoration: InputDecoration(
@@ -1424,20 +1503,16 @@ class _PlaylistState extends State<Playlist> {
                                                                 20,
                                                               ),
                                                           borderSide: BorderSide(
-                                                            color:
-                                                                Theme.of(
+                                                          color: Theme.of(
                                                                       context,
-                                                                    )
-                                                                    .colorScheme
-                                                                    .primary,
+                                                          ).colorScheme.primary,
                                                           ),
                                                         ),
                                                   ),
                                                 ),
                                                 SizedBox(height: 10),
                                                 TextField(
-                                                  controller:
-                                                      notesTextController,
+                                                controller: notesTextController,
                                                   maxLines: 6,
                                                   minLines: 3,
                                                   decoration: InputDecoration(
@@ -1460,12 +1535,9 @@ class _PlaylistState extends State<Playlist> {
                                                                 20,
                                                               ),
                                                           borderSide: BorderSide(
-                                                            color:
-                                                                Theme.of(
+                                                          color: Theme.of(
                                                                       context,
-                                                                    )
-                                                                    .colorScheme
-                                                                    .primary,
+                                                          ).colorScheme.primary,
                                                           ),
                                                         ),
                                                   ),
@@ -1486,18 +1558,19 @@ class _PlaylistState extends State<Playlist> {
                                                         .titleMedium,
                                                   ),
                                                   onPressed: () async {
-                                                    var navigator =
-                                                        Navigator.of(context);
-                                                    final user = supabase
-                                                        .auth
-                                                        .currentUser;
+                                                  var navigator = Navigator.of(
+                                                    context,
+                                                  );
+                                                  final user =
+                                                      supabase.auth.currentUser;
                                                     final eventDate =
                                                         _selectedEventDate;
                                                     final startTime =
                                                         _selectedStartTime;
                                                     final endTime =
                                                         _selectedEndTime;
-                                                    final missingFields = <String>[
+                                                  final missingFields =
+                                                      <String>[
                                                       if (nameFieldController
                                                           .text
                                                           .trim()
@@ -1516,7 +1589,8 @@ class _PlaylistState extends State<Playlist> {
                                                               .isEmpty)
                                                         'Start Time',
                                                       if (endTime == null ||
-                                                          endTimeController.text
+                                                            endTimeController
+                                                                .text
                                                               .trim()
                                                               .isEmpty)
                                                         'End Time',
@@ -1565,8 +1639,7 @@ class _PlaylistState extends State<Playlist> {
                                                           nameFieldController
                                                               .text,
                                                       description:
-                                                          notesTextController
-                                                              .text
+                                                        notesTextController.text
                                                               .trim()
                                                               .isEmpty
                                                           ? null
@@ -1609,13 +1682,10 @@ class _PlaylistState extends State<Playlist> {
                                                     _refreshEvents();
                                                     navigator.pop();
 
-                                                    nameFieldController.text =
-                                                        "";
+                                                  nameFieldController.text = "";
                                                     endTimeController.text = "";
-                                                    startTimeController.text =
-                                                        "";
-                                                    notesTextController.text =
-                                                        "";
+                                                  startTimeController.text = "";
+                                                  notesTextController.text = "";
                                                   },
                                                 ),
                                                 SizedBox(height: 60),
@@ -1664,6 +1734,8 @@ class _PlaylistState extends State<Playlist> {
                                   ? null
                                   : () {
                                       var navigator = Navigator.of(context);
+                                    final eventId =
+                                        nowPlayingEvent['id'] as String;
                                       navigator.push(
                                         slideUpRoute(
                                           NowPlayingView(
@@ -1684,6 +1756,10 @@ class _PlaylistState extends State<Playlist> {
                                                 nowPlayingEvent["location"],
                                             notesText:
                                                 nowPlayingEvent["description"],
+                                          isCompleted: _completedEventIds
+                                              .contains(eventId),
+                                          onToggleCompletion: () =>
+                                              _toggleEventCompletion(eventId),
                                           ),
                                         ),
                                       );
@@ -1694,7 +1770,6 @@ class _PlaylistState extends State<Playlist> {
                       ),
                     ],
                   ),
-              ],
             );
           },
         ),
