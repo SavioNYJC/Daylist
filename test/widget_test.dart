@@ -8,11 +8,13 @@ import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/components/accepted_blend_card.dart';
 import 'package:daylist/main.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
+import 'package:daylist/components/day_completion_progress_bar.dart';
 import 'package:daylist/components/now_playing_card.dart';
 import 'package:daylist/components/customappbar.dart';
 import 'package:daylist/screens/pending_blends_page.dart';
 import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/screens/settings_page.dart';
+import 'package:daylist/screens/now_playing_view.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
@@ -93,6 +95,79 @@ void main() {
       '100%',
     );
     semantics.dispose();
+  });
+
+  testWidgets('day progress counts completed event duration and can undo', (
+    WidgetTester tester,
+  ) async {
+    final events = [
+      {
+        'id': 'short-event',
+        'start_time': DateTime(2026, 11, 28, 8).toIso8601String(),
+        'end_time': DateTime(2026, 11, 28, 8, 30).toIso8601String(),
+      },
+      {
+        'id': 'long-event',
+        'start_time': DateTime(2026, 11, 28, 10).toIso8601String(),
+        'end_time': DateTime(2026, 11, 28, 11).toIso8601String(),
+      },
+    ];
+
+    var completedEventIds = <String>{'short-event'};
+
+    Widget buildProgressBar() {
+      return MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            height: 300,
+            child: DayCompletionProgressBar(
+              events: events,
+              completedEventIds: completedEventIds,
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildProgressBar());
+    expect(find.text('33%'), findsOneWidget);
+
+    completedEventIds = {};
+    await tester.pumpWidget(buildProgressBar());
+    expect(find.text('0%'), findsOneWidget);
+  });
+
+  testWidgets('event details can mark an event done and undo it', (
+    WidgetTester tester,
+  ) async {
+    var isCompleted = false;
+
+    Future<bool> toggleCompletion() async {
+      isCompleted = !isCompleted;
+      return isCompleted;
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NowPlayingView(
+          eventTitle: 'Study',
+          eventIcon: const Icon(Icons.event),
+          isCompleted: isCompleted,
+          onToggleCompletion: toggleCompletion,
+        ),
+      ),
+    );
+
+    expect(find.text('Mark as done'), findsOneWidget);
+    await tester.tap(find.text('Mark as done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo completion'), findsOneWidget);
+    expect(isCompleted, isTrue);
+
+    await tester.tap(find.text('Undo completion'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mark as done'), findsOneWidget);
+    expect(isCompleted, isFalse);
   });
 
   testWidgets('now playing controls navigate the selected playlist item', (
