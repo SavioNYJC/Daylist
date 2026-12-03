@@ -57,7 +57,7 @@ class DayCompletionProgressBar extends StatelessWidget {
                             color: colorScheme.surfaceContainerHighest,
                           ),
                           Align(
-                            alignment: Alignment.bottomCenter,
+                            alignment: Alignment.topCenter,
                             child: FractionallySizedBox(
                               widthFactor: 1,
                               heightFactor: progress,

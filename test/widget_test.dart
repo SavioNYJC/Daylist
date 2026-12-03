@@ -140,34 +140,63 @@ void main() {
   testWidgets('event details can mark an event done and undo it', (
     WidgetTester tester,
   ) async {
-    var isCompleted = false;
+    final completedEventIds = <String>{};
+    String? toggledEventId;
+    String? selectedEventId;
 
-    Future<bool> toggleCompletion() async {
-      isCompleted = !isCompleted;
-      return isCompleted;
+    Future<bool> toggleCompletion(String eventId) async {
+      toggledEventId = eventId;
+      if (completedEventIds.add(eventId)) return true;
+      completedEventIds.remove(eventId);
+      return false;
     }
 
     await tester.pumpWidget(
       MaterialApp(
         home: NowPlayingView(
-          eventTitle: 'Study',
-          eventIcon: const Icon(Icons.event),
-          isCompleted: isCompleted,
+          events: [
+            {
+              'id': 'study',
+              'event_name': 'Study',
+              'icon_codePoint': Icons.event.codePoint,
+            },
+            {
+              'id': 'exercise',
+              'event_name': 'Exercise',
+              'icon_codePoint': Icons.fitness_center.codePoint,
+            },
+          ],
+          initialEventId: 'study',
+          completedEventIds: completedEventIds,
           onToggleCompletion: toggleCompletion,
+          onEventSelected: (eventId) => selectedEventId = eventId,
         ),
       ),
     );
 
+    expect(find.text('Study'), findsOneWidget);
     expect(find.text('Mark as done'), findsOneWidget);
     await tester.tap(find.text('Mark as done'));
     await tester.pumpAndSettle();
     expect(find.text('Undo completion'), findsOneWidget);
-    expect(isCompleted, isTrue);
+    expect(toggledEventId, 'study');
+    expect(completedEventIds, contains('study'));
 
     await tester.tap(find.text('Undo completion'));
     await tester.pumpAndSettle();
     expect(find.text('Mark as done'), findsOneWidget);
-    expect(isCompleted, isFalse);
+    expect(toggledEventId, 'study');
+    expect(completedEventIds, isNot(contains('study')));
+
+    await tester.tap(find.byTooltip('Next playlist item'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exercise'), findsOneWidget);
+    expect(selectedEventId, 'exercise');
+
+    await tester.tap(find.text('Mark as done'));
+    await tester.pumpAndSettle();
+    expect(toggledEventId, 'exercise');
+    expect(completedEventIds, contains('exercise'));
   });
 
   testWidgets('now playing controls navigate the selected playlist item', (
@@ -204,6 +233,16 @@ void main() {
     expect(nextTapped, isTrue);
     expect(openTapped, isTrue);
     expect(cardTapped, isTrue);
+  });
+
+  testWidgets('now playing card shows when no event is active', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: NowPlayingCard(eventName: null))),
+    );
+
+    expect(find.text('No events active'), findsOneWidget);
   });
 
   testWidgets('home active card displays the scheduled active event', (
