@@ -3,6 +3,7 @@ import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/event_progress_indicator.dart';
 
 class NowPlayingView extends StatefulWidget {
   const NowPlayingView({
@@ -11,6 +12,8 @@ class NowPlayingView extends StatefulWidget {
     required this.initialEventId,
     required this.completedEventIds,
     required this.onToggleCompletion,
+    required this.startTime,
+    required this.endTime,
     this.onEventSelected,
   });
 
@@ -19,6 +22,8 @@ class NowPlayingView extends StatefulWidget {
   final Set<String> completedEventIds;
   final Future<bool> Function(String eventId) onToggleCompletion;
   final ValueChanged<String>? onEventSelected;
+  final DateTime startTime;
+  final DateTime endTime;
 
   @override
   State<NowPlayingView> createState() => _NowPlayingViewState();
@@ -160,27 +165,11 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: _isSavingCompletion
-                                ? null
-                                : _toggleCompletion,
-                            icon: _isSavingCompletion
-                                ? const SizedBox.square(
-                                    dimension: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Icon(
-                                    _isCompleted
-                                        ? Icons.undo
-                                        : Icons.check_circle_outline,
-                                  ),
-                            label: Text(
-                              _isCompleted ? "Undo completion" : "Mark as done",
-                            ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: EventProgressIndicator(
+                            startTime: widget.startTime,
+                            endTime: widget.endTime,
                           ),
                         ),
                         SizedBox(height: 10),
@@ -207,7 +196,41 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: LiquidGlassButton(
+                                style: glassButtonStyle,
+                                onPressed: _isSavingCompletion
+                                    ? null
+                                    : _toggleCompletion,
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _isSavingCompletion
+                                        ? const SizedBox.square(
+                                            dimension: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : Icon(
+                                            _isCompleted
+                                                ? Icons.undo
+                                                : Icons.check_circle_outline,
+                                            color: Colors.black,
+                                          ),
+                                    SizedBox(width: 12),
+                                    Text(
+                                      _isCompleted
+                                          ? "Undo completion"
+                                          : "Mark as done",
+                                      style: TextStyle(color: Colors.black),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
                             LiquidGlassLens(
                               style: isDarkMode
                                   ? glassButtonStyle.copyWith(

@@ -937,6 +937,8 @@ class _PlaylistState extends State<Playlist> {
                                                           _toggleEventCompletion,
                                                       onEventSelected:
                                                           _selectNowPlayingEvent,
+                                                      startTime: startTime,
+                                                      endTime: endTime,
                                                     ),
                                                   ),
                                                 );
@@ -1745,6 +1747,13 @@ class _PlaylistState extends State<Playlist> {
                                         onToggleCompletion:
                                             _toggleEventCompletion,
                                         onEventSelected: _selectNowPlayingEvent,
+                                        startTime: DateTime.parse(
+                                          nowPlayingEvent['start_time']
+                                              as String,
+                                        ).toLocal(),
+                                        endTime: DateTime.parse(
+                                          nowPlayingEvent['end_time'] as String,
+                                        ).toLocal(),
                                       ),
                                     ),
                                   );
