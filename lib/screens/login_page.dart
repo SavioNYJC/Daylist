@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:daylist/screens/home_page.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
@@ -42,6 +44,29 @@ class _LoginPageState extends State<LoginPage> {
       setState(() => _message = userFacingError(error));
     }
   }
+
+  Future<void> _requestPasswordReset() async {
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      setState(() => _message = 'Enter your email adress.');
+      return;
+    }
+
+  try {
+    await Supabase.instance.client.auth.resetPasswordForEmail(
+      email,
+      redirectTo: 'daylist://login-callback',
+    );
+    if (!mounted) return;
+    setState(() {
+      _message = 'If an account exists for that email, a reset link has been sent.';
+    });
+  } on AuthException catch (error) {
+    debugPrint('Password reset request failed: $error');
+    if (!mounted) return;
+    setState(() => _message = userFacingError(error));
+  }
+}
 
   @override
   void dispose() {
@@ -123,17 +148,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 SizedBox(height: 20),
                 TextButton(
-                  onPressed: () {
-                    var navigator = Navigator.of(context);
-                    navigator.pushAndRemoveUntil(
-                      CupertinoPageRoute(
-                        builder: (context) {
-                          return HomePage();
-                        },
-                      ),
-                      (Route<dynamic> route) => false,
-                    );
-                  },
+                  onPressed: _requestPasswordReset,
                   child: Text(
                     "Forgot password?",
                     style: Theme.of(context).textTheme.bodyMedium!.apply(
