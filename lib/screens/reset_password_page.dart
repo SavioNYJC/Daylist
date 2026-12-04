@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/user_facing_error.dart';
@@ -83,9 +83,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               TextField(
                 controller: _newPassword,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'New password',
-                ),
+                decoration: const InputDecoration(labelText: 'New password'),
               ),
               const SizedBox(height: 16),
               TextField(

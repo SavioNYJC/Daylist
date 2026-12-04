@@ -6,6 +6,7 @@ import 'package:daylist/utils/user_facing_error.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:daylist/components/app_icon.dart';
 
 typedef PendingBlendsLoader = Future<BlendHomeData> Function();
 typedef PendingBlendResponder = Future<void> Function(
@@ -176,7 +177,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                AppIcon(
                                   Icons.mark_email_read_outlined,
                                   color: Theme.of(context)
                                       .colorScheme
@@ -500,11 +501,7 @@ class _InvitationDateDetails extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.calendar_today_outlined,
-            color: Theme.of(context).colorScheme.primary,
-            size: 18,
-          ),
+          AppIcon(Icons.calendar_today_outlined, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

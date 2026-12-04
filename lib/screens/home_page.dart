@@ -11,6 +11,7 @@ import 'package:daylist/screens/create_blend_dialog.dart';
 import 'package:daylist/screens/pending_blends_page.dart';
 import 'package:daylist/screens/playlist.dart';
 import 'package:daylist/services/blend_service.dart';
+import 'package:daylist/utils/calendar_date.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:daylist/utils/user_facing_error.dart';
+import 'package:daylist/components/app_icon.dart';
 
 typedef BlendHomeLoader = Future<BlendHomeData> Function();
 typedef BlendInvitationCreator = Future<void> Function(
@@ -64,6 +66,9 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late Future<BlendHomeData> _blendFuture = _loadBlends();
   late Future<List<dynamic>> _playlistsFuture = _loadPlaylists();
+  late Future<bool> _hasPlaylistForTodayFuture = _playlistsFuture.then(
+    _hasPlaylistForToday,
+  );
   Timer? _activeEventRefreshTimer;
   // Reload when the app comes back to the foreground, e.g. after a friend
   // accepted a blend while it was in the background.
@@ -103,6 +108,14 @@ class _HomePageState extends State<HomePage> {
         .eq('user_id', user.id)
         .order('date', ascending: true);
     return List<dynamic>.from(rows);
+  }
+
+  bool _hasPlaylistForToday(List<dynamic> playlists) {
+    final today = DateTime.now();
+    return playlists.any((playlist) {
+      final date = DateTime.parse(playlist['date'] as String);
+      return isSameCalendarDay(date, today);
+    });
   }
 
   Future<HomeActiveEvent?> _loadActiveEvent() async {
@@ -170,6 +183,7 @@ class _HomePageState extends State<HomePage> {
       _playlistTimeRangeFutures.clear();
       _removedPlaylistIds.clear();
       _playlistsFuture = _loadPlaylists();
+      _hasPlaylistForTodayFuture = _playlistsFuture.then(_hasPlaylistForToday);
     });
   }
 
@@ -383,10 +397,7 @@ class _HomePageState extends State<HomePage> {
                   },
                   decoration: InputDecoration(
                     hintText: "Date",
-                    suffixIcon: Icon(
-                      Icons.calendar_today,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    suffixIcon: AppIcon(Icons.calendar_today),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
                       borderSide: BorderSide(
@@ -539,6 +550,7 @@ class _HomePageState extends State<HomePage> {
         title: 'My Mix',
         titleSize: 'large',
         activeEventName: _activeEvent?.name,
+        hasPlaylistForToday: _hasPlaylistForTodayFuture,
         activeEventIcon: _activeEvent == null
             ? null
             : eventIconForCodepoint(_activeEvent!.iconCodepoint),
@@ -550,6 +562,39 @@ class _HomePageState extends State<HomePage> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: _buildActionMenu(),
+      bottomNavigationBar: Material(
+        key: const ValueKey('home-blends-panel'),
+        elevation: 8,
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Divider(
+                height: 1,
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Blends',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    _buildBlendContent(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: SafeArea(
         child: ScrollConfiguration(
           behavior: const MaterialScrollBehavior().copyWith(overscroll: false),
@@ -578,17 +623,16 @@ class _HomePageState extends State<HomePage> {
                     }
 
                     final playlists = snapshot.data ?? ["Error"];
-                    final visiblePlaylists = playlists
-                        .where(
-                          (playlist) =>
-                              !_removedPlaylistIds.contains(playlist["id"]),
-                        )
-                        .toList();
+                    final visiblePlaylists = playlists.where((playlist) {
+                      final date = DateTime.parse(playlist['date'] as String);
+                      return !_removedPlaylistIds.contains(playlist['id']) &&
+                          !isCalendarDayBefore(date);
+                    }).toList();
                     if (visiblePlaylists.isEmpty) {
                       return Padding(
                         padding: EdgeInsets.symmetric(vertical: 10),
                         child: Text(
-                          'No playlists yet. Use the + menu to create a playlist.',
+                          'No playlists yet. Use the + menu to create a playlist',
                         ),
                       );
                     }
@@ -665,7 +709,7 @@ class _HomePageState extends State<HomePage> {
                                               child: IconButton(
                                                 onPressed: () =>
                                                     _deletePlaylist(playlistId),
-                                                icon: Icon(
+                                                icon: AppIcon(
                                                   Icons.delete,
                                                   size: 30,
                                                   color: Color(0xffff3b30),
@@ -700,7 +744,7 @@ class _HomePageState extends State<HomePage> {
                                                     8,
                                                     8,
                                                   ),
-                                              child: Icon(
+                                              child: AppIcon(
                                                 Icons.calendar_month,
                                                 color: Theme.of(context)
                                                     .colorScheme
@@ -771,13 +815,6 @@ class _HomePageState extends State<HomePage> {
                     );
                   },
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  'Blends',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                _buildBlendContent(),
               ],
             ),
           ),
@@ -800,16 +837,19 @@ class _HomePageState extends State<HomePage> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     QuickActionButton(
+                      key: const ValueKey('new-playlist-action'),
                       label: 'New playlist',
                       icon: Icons.playlist_add,
                       onTap: _openNewPlaylist,
                     ),
                     QuickActionButton(
+                      key: const ValueKey('pending-blends-action'),
                       label: 'Pending blends',
                       icon: Icons.notifications_none,
                       onTap: _openPendingBlends,
                     ),
                     QuickActionButton(
+                      key: const ValueKey('new-blend-action'),
                       label: 'New blend',
                       icon: Icons.add,
                       onTap: _isInviting ? null : _inviteBlend,
@@ -847,7 +887,7 @@ class _HomePageState extends State<HomePage> {
                     turns: _isActionMenuOpen ? 0.125 : 0,
                     duration: const Duration(milliseconds: 260),
                     curve: Curves.easeInOut,
-                    child: const Icon(Icons.add, size: 28),
+                    child: const AppIcon(Icons.add, size: 28),
                   ),
                 ),
         ),
@@ -880,14 +920,17 @@ class _HomePageState extends State<HomePage> {
         }
 
         final data = snapshot.data ?? const BlendHomeData();
-        if (data.accepted.isEmpty) {
+        final upcomingBlends = data.accepted
+            .where((connection) => !blendDatesHavePassed(connection))
+            .toList();
+        if (upcomingBlends.isEmpty) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'No blends yet. Use the + menu to create a blend or review invitations.',
+                  'No active Blends. Use the + menu to create a blend with someone',
                 ),
               ),
               if (kDebugMode) _previewButton(),
@@ -898,20 +941,26 @@ class _HomePageState extends State<HomePage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final connection in data.accepted)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: AcceptedBlendCard(
-                  connection: connection,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      CupertinoPageRoute<void>(
-                        builder: (_) => BlendPage(connection: connection),
-                      ),
-                    );
-                  },
-                ),
+            SizedBox(
+              height: 160,
+              child: ListView.separated(
+                itemCount: upcomingBlends.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final connection = upcomingBlends[index];
+                  return AcceptedBlendCard(
+                    connection: connection,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        CupertinoPageRoute<void>(
+                          builder: (_) => BlendPage(connection: connection),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
+            ),
             if (kDebugMode) _previewButton(),
           ],
         );
@@ -923,7 +972,7 @@ class _HomePageState extends State<HomePage> {
     alignment: Alignment.centerLeft,
     child: TextButton.icon(
       onPressed: _openBlendPreview,
-      icon: const Icon(Icons.visibility_outlined),
+      icon: const AppIcon(Icons.visibility_outlined),
       label: const Text('Preview sample blend'),
       style: TextButton.styleFrom(
         foregroundColor: Theme.of(context).colorScheme.onSurface,

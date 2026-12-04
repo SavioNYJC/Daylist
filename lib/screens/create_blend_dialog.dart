@@ -3,6 +3,7 @@ import 'package:daylist/components/multi_date_picker.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/app_icon.dart';
 
 class BlendInvitationDraft {
   const BlendInvitationDraft({
@@ -317,7 +318,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                         ),
                         TextButton.icon(
                           onPressed: _pickDates,
-                          icon: const Icon(
+                          icon: const AppIcon(
                             Icons.calendar_month_outlined,
                             size: 21,
                           ),

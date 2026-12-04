@@ -1,4 +1,5 @@
 import 'package:daylist/components/profile_avatar.dart';
+import 'package:daylist/utils/calendar_date.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 typedef UsernameSuggestion = ({String username, AvatarInfo avatar});
@@ -31,6 +32,13 @@ class BlendConnection {
   final String? otherPreviewEvent;
   final AvatarInfo myAvatar;
   final AvatarInfo otherAvatar;
+}
+
+bool blendDatesHavePassed(BlendConnection connection, {DateTime? today}) {
+  if (connection.selectedDates.isEmpty) return false;
+  return connection.selectedDates.every(
+    (date) => isCalendarDayBefore(date, today: today),
+  );
 }
 
 class BlendHomeData {
@@ -129,6 +137,29 @@ class BlendService {
 
     if (records.isEmpty) return const BlendHomeData();
 
+    final archivedRows = <Map<String, dynamic>>[];
+    if (records.any((record) => record.status == 'accepted')) {
+      final rows = await _client
+          .from('archived_blend_deletions')
+          .select('user1_id, user2_id')
+          .eq('user_id', currentUserId);
+      archivedRows.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+    }
+    final archivedKeys = archivedRows
+        .map(
+          (row) =>
+              _blendKey(row['user1_id'] as String, row['user2_id'] as String),
+        )
+        .toSet();
+    final visibleRecords = records
+        .where(
+          (record) =>
+              record.status != 'accepted' ||
+              !archivedKeys.contains(_blendKey(record.user1Id, record.user2Id)),
+        )
+        .toList();
+    if (visibleRecords.isEmpty) return const BlendHomeData();
+
     final profileRows = await _client
         .from('profiles')
         .select('user_id, username, $avatarColumns')
@@ -136,7 +167,7 @@ class BlendService {
           'user_id',
           {
             currentUserId,
-            ...records.map((record) => record.otherUserId),
+            ...visibleRecords.map((record) => record.otherUserId),
           }.toList(),
         );
     final usernames = {
@@ -149,7 +180,7 @@ class BlendService {
         profile['user_id'] as String: AvatarInfo.fromRow(profile),
     };
 
-    final acceptedRecords = records
+    final acceptedRecords = visibleRecords
         .where((record) => record.status == 'accepted')
         .toList();
     final previews = acceptedRecords.isEmpty
@@ -162,7 +193,7 @@ class BlendService {
     final accepted = <BlendConnection>[];
     final incoming = <BlendConnection>[];
     final outgoing = <BlendConnection>[];
-    for (final record in records) {
+    for (final record in visibleRecords) {
       final connection = BlendConnection(
         user1Id: record.user1Id,
         user2Id: record.user2Id,
@@ -196,6 +227,27 @@ class BlendService {
       incoming: incoming,
       outgoing: outgoing,
     );
+  }
+
+  Future<void> hideArchivedBlend(BlendConnection connection) async {
+    final currentUserId = _currentUserId;
+    if (connection.status != 'accepted' || !blendDatesHavePassed(connection)) {
+      throw const BlendServiceException(
+        'Only past accepted blends can be removed from the archive.',
+      );
+    }
+    if (connection.user1Id != currentUserId &&
+        connection.user2Id != currentUserId) {
+      throw const BlendServiceException(
+        'This blend does not belong to your account.',
+      );
+    }
+
+    await _client.from('archived_blend_deletions').upsert({
+      'user_id': currentUserId,
+      'user1_id': connection.user1Id,
+      'user2_id': connection.user2Id,
+    }, onConflict: 'user_id,user1_id,user2_id');
   }
 
   Future<List<UsernameSuggestion>> searchUsernames(String query) async {
@@ -402,6 +454,8 @@ class BlendService {
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
+
+  String _blendKey(String user1Id, String user2Id) => '$user1Id:$user2Id';
 
   String _escapeLike(String value) => value
       .replaceAll(r'\', r'\\')

@@ -18,6 +18,7 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:daylist/components/app_icon.dart';
 
 class Playlist extends StatefulWidget {
   const Playlist({super.key, required this.playlistId});
@@ -664,7 +665,10 @@ class _PlaylistState extends State<Playlist> {
                       dimension: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Icon(_isEditingOrder ? Icons.check : Icons.edit),
+                  : AppIcon(
+                      _isEditingOrder ? Icons.check : Icons.edit,
+                      color: _isEditingOrder ? null : Colors.black,
+                    ),
             ),
           ),
         ),
@@ -810,26 +814,24 @@ class _PlaylistState extends State<Playlist> {
                                                 children: [
                                                   IconButton(
                                                     onPressed: () {},
-                                                    icon: Icon(
+                                                    icon: AppIcon(
                                                       Icons.skip_next,
                                                       size: 38,
-                                                      color: Color(0xff475fab),
                                                     ),
                                                   ),
                                                   SizedBox(width: 20),
                                                   IconButton(
                                                     onPressed: () {},
-                                                    icon: Icon(
+                                                    icon: AppIcon(
                                                       Icons.add,
                                                       size: 38,
-                                                      color: Color(0xff475fab),
                                                     ),
                                                   ),
                                                   SizedBox(width: 20),
                                                   IconButton(
                                                     onPressed: () =>
                                                         _deleteEvent(eventId),
-                                                    icon: Icon(
+                                                    icon: AppIcon(
                                                       Icons.delete,
                                                       size: 38,
                                                       color: Color(0xffff3b30),
@@ -876,13 +878,7 @@ class _PlaylistState extends State<Playlist> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.center,
                                             children: [
-                                              Icon(
-                                                eventIcon,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                                size: 26,
-                                              ),
+                                              AppIcon(eventIcon, size: 26),
                                               SizedBox(width: 12),
                                               Expanded(
                                                 child: Column(
@@ -904,7 +900,7 @@ class _PlaylistState extends State<Playlist> {
                                                       SizedBox(height: 4),
                                                       Row(
                                                         children: [
-                                                          Icon(
+                                                          AppIcon(
                                                             Icons.location_on,
                                                             size: 30,
                                                           ),
@@ -933,7 +929,7 @@ class _PlaylistState extends State<Playlist> {
                                                 onPressed: () {
                                                   // Run edit action
                                                 },
-                                                icon: Icon(
+                                                icon: AppIcon(
                                                   Icons.edit,
                                                   size: 26,
                                                 ),
@@ -989,13 +985,7 @@ class _PlaylistState extends State<Playlist> {
                                             8,
                                             8,
                                           ),
-                                          child: Icon(
-                                            eventIcon,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface,
-                                            size: 30,
-                                          ),
+                                          child: AppIcon(eventIcon, size: 30),
                                         ),
                                         trailing: _isEditingOrder
                                             ? _buildReorderHandle(
@@ -1093,99 +1083,257 @@ class _PlaylistState extends State<Playlist> {
                       ],
                     ),
                   ),
-                  AnimatedSlide(
-                    offset: _isEditingOrder
-                        ? const Offset(0, 1)
-                        : _floatingEventId == null
-                        ? Offset.zero
-                        : const Offset(0, 0.6),
+                  AnimatedSize(
+                    alignment: Alignment.topCenter,
                     duration: const Duration(milliseconds: 400),
                     curve: Curves.easeInOut,
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Spacer(),
-                            LiquidGlassButton(
-                              height: 72,
-                              style: glassButtonStyle,
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 20,
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                    child: _isEditingOrder
+                        ? const SizedBox.shrink()
+                        : AnimatedSlide(
+                            offset: _floatingEventId == null
+                                ? Offset.zero
+                                : const Offset(0, 0.6),
+                            duration: const Duration(milliseconds: 400),
+                            curve: Curves.easeInOut,
+                            child: Column(
+                              children: [
+                                Row(
                                   children: [
-                                    Icon(
-                                      Icons.add,
-                                      color: const Color.fromARGB(
-                                        255,
-                                        98,
-                                        96,
-                                        96,
-                                      ),
-                                      size: 30,
-                                    ),
-                                    SizedBox(width: 10),
-                                    Text(
-                                      "New",
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .displayMedium,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              onPressed: () {
-                                showModalBottomSheet(
-                                  backgroundColor: Theme.of(context)
-                                      .colorScheme
-                                      .surface,
-                                  context: context,
-                                  isScrollControlled: true,
-                                  builder: (context) {
-                                    var selectedEventIcon = Icons.build;
-
-                                    return AnimatedPadding(
-                                      duration: const Duration(
-                                        milliseconds: 200,
-                                      ),
-                                      padding: EdgeInsets.fromLTRB(
-                                        10,
-                                        10,
-                                        10,
-                                        MediaQuery.viewInsetsOf(context).bottom,
-                                      ),
-                                      child: SingleChildScrollView(
-                                        child: Column(
+                                    Spacer(),
+                                    LiquidGlassButton(
+                                      height: 72,
+                                      style: glassButtonStyle,
+                                      child: Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 20,
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
-                                            Padding(
-                                              padding: const EdgeInsets.all(16),
-                                              child: Text(
-                                                "Create new event",
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .headlineMedium,
-                                              ),
+                                            AppIcon(Icons.add, size: 30),
+                                            SizedBox(width: 10),
+                                            Text(
+                                              "New",
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .displayMedium,
                                             ),
-                                            SizedBox(height: 10),
-                                            Row(
-                                              children: [
-                                                StatefulBuilder(
-                                                  builder: (context, setModalState) {
-                                                    return SizedBox(
-                                                      width: 56,
-                                                      height: 56,
-                                                      child: IconButton(
-                                                        tooltip:
-                                                            "Choose event icon",
-                                                        style: IconButton.styleFrom(
-                                                          foregroundColor:
-                                                              Theme.of(context)
-                                                                  .colorScheme
-                                                                  .onSurface,
-                                                          side: BorderSide(
+                                          ],
+                                        ),
+                                      ),
+                                      onPressed: () {
+                                        showModalBottomSheet(
+                                          backgroundColor: Theme.of(context)
+                                              .colorScheme
+                                              .surface,
+                                          context: context,
+                                          isScrollControlled: true,
+                                          builder: (context) {
+                                            var selectedEventIcon = Icons.build;
+
+                                            return AnimatedPadding(
+                                              duration: const Duration(
+                                                milliseconds: 200,
+                                              ),
+                                              padding: EdgeInsets.fromLTRB(
+                                                10,
+                                                10,
+                                                10,
+                                                MediaQuery.viewInsetsOf(context)
+                                                    .bottom,
+                                              ),
+                                              child: SingleChildScrollView(
+                                                child: Column(
+                                                  children: [
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                            16,
+                                                          ),
+                                                      child: Text(
+                                                        "Create new event",
+                                                        style: Theme.of(context)
+                                                            .textTheme
+                                                            .headlineMedium,
+                                                      ),
+                                                    ),
+                                                    SizedBox(height: 10),
+                                                    Row(
+                                                      children: [
+                                                        StatefulBuilder(
+                                                          builder: (context, setModalState) {
+                                                            return SizedBox(
+                                                              width: 56,
+                                                              height: 56,
+                                                              child: IconButton(
+                                                                tooltip: "Choose event icon",
+                                                                style: IconButton.styleFrom(
+                                                                  foregroundColor:
+                                                                      Theme.of(
+                                                                        context,
+                                                                      ).colorScheme.onSurface,
+                                                                  side: BorderSide(
+                                                                    color: Theme.of(
+                                                                      context,
+                                                                    ).colorScheme.outline,
+                                                                  ),
+                                                                  shape: RoundedRectangleBorder(
+                                                                    borderRadius:
+                                                                        BorderRadius.circular(
+                                                                          20,
+                                                                        ),
+                                                                  ),
+                                                                ),
+                                                                onPressed: () async {
+                                                                  final icon = await showModalBottomSheet<IconData>(
+                                                                    context:
+                                                                        context,
+                                                                    backgroundColor:
+                                                                        Theme.of(
+                                                                          context,
+                                                                        ).colorScheme.surface,
+                                                                    isScrollControlled:
+                                                                        true,
+                                                                    builder: (pickerContext) {
+                                                                      return SafeArea(
+                                                                        child: Padding(
+                                                                          padding: const EdgeInsets.all(
+                                                                            16,
+                                                                          ),
+                                                                          child: GridView.count(
+                                                                            crossAxisCount:
+                                                                                5,
+                                                                            shrinkWrap:
+                                                                                true,
+                                                                            mainAxisSpacing:
+                                                                                8,
+                                                                            crossAxisSpacing:
+                                                                                8,
+                                                                            children: availableEventIcons.map((
+                                                                              icon,
+                                                                            ) {
+                                                                              return IconButton(
+                                                                                tooltip: "Select icon",
+                                                                                style: IconButton.styleFrom(
+                                                                                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                                                                                  side: BorderSide(color: Theme.of(context).colorScheme.outline),
+                                                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                                                                ),
+                                                                                onPressed: () => Navigator.of(pickerContext).pop(icon),
+                                                                                icon: AppIcon(icon),
+                                                                              );
+                                                                            }).toList(),
+                                                                          ),
+                                                                        ),
+                                                                      );
+                                                                    },
+                                                                  );
+
+                                                                  if (icon !=
+                                                                      null) {
+                                                                    setModalState(() {
+                                                                      selectedEventIcon =
+                                                                          icon;
+                                                                    });
+                                                                  }
+                                                                },
+                                                                icon: AppIcon(
+                                                                  selectedEventIcon,
+                                                                ),
+                                                              ),
+                                                            );
+                                                          },
+                                                        ),
+                                                        SizedBox(width: 10),
+                                                        Expanded(
+                                                          child: TextField(
+                                                            controller:
+                                                                nameFieldController,
+                                                            decoration: InputDecoration(
+                                                              hintText: "Name",
+                                                              border: OutlineInputBorder(
+                                                                borderRadius:
+                                                                    BorderRadius.circular(
+                                                                      20,
+                                                                    ),
+                                                                borderSide: BorderSide(
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).colorScheme.outline,
+                                                                ),
+                                                              ),
+                                                              focusedBorder: OutlineInputBorder(
+                                                                borderRadius:
+                                                                    BorderRadius.circular(
+                                                                      20,
+                                                                    ),
+                                                                borderSide: BorderSide(
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).colorScheme.primary,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+
+                                                    SizedBox(height: 10),
+                                                    TextField(
+                                                      controller:
+                                                          dateFieldController,
+                                                      readOnly: true,
+                                                      onTap: () async {
+                                                        final localizations =
+                                                            MaterialLocalizations.of(
+                                                              context,
+                                                            );
+                                                        final pickedDate =
+                                                            await showDatePicker(
+                                                              context: context,
+                                                              initialDate:
+                                                                  _selectedEventDate ??
+                                                                  DateTime.now(),
+                                                              firstDate:
+                                                                  DateTime(
+                                                                    2000,
+                                                                  ),
+                                                              lastDate:
+                                                                  DateTime(
+                                                                    2100,
+                                                                  ),
+                                                            );
+
+                                                        if (pickedDate !=
+                                                            null) {
+                                                          _selectedEventDate =
+                                                              DateTime(
+                                                                pickedDate.year,
+                                                                pickedDate
+                                                                    .month,
+                                                                pickedDate.day,
+                                                              );
+                                                          dateFieldController
+                                                              .text = localizations
+                                                              .formatMediumDate(
+                                                                pickedDate,
+                                                              );
+                                                        }
+                                                      },
+                                                      decoration: InputDecoration(
+                                                        hintText: "Date",
+                                                        suffixIcon: AppIcon(
+                                                          Icons.calendar_today,
+                                                        ),
+                                                        border: OutlineInputBorder(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                20,
+                                                              ),
+                                                          borderSide: BorderSide(
                                                             color:
                                                                 Theme.of(
                                                                       context,
@@ -1193,608 +1341,494 @@ class _PlaylistState extends State<Playlist> {
                                                                     .colorScheme
                                                                     .outline,
                                                           ),
-                                                          shape: RoundedRectangleBorder(
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                  20,
-                                                                ),
-                                                          ),
                                                         ),
-                                                        onPressed: () async {
-                                                          final icon = await showModalBottomSheet<IconData>(
-                                                            context: context,
-                                                            backgroundColor:
+                                                        focusedBorder: OutlineInputBorder(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                20,
+                                                              ),
+                                                          borderSide: BorderSide(
+                                                            color:
                                                                 Theme.of(
                                                                       context,
                                                                     )
                                                                     .colorScheme
-                                                                    .surface,
-                                                            isScrollControlled:
-                                                                true,
-                                                            builder: (pickerContext) {
-                                                              return SafeArea(
-                                                                child: Padding(
-                                                                  padding:
-                                                                      const EdgeInsets.all(
-                                                                        16,
-                                                                      ),
-                                                                  child: GridView.count(
-                                                                    crossAxisCount:
-                                                                        5,
-                                                                    shrinkWrap:
-                                                                        true,
-                                                                    mainAxisSpacing:
-                                                                        8,
-                                                                    crossAxisSpacing:
-                                                                        8,
-                                                                    children: availableEventIcons.map((
-                                                                      icon,
-                                                                    ) {
-                                                                      return IconButton(
-                                                                        tooltip: "Select icon",
-                                                                        style: IconButton.styleFrom(
-                                                                          foregroundColor: Theme.of(
-                                                                            context,
-                                                                          ).colorScheme.onSurface,
-                                                                          side: BorderSide(
-                                                                            color: Theme.of(
-                                                                              context,
-                                                                            ).colorScheme.outline,
-                                                                          ),
-                                                                          shape: RoundedRectangleBorder(
-                                                                            borderRadius: BorderRadius.circular(
-                                                                              16,
-                                                                            ),
-                                                                          ),
-                                                                        ),
-                                                                        onPressed: () => Navigator.of(
-                                                                          pickerContext,
-                                                                        ).pop(icon),
-                                                                        icon: Icon(
-                                                                          icon,
-                                                                        ),
-                                                                      );
-                                                                    }).toList(),
-                                                                  ),
-                                                                ),
-                                                              );
+                                                                    .primary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    SizedBox(height: 10),
+                                                    Row(
+                                                      children: [
+                                                        SizedBox(
+                                                          width:
+                                                              MediaQuery.of(
+                                                                    context,
+                                                                  ).size.width /
+                                                                  2 -
+                                                              20,
+                                                          child: TextField(
+                                                            controller:
+                                                                startTimeController,
+                                                            readOnly: true,
+                                                            onTap: () async {
+                                                              final localizations =
+                                                                  MaterialLocalizations.of(
+                                                                    context,
+                                                                  );
+                                                              final pickedTime =
+                                                                  await showTimePicker(
+                                                                    context:
+                                                                        context,
+                                                                    initialTime:
+                                                                        _selectedStartTime ??
+                                                                        TimeOfDay.now(),
+                                                                  );
+
+                                                              if (pickedTime !=
+                                                                  null) {
+                                                                _selectedStartTime =
+                                                                    pickedTime;
+                                                                startTimeController
+                                                                    .text = localizations
+                                                                    .formatTimeOfDay(
+                                                                      pickedTime,
+                                                                    );
+                                                              }
                                                             },
-                                                          );
-
-                                                          if (icon != null) {
-                                                            setModalState(() {
-                                                              selectedEventIcon =
-                                                                  icon;
-                                                            });
-                                                          }
-                                                        },
-                                                        icon: Icon(
-                                                          selectedEventIcon,
-                                                        ),
-                                                      ),
-                                                    );
-                                                  },
-                                                ),
-                                                SizedBox(width: 10),
-                                                Expanded(
-                                                  child: TextField(
-                                                    controller:
-                                                        nameFieldController,
-                                                    decoration: InputDecoration(
-                                                      hintText: "Name",
-                                                      border: OutlineInputBorder(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              20,
-                                                            ),
-                                                        borderSide: BorderSide(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).colorScheme.outline,
-                                                        ),
-                                                      ),
-                                                      focusedBorder: OutlineInputBorder(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              20,
-                                                            ),
-                                                        borderSide: BorderSide(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).colorScheme.primary,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-
-                                            SizedBox(height: 10),
-                                            TextField(
-                                              controller: dateFieldController,
-                                              readOnly: true,
-                                              onTap: () async {
-                                                final localizations =
-                                                    MaterialLocalizations.of(
-                                                      context,
-                                                    );
-                                                final pickedDate =
-                                                    await showDatePicker(
-                                                      context: context,
-                                                      initialDate:
-                                                          _selectedEventDate ??
-                                                          DateTime.now(),
-                                                      firstDate: DateTime(2000),
-                                                      lastDate: DateTime(2100),
-                                                    );
-
-                                                if (pickedDate != null) {
-                                                  _selectedEventDate = DateTime(
-                                                    pickedDate.year,
-                                                    pickedDate.month,
-                                                    pickedDate.day,
-                                                  );
-                                                  dateFieldController.text =
-                                                      localizations
-                                                          .formatMediumDate(
-                                                            pickedDate,
-                                                          );
-                                                }
-                                              },
-                                              decoration: InputDecoration(
-                                                hintText: "Date",
-                                                suffixIcon: Icon(
-                                                  Icons.calendar_today,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                                border: OutlineInputBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(20),
-                                                  borderSide: BorderSide(
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .outline,
-                                                  ),
-                                                ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            20,
-                                                          ),
-                                                      borderSide: BorderSide(
-                                                        color: Theme.of(context)
-                                                            .colorScheme
-                                                            .primary,
-                                                      ),
-                                                    ),
-                                              ),
-                                            ),
-                                            SizedBox(height: 10),
-                                            Row(
-                                              children: [
-                                                SizedBox(
-                                                  width:
-                                                      MediaQuery.of(context)
-                                                              .size
-                                                              .width /
-                                                          2 -
-                                                      20,
-                                                  child: TextField(
-                                                    controller:
-                                                        startTimeController,
-                                                    readOnly: true,
-                                                    onTap: () async {
-                                                      final localizations =
-                                                          MaterialLocalizations.of(
-                                                            context,
-                                                          );
-                                                      final pickedTime =
-                                                          await showTimePicker(
-                                                            context: context,
-                                                            initialTime:
-                                                                _selectedStartTime ??
-                                                                TimeOfDay.now(),
-                                                          );
-
-                                                      if (pickedTime != null) {
-                                                        _selectedStartTime =
-                                                            pickedTime;
-                                                        startTimeController
-                                                            .text = localizations
-                                                            .formatTimeOfDay(
-                                                              pickedTime,
-                                                            );
-                                                      }
-                                                    },
-                                                    decoration: InputDecoration(
-                                                      hintText: "Start Time",
-                                                      suffixIcon: Icon(
-                                                        Icons.access_time,
-                                                        color: Theme.of(context)
-                                                            .colorScheme
-                                                            .onSurfaceVariant,
-                                                      ),
-                                                      border: OutlineInputBorder(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              20,
-                                                            ),
-                                                        borderSide: BorderSide(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).colorScheme.outline,
-                                                        ),
-                                                      ),
-                                                      focusedBorder: OutlineInputBorder(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              20,
-                                                            ),
-                                                        borderSide: BorderSide(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).colorScheme.primary,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                                Spacer(),
-                                                SizedBox(
-                                                  width:
-                                                      MediaQuery.of(context)
-                                                              .size
-                                                              .width /
-                                                          2 -
-                                                      20,
-                                                  child: TextField(
-                                                    controller:
-                                                        endTimeController,
-                                                    readOnly: true,
-                                                    onTap: () async {
-                                                      final localizations =
-                                                          MaterialLocalizations.of(
-                                                            context,
-                                                          );
-                                                      final pickedTime =
-                                                          await showTimePicker(
-                                                            context: context,
-                                                            initialTime:
-                                                                _selectedEndTime ??
-                                                                TimeOfDay.now(),
-                                                          );
-
-                                                      if (pickedTime != null) {
-                                                        _selectedEndTime =
-                                                            pickedTime;
-                                                        endTimeController.text =
-                                                            localizations
-                                                                .formatTimeOfDay(
-                                                                  pickedTime,
-                                                                );
-                                                      }
-                                                    },
-                                                    decoration: InputDecoration(
-                                                      hintText: "End Time",
-                                                      suffixIcon: Icon(
-                                                        Icons.access_time,
-                                                        color: Theme.of(context)
-                                                            .colorScheme
-                                                            .onSurfaceVariant,
-                                                      ),
-                                                      border: OutlineInputBorder(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              20,
-                                                            ),
-                                                        borderSide: BorderSide(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).colorScheme.outline,
-                                                        ),
-                                                      ),
-                                                      focusedBorder: OutlineInputBorder(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              20,
-                                                            ),
-                                                        borderSide: BorderSide(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).colorScheme.primary,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            SizedBox(height: 10),
-                                            TextField(
-                                              controller:
-                                                  locationFieldController,
-                                              readOnly: true,
-                                              onTap: () async {
-                                                final location =
-                                                    await showEventLocationPicker(
-                                                      context,
-                                                    );
-                                                if (!mounted ||
-                                                    location == null) {
-                                                  return;
-                                                }
-                                                locationFieldController.text =
-                                                    location;
-                                              },
-                                              decoration: InputDecoration(
-                                                hintText: "Location",
-                                                suffixIcon: Icon(
-                                                  Icons.location_on,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                                border: OutlineInputBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(20),
-                                                  borderSide: BorderSide(
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .outline,
-                                                  ),
-                                                ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            20,
-                                                          ),
-                                                      borderSide: BorderSide(
-                                                        color: Theme.of(context)
-                                                            .colorScheme
-                                                            .primary,
-                                                      ),
-                                                    ),
-                                              ),
-                                            ),
-                                            SizedBox(height: 10),
-                                            TextField(
-                                              controller: notesTextController,
-                                              maxLines: 6,
-                                              minLines: 3,
-                                              decoration: InputDecoration(
-                                                hintText: "Add notes...",
-                                                border: OutlineInputBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(20),
-                                                  borderSide: BorderSide(
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .outline,
-                                                  ),
-                                                ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            20,
-                                                          ),
-                                                      borderSide: BorderSide(
-                                                        color: Theme.of(context)
-                                                            .colorScheme
-                                                            .primary,
-                                                      ),
-                                                    ),
-                                              ),
-                                            ),
-                                            SizedBox(height: 20),
-                                            LiquidGlassButton(
-                                              height: 64,
-                                              width:
-                                                  MediaQuery.of(context)
-                                                      .size
-                                                      .width -
-                                                  40,
-                                              style: glassButtonStyle,
-                                              child: Text(
-                                                "Create",
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .titleMedium,
-                                              ),
-                                              onPressed: () async {
-                                                var navigator = Navigator.of(
-                                                  context,
-                                                );
-                                                final user =
-                                                    supabase.auth.currentUser;
-                                                final eventDate =
-                                                    _selectedEventDate;
-                                                final startTime =
-                                                    _selectedStartTime;
-                                                final endTime =
-                                                    _selectedEndTime;
-                                                final missingFields = <String>[
-                                                  if (nameFieldController.text
-                                                      .trim()
-                                                      .isEmpty)
-                                                    'Name',
-                                                  if (eventDate == null ||
-                                                      dateFieldController.text
-                                                          .trim()
-                                                          .isEmpty)
-                                                    'Date',
-                                                  if (startTime == null ||
-                                                      startTimeController.text
-                                                          .trim()
-                                                          .isEmpty)
-                                                    'Start Time',
-                                                  if (endTime == null ||
-                                                      endTimeController.text
-                                                          .trim()
-                                                          .isEmpty)
-                                                    'End Time',
-                                                ];
-
-                                                // Create event and store in database
-                                                if (missingFields.isNotEmpty) {
-                                                  await showDialog<void>(
-                                                    context: context,
-                                                    builder: (dialogContext) =>
-                                                        AlertDialog(
-                                                          title: const Text(
-                                                            'Missing required fields',
-                                                          ),
-                                                          content: Text(
-                                                            'Please complete: ${missingFields.join(', ')}.',
-                                                          ),
-                                                          actions: [
-                                                            TextButton(
-                                                              onPressed: () =>
-                                                                  Navigator.of(
-                                                                    dialogContext,
-                                                                  ).pop(),
-                                                              child: const Text(
-                                                                'OK',
+                                                            decoration: InputDecoration(
+                                                              hintText:
+                                                                  "Start Time",
+                                                              suffixIcon: AppIcon(
+                                                                Icons
+                                                                    .access_time,
+                                                              ),
+                                                              border: OutlineInputBorder(
+                                                                borderRadius:
+                                                                    BorderRadius.circular(
+                                                                      20,
+                                                                    ),
+                                                                borderSide: BorderSide(
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).colorScheme.outline,
+                                                                ),
+                                                              ),
+                                                              focusedBorder: OutlineInputBorder(
+                                                                borderRadius:
+                                                                    BorderRadius.circular(
+                                                                      20,
+                                                                    ),
+                                                                borderSide: BorderSide(
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).colorScheme.primary,
+                                                                ),
                                                               ),
                                                             ),
-                                                          ],
+                                                          ),
                                                         ),
-                                                  );
-                                                  return;
-                                                }
+                                                        Spacer(),
+                                                        SizedBox(
+                                                          width:
+                                                              MediaQuery.of(
+                                                                    context,
+                                                                  ).size.width /
+                                                                  2 -
+                                                              20,
+                                                          child: TextField(
+                                                            controller:
+                                                                endTimeController,
+                                                            readOnly: true,
+                                                            onTap: () async {
+                                                              final localizations =
+                                                                  MaterialLocalizations.of(
+                                                                    context,
+                                                                  );
+                                                              final pickedTime =
+                                                                  await showTimePicker(
+                                                                    context:
+                                                                        context,
+                                                                    initialTime:
+                                                                        _selectedEndTime ??
+                                                                        TimeOfDay.now(),
+                                                                  );
 
-                                                if (user == null) {
-                                                  throw StateError(
-                                                    'You must be signed in to create an event',
-                                                  );
-                                                }
+                                                              if (pickedTime !=
+                                                                  null) {
+                                                                _selectedEndTime =
+                                                                    pickedTime;
+                                                                endTimeController
+                                                                    .text = localizations
+                                                                    .formatTimeOfDay(
+                                                                      pickedTime,
+                                                                    );
+                                                              }
+                                                            },
+                                                            decoration: InputDecoration(
+                                                              hintText:
+                                                                  "End Time",
+                                                              suffixIcon: AppIcon(
+                                                                Icons
+                                                                    .access_time,
+                                                              ),
+                                                              border: OutlineInputBorder(
+                                                                borderRadius:
+                                                                    BorderRadius.circular(
+                                                                      20,
+                                                                    ),
+                                                                borderSide: BorderSide(
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).colorScheme.outline,
+                                                                ),
+                                                              ),
+                                                              focusedBorder: OutlineInputBorder(
+                                                                borderRadius:
+                                                                    BorderRadius.circular(
+                                                                      20,
+                                                                    ),
+                                                                borderSide: BorderSide(
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).colorScheme.primary,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    SizedBox(height: 10),
+                                                    TextField(
+                                                      controller:
+                                                          locationFieldController,
+                                                      readOnly: true,
+                                                      onTap: () async {
+                                                        final location =
+                                                            await showEventLocationPicker(
+                                                              context,
+                                                            );
+                                                        if (!mounted ||
+                                                            location == null) {
+                                                          return;
+                                                        }
+                                                        locationFieldController
+                                                                .text =
+                                                            location;
+                                                      },
+                                                      decoration: InputDecoration(
+                                                        hintText: "Location",
+                                                        suffixIcon: AppIcon(
+                                                          Icons.location_on,
+                                                        ),
+                                                        border: OutlineInputBorder(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                20,
+                                                              ),
+                                                          borderSide: BorderSide(
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .outline,
+                                                          ),
+                                                        ),
+                                                        focusedBorder: OutlineInputBorder(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                20,
+                                                              ),
+                                                          borderSide: BorderSide(
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .primary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    SizedBox(height: 10),
+                                                    TextField(
+                                                      controller:
+                                                          notesTextController,
+                                                      maxLines: 6,
+                                                      minLines: 3,
+                                                      decoration: InputDecoration(
+                                                        hintText:
+                                                            "Add notes...",
+                                                        border: OutlineInputBorder(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                20,
+                                                              ),
+                                                          borderSide: BorderSide(
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .outline,
+                                                          ),
+                                                        ),
+                                                        focusedBorder: OutlineInputBorder(
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                20,
+                                                              ),
+                                                          borderSide: BorderSide(
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .primary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    SizedBox(height: 20),
+                                                    LiquidGlassButton(
+                                                      height: 64,
+                                                      width:
+                                                          MediaQuery.of(context)
+                                                              .size
+                                                              .width -
+                                                          40,
+                                                      style: glassButtonStyle,
+                                                      child: Text(
+                                                        "Create",
+                                                        style: Theme.of(context)
+                                                            .textTheme
+                                                            .titleMedium,
+                                                      ),
+                                                      onPressed: () async {
+                                                        var navigator =
+                                                            Navigator.of(
+                                                              context,
+                                                            );
+                                                        final user = supabase
+                                                            .auth
+                                                            .currentUser;
+                                                        final eventDate =
+                                                            _selectedEventDate;
+                                                        final startTime =
+                                                            _selectedStartTime;
+                                                        final endTime =
+                                                            _selectedEndTime;
+                                                        final missingFields = <String>[
+                                                          if (nameFieldController
+                                                              .text
+                                                              .trim()
+                                                              .isEmpty)
+                                                            'Name',
+                                                          if (eventDate ==
+                                                                  null ||
+                                                              dateFieldController
+                                                                  .text
+                                                                  .trim()
+                                                                  .isEmpty)
+                                                            'Date',
+                                                          if (startTime ==
+                                                                  null ||
+                                                              startTimeController
+                                                                  .text
+                                                                  .trim()
+                                                                  .isEmpty)
+                                                            'Start Time',
+                                                          if (endTime == null ||
+                                                              endTimeController
+                                                                  .text
+                                                                  .trim()
+                                                                  .isEmpty)
+                                                            'End Time',
+                                                        ];
 
-                                                await addEventData(
-                                                  eventName:
-                                                      nameFieldController.text,
-                                                  description:
-                                                      notesTextController.text
-                                                          .trim()
-                                                          .isEmpty
-                                                      ? null
-                                                      : notesTextController.text
-                                                            .trim(),
-                                                  location:
-                                                      locationFieldController
-                                                          .text
-                                                          .trim()
-                                                          .isEmpty
-                                                      ? null
-                                                      : locationFieldController
-                                                            .text
-                                                            .trim(),
-                                                  startTime: _dateTimeFor(
-                                                    eventDate!,
-                                                    startTime!,
-                                                  ),
-                                                  endTime: _dateTimeFor(
-                                                    eventDate,
-                                                    endTime!,
-                                                  ),
-                                                  iconCodepoint:
-                                                      selectedEventIcon
-                                                          .codePoint,
-                                                  playlistId: widget.playlistId,
-                                                  position:
-                                                      _nextPlaylistPosition(),
-                                                );
+                                                        // Create event and store in database
+                                                        if (missingFields
+                                                            .isNotEmpty) {
+                                                          await showDialog<
+                                                            void
+                                                          >(
+                                                            context: context,
+                                                            builder: (dialogContext) => AlertDialog(
+                                                              title: const Text(
+                                                                'Missing required fields',
+                                                              ),
+                                                              content: Text(
+                                                                'Please complete: ${missingFields.join(', ')}.',
+                                                              ),
+                                                              actions: [
+                                                                TextButton(
+                                                                  onPressed: () =>
+                                                                      Navigator.of(
+                                                                        dialogContext,
+                                                                      ).pop(),
+                                                                  child:
+                                                                      const Text(
+                                                                        'OK',
+                                                                      ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          );
+                                                          return;
+                                                        }
 
-                                                if (!mounted) return;
-                                                _selectedStartTime = null;
-                                                _selectedEndTime = null;
-                                                selectedEventIcon = Icons.build;
-                                                locationFieldController.clear();
-                                                _refreshEvents();
-                                                navigator.pop();
+                                                        if (user == null) {
+                                                          throw StateError(
+                                                            'You must be signed in to create an event',
+                                                          );
+                                                        }
 
-                                                nameFieldController.text = "";
-                                                endTimeController.text = "";
-                                                startTimeController.text = "";
-                                                notesTextController.text = "";
-                                              },
-                                            ),
-                                            SizedBox(height: 60),
-                                          ],
+                                                        await addEventData(
+                                                          eventName:
+                                                              nameFieldController
+                                                                  .text,
+                                                          description:
+                                                              notesTextController
+                                                                  .text
+                                                                  .trim()
+                                                                  .isEmpty
+                                                              ? null
+                                                              : notesTextController
+                                                                    .text
+                                                                    .trim(),
+                                                          location:
+                                                              locationFieldController
+                                                                  .text
+                                                                  .trim()
+                                                                  .isEmpty
+                                                              ? null
+                                                              : locationFieldController
+                                                                    .text
+                                                                    .trim(),
+                                                          startTime:
+                                                              _dateTimeFor(
+                                                                eventDate!,
+                                                                startTime!,
+                                                              ),
+                                                          endTime: _dateTimeFor(
+                                                            eventDate,
+                                                            endTime!,
+                                                          ),
+                                                          iconCodepoint:
+                                                              selectedEventIcon
+                                                                  .codePoint,
+                                                          playlistId:
+                                                              widget.playlistId,
+                                                          position:
+                                                              _nextPlaylistPosition(),
+                                                        );
+
+                                                        if (!mounted) return;
+                                                        _selectedStartTime =
+                                                            null;
+                                                        _selectedEndTime = null;
+                                                        selectedEventIcon =
+                                                            Icons.build;
+                                                        locationFieldController
+                                                            .clear();
+                                                        _refreshEvents();
+                                                        navigator.pop();
+
+                                                        nameFieldController
+                                                                .text =
+                                                            "";
+                                                        endTimeController.text =
+                                                            "";
+                                                        startTimeController
+                                                                .text =
+                                                            "";
+                                                        notesTextController
+                                                                .text =
+                                                            "";
+                                                      },
+                                                    ),
+                                                    SizedBox(height: 60),
+                                                  ],
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        );
+                                      },
+                                    ),
+                                    SizedBox(width: 20),
+                                  ],
+                                ),
+                                SizedBox(height: 10),
+                                NowPlayingCard(
+                                  eventName:
+                                      nowPlayingEvent?['event_name'] as String?,
+                                  eventIcon: nowPlayingEvent == null
+                                      ? null
+                                      : eventIconForCodepoint(
+                                          nowPlayingEvent['icon_codePoint']
+                                              as int?,
                                         ),
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
-                            ),
-                            SizedBox(width: 20),
-                          ],
-                        ),
-                        SizedBox(height: 10),
-                        NowPlayingCard(
-                          eventName: nowPlayingEvent?['event_name'] as String?,
-                          eventIcon: nowPlayingEvent == null
-                              ? null
-                              : eventIconForCodepoint(
-                                  nowPlayingEvent['icon_codePoint'] as int?,
-                                ),
-                          startTime: nowPlayingEvent == null
-                              ? null
-                              : DateTime.parse(
-                                  nowPlayingEvent['start_time'] as String,
-                                ).toLocal(),
-                          endTime: nowPlayingEvent == null
-                              ? null
-                              : DateTime.parse(
-                                  nowPlayingEvent['end_time'] as String,
-                                ).toLocal(),
-                          onPrevious: visibleEvents.length > 1
-                              ? () => _stepNowPlaying(-1)
-                              : null,
-                          onNext: visibleEvents.length > 1
-                              ? () => _stepNowPlaying(1)
-                              : null,
-                          onOpenEvent: nowPlayingEvent == null
-                              ? null
-                              : () => _showNowPlayingEvent(
-                                  nowPlayingEvent['id'] as String,
-                                ),
-                          onTap: nowPlayingEvent == null
-                              ? null
-                              : () {
-                                  var navigator = Navigator.of(context);
-                                  final eventId =
-                                      nowPlayingEvent['id'] as String;
-                                  navigator.push(
-                                    slideUpRoute(
-                                      NowPlayingView(
-                                        events: visibleEvents,
-                                        initialEventId: eventId,
-                                        completedEventIds: _completedEventIds,
-                                        onToggleCompletion:
-                                            _toggleEventCompletion,
-                                        onSaveEventDetails:
-                                            _saveEventDetails,
-                                        onEventSelected: _selectNowPlayingEvent,
-                                        startTime: DateTime.parse(
+                                  startTime: nowPlayingEvent == null
+                                      ? null
+                                      : DateTime.parse(
                                           nowPlayingEvent['start_time']
                                               as String,
                                         ).toLocal(),
-                                        endTime: DateTime.parse(
+                                  endTime: nowPlayingEvent == null
+                                      ? null
+                                      : DateTime.parse(
                                           nowPlayingEvent['end_time'] as String,
                                         ).toLocal(),
-                                      ),
-                                    ),
-                                  );
-                                },
-                        ),
-                      ],
-                    ),
+                                  onPrevious: visibleEvents.length > 1
+                                      ? () => _stepNowPlaying(-1)
+                                      : null,
+                                  onNext: visibleEvents.length > 1
+                                      ? () => _stepNowPlaying(1)
+                                      : null,
+                                  onOpenEvent: nowPlayingEvent == null
+                                      ? null
+                                      : () => _showNowPlayingEvent(
+                                          nowPlayingEvent['id'] as String,
+                                        ),
+                                  onTap: nowPlayingEvent == null
+                                      ? null
+                                      : () {
+                                          var navigator = Navigator.of(context);
+                                          final eventId =
+                                              nowPlayingEvent['id'] as String;
+                                          navigator.push(
+                                            slideUpRoute(
+                                              NowPlayingView(
+                                                events: visibleEvents,
+                                                initialEventId: eventId,
+                                                completedEventIds:
+                                                    _completedEventIds,
+                                                onToggleCompletion:
+                                                    _toggleEventCompletion,
+                                                onSaveEventDetails:
+                                                    _saveEventDetails,
+                                                onEventSelected:
+                                                    _selectNowPlayingEvent,
+                                                startTime: DateTime.parse(
+                                                  nowPlayingEvent['start_time']
+                                                      as String,
+                                                ).toLocal(),
+                                                endTime: DateTime.parse(
+                                                  nowPlayingEvent['end_time']
+                                                      as String,
+                                                ).toLocal(),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                ),
+                              ],
+                            ),
+                          ),
                   ),
                 ],
               ),
