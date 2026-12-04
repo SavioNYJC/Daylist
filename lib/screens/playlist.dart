@@ -182,6 +182,32 @@ class _PlaylistState extends State<Playlist> {
     }
   }
 
+  Future<void> _saveEventDetails(
+    String eventId,
+    String eventName,
+    String? description,
+  ) async {
+    final updatedEvents = await supabase
+        .from('events')
+        .update({'event_name': eventName, 'description': description})
+        .eq('id', eventId)
+        .select('id');
+    if (updatedEvents.length != 1) {
+      throw StateError('Event details could not be saved.');
+    }
+
+    if (!mounted) return;
+    setState(() {
+      for (final event in _loadedEvents) {
+        if (event['id'] == eventId) {
+          event['event_name'] = eventName;
+          event['description'] = description;
+          break;
+        }
+      }
+    });
+  }
+
   Future _loadEvents() async {
     _nowPlayingTimer?.cancel();
     final playlist = await supabase
@@ -618,24 +644,28 @@ class _PlaylistState extends State<Playlist> {
           subtitle: _selectedEventDate != null
               ? DateFormat("dd MMMM").format(_selectedEventDate!)
               : "Date error",
-          action: IconButton(
-            tooltip: _isEditingOrder ? 'Save event order' : 'Edit event order',
-            onPressed:
-                _isSavingOrder || (!_isEditingOrder && _loadedEvents.isEmpty)
-                ? null
-                : _isEditingOrder
-                ? () => _saveEventOrder()
-                : _startEditingOrder,
-            style: IconButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              foregroundColor: Theme.of(context).colorScheme.onSurface,
+          action: LiquidGlassLens(
+            child: IconButton(
+              tooltip: _isEditingOrder
+                  ? 'Save event order'
+                  : 'Edit event order',
+              onPressed:
+                  _isSavingOrder || (!_isEditingOrder && _loadedEvents.isEmpty)
+                  ? null
+                  : _isEditingOrder
+                  ? () => _saveEventOrder()
+                  : _startEditingOrder,
+              // style: IconButton.styleFrom(
+              //   backgroundColor: Theme.of(context).colorScheme.surface,
+              //   foregroundColor: Theme.of(context).colorScheme.onSurface,
+              // ),
+              icon: _isSavingOrder
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(_isEditingOrder ? Icons.check : Icons.edit),
             ),
-            icon: _isSavingOrder
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(_isEditingOrder ? Icons.check : Icons.edit_outlined),
           ),
         ),
         backgroundColor: Theme.of(context).colorScheme.surface,
@@ -935,6 +965,8 @@ class _PlaylistState extends State<Playlist> {
                                                           _completedEventIds,
                                                       onToggleCompletion:
                                                           _toggleEventCompletion,
+                                                      onSaveEventDetails:
+                                                          _saveEventDetails,
                                                       onEventSelected:
                                                           _selectNowPlayingEvent,
                                                       startTime: startTime,
@@ -1746,6 +1778,8 @@ class _PlaylistState extends State<Playlist> {
                                         completedEventIds: _completedEventIds,
                                         onToggleCompletion:
                                             _toggleEventCompletion,
+                                        onSaveEventDetails:
+                                            _saveEventDetails,
                                         onEventSelected: _selectNowPlayingEvent,
                                         startTime: DateTime.parse(
                                           nowPlayingEvent['start_time']

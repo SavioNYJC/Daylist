@@ -4,6 +4,7 @@ import 'package:daylist/utils/themes.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
+import 'package:daylist/utils/user_facing_error.dart';
 
 class NowPlayingView extends StatefulWidget {
   const NowPlayingView({
@@ -12,6 +13,7 @@ class NowPlayingView extends StatefulWidget {
     required this.initialEventId,
     required this.completedEventIds,
     required this.onToggleCompletion,
+    required this.onSaveEventDetails,
     required this.startTime,
     required this.endTime,
     this.onEventSelected,
@@ -21,6 +23,12 @@ class NowPlayingView extends StatefulWidget {
   final String initialEventId;
   final Set<String> completedEventIds;
   final Future<bool> Function(String eventId) onToggleCompletion;
+  final Future<void> Function(
+    String eventId,
+    String eventName,
+    String? description,
+  )
+  onSaveEventDetails;
   final ValueChanged<String>? onEventSelected;
   final DateTime startTime;
   final DateTime endTime;
@@ -30,11 +38,19 @@ class NowPlayingView extends StatefulWidget {
 }
 
 class _NowPlayingViewState extends State<NowPlayingView> {
+  static const Duration _editAnimationDuration = Duration(milliseconds: 300);
+
   late int _currentEventIndex;
   late bool _isCompleted;
   bool _isSavingCompletion = false;
 
   Map<String, dynamic> get _currentEvent => widget.events[_currentEventIndex];
+
+  bool _isEditing = false;
+  bool _isSaving = false;
+
+  final TextEditingController eventNameController = TextEditingController();
+  final TextEditingController notesController = TextEditingController();
 
   int _initialEventIndex() {
     final index = widget.events.indexWhere(
@@ -50,6 +66,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     _isCompleted = widget.completedEventIds.contains(
       _currentEvent['id'] as String,
     );
+    _resetEditors();
   }
 
   @override
@@ -61,6 +78,71 @@ class _NowPlayingViewState extends State<NowPlayingView> {
       _isCompleted = widget.completedEventIds.contains(
         _currentEvent['id'] as String,
       );
+      if (!_isEditing) _resetEditors();
+    }
+  }
+
+  @override
+  void dispose() {
+    eventNameController.dispose();
+    notesController.dispose();
+    super.dispose();
+  }
+
+  void _resetEditors() {
+    eventNameController.text = _currentEvent['event_name'] as String;
+    notesController.text = _currentEvent['description'] as String? ?? '';
+  }
+
+  void _startEditing() {
+    _resetEditors();
+    setState(() => _isEditing = true);
+  }
+
+  void _cancelEditing() {
+    _resetEditors();
+    setState(() => _isEditing = false);
+  }
+
+  Future<void> _saveEventDetails() async {
+    if (_isSaving) return;
+    final eventName = eventNameController.text.trim();
+    if (eventName.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Event title cannot be empty.')),
+        );
+      return;
+    }
+
+    final eventId = _currentEvent['id'] as String;
+    setState(() => _isSaving = true);
+    try {
+      await widget.onSaveEventDetails(eventId, eventName, notesController.text);
+      if (!mounted) return;
+      setState(() {
+        _currentEvent['event_name'] = eventName;
+        _currentEvent['description'] = notesController.text;
+        _isEditing = false;
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Event details saved.')));
+    } catch (error) {
+      debugPrint('Saving event details failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not save event details. ${userFacingError(error)}',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -94,6 +176,18 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     }
   }
 
+  Widget _editTransitionBuilder(Widget child, Animation<double> animation) {
+    final offsetAnimation = Tween<Offset>(
+      begin: const Offset(0, -0.5),
+      end: Offset.zero,
+    ).animate(animation);
+
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(position: offsetAnimation, child: child),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
@@ -103,7 +197,25 @@ class _NowPlayingViewState extends State<NowPlayingView> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: CustomAppbar(title: "Now Playing"),
+      appBar: CustomAppbar(
+        title: "Now Playing",
+        action: LiquidGlassLens(
+          child: IconButton(
+            tooltip: _isEditing ? 'Save event details' : 'Edit event details',
+            onPressed: _isSaving
+                ? null
+                : _isEditing
+                ? _saveEventDetails
+                : _startEditing,
+            icon: _isSaving
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(_isEditing ? Icons.check : Icons.edit),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -111,174 +223,279 @@ class _NowPlayingViewState extends State<NowPlayingView> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                LiquidGlassLens(
-                  style: cardStyle,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _currentEvent['event_name'] as String,
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        SizedBox(height: 12),
-                        if (eventLocation != null) ...[
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.location_pin,
-                                size: 24,
-                                color: Theme.of(context).colorScheme.onSurface,
+                AnimatedSize(
+                  duration: _editAnimationDuration,
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: LiquidGlassLens(
+                    style: cardStyle,
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: AnimatedSize(
+                              duration: _editAnimationDuration,
+                              curve: Curves.easeInOut,
+                              alignment: Alignment.topLeft,
+                              child: AnimatedSwitcher(
+                                duration: _editAnimationDuration,
+                                switchInCurve: Curves.easeOut,
+                                switchOutCurve: Curves.easeIn,
+                                transitionBuilder: _editTransitionBuilder,
+                                child: _isEditing
+                                    ? TextField(
+                                        key: const ValueKey(
+                                          'event-title-field',
+                                        ),
+                                        controller: eventNameController,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineMedium,
+                                      )
+                                    : Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          key: const ValueKey(
+                                            'event-title-text',
+                                          ),
+                                          _currentEvent['event_name'] as String,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .headlineMedium,
+                                        ),
+                                      ),
                               ),
-                              const SizedBox(width: 10),
-                              Text(eventLocation),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        Container(
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .outlineVariant,
                             ),
-                            borderRadius: BorderRadius.circular(20),
                           ),
-                          child: Row(
+                          SizedBox(height: 12),
+                          if (eventLocation != null) ...[
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.location_pin,
+                                  size: 24,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(eventLocation),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          Container(
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.all(30),
+                                  child: Icon(
+                                    eventIconForCodepoint(
+                                      _currentEvent['icon_codePoint'] as int?,
+                                    ),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                    size: 80,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10),
+                            child: EventProgressIndicator(
+                              startTime: widget.startTime,
+                              endTime: widget.endTime,
+                            ),
+                          ),
+                          SizedBox(height: 10),
+                          Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Padding(
-                                padding: const EdgeInsets.all(30),
-                                child: Icon(
-                                  eventIconForCodepoint(
-                                    _currentEvent['icon_codePoint'] as int?,
+                              LiquidGlassLens(
+                                style: isDarkMode
+                                    ? glassButtonStyle.copyWith(
+                                        color: const Color(0xFF34323D),
+                                      )
+                                    : glassButtonStyle,
+                                child: IconButton(
+                                  tooltip: 'Previous playlist item',
+                                  onPressed:
+                                      !_isEditing && widget.events.length > 1
+                                      ? () => _stepEvent(-1)
+                                      : null,
+                                  icon: Icon(
+                                    Icons.skip_previous,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                    size: 30,
                                   ),
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                  size: 80,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: LiquidGlassButton(
+                                  style: glassButtonStyle,
+                                  onPressed: _isSavingCompletion
+                                      ? null
+                                      : _toggleCompletion,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      _isSavingCompletion
+                                          ? const SizedBox.square(
+                                              dimension: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            )
+                                          : Icon(
+                                              _isCompleted
+                                                  ? Icons.undo
+                                                  : Icons.check_circle_outline,
+                                              color: Colors.black,
+                                            ),
+                                      SizedBox(width: 12),
+                                      Text(
+                                        _isCompleted
+                                            ? "Undo completion"
+                                            : "Mark as done",
+                                        style: TextStyle(color: Colors.black),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              LiquidGlassLens(
+                                style: isDarkMode
+                                    ? glassButtonStyle.copyWith(
+                                        color: const Color(0xFF34323D),
+                                      )
+                                    : glassButtonStyle,
+                                child: IconButton(
+                                  tooltip: 'Next playlist item',
+                                  onPressed:
+                                      !_isEditing && widget.events.length > 1
+                                      ? () => _stepEvent(1)
+                                      : null,
+                                  icon: Icon(
+                                    Icons.skip_next,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
+                                    size: 30,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 16),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 10),
-                          child: EventProgressIndicator(
-                            startTime: widget.startTime,
-                            endTime: widget.endTime,
-                          ),
-                        ),
-                        SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            LiquidGlassLens(
-                              style: isDarkMode
-                                  ? glassButtonStyle.copyWith(
-                                      color: const Color(0xFF34323D),
-                                    )
-                                  : glassButtonStyle,
-                              child: IconButton(
-                                tooltip: 'Previous playlist item',
-                                onPressed: widget.events.length > 1
-                                    ? () => _stepEvent(-1)
-                                    : null,
-                                icon: Icon(
-                                  Icons.skip_previous,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                  size: 30,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: LiquidGlassButton(
-                                style: glassButtonStyle,
-                                onPressed: _isSavingCompletion
-                                    ? null
-                                    : _toggleCompletion,
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    _isSavingCompletion
-                                        ? const SizedBox.square(
-                                            dimension: 18,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
+                          AnimatedSwitcher(
+                            duration: _editAnimationDuration,
+                            switchInCurve: Curves.easeOut,
+                            switchOutCurve: Curves.easeIn,
+                            transitionBuilder: _editTransitionBuilder,
+                            child: _isEditing
+                                ? Column(
+                                    key: const ValueKey('edit-actions'),
+                                    children: [
+                                      SizedBox(height: 16),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: LiquidGlassButton(
+                                              style: glassButtonStyle,
+                                              onPressed: _isSaving
+                                                  ? null
+                                                  : _cancelEditing,
+                                              child: Text(
+                                                'Apply',
+                                                style: TextStyle(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurface,
+                                                ),
+                                              ),
                                             ),
-                                          )
-                                        : Icon(
-                                            _isCompleted
-                                                ? Icons.undo
-                                                : Icons.check_circle_outline,
-                                            color: Colors.black,
                                           ),
-                                    SizedBox(width: 12),
-                                    Text(
-                                      _isCompleted
-                                          ? "Undo completion"
-                                          : "Mark as done",
-                                      style: TextStyle(color: Colors.black),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            LiquidGlassLens(
-                              style: isDarkMode
-                                  ? glassButtonStyle.copyWith(
-                                      color: const Color(0xFF34323D),
-                                    )
-                                  : glassButtonStyle,
-                              child: IconButton(
-                                tooltip: 'Next playlist item',
-                                onPressed: widget.events.length > 1
-                                    ? () => _stepEvent(1)
-                                    : null,
-                                icon: Icon(
-                                  Icons.skip_next,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                  size: 30,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                                        ],
+                                      ),
+                                    ],
+                                  )
+                                : const SizedBox.shrink(
+                                    key: ValueKey('no-edit-actions'),
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 20),
-                LiquidGlassLens(
-                  style: cardStyle,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Notes",
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 20),
-                        Row(
-                          children: [
-                            Text(
-                              notesText ?? "Notes not found",
-                              softWrap: true,
+                AnimatedSize(
+                  duration: _editAnimationDuration,
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: LiquidGlassLens(
+                    style: cardStyle,
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Notes",
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: 20),
+                          SizedBox(
+                            width: double.infinity,
+                            child: AnimatedSize(
+                              duration: _editAnimationDuration,
+                              curve: Curves.easeInOut,
+                              alignment: Alignment.topLeft,
+                              child: AnimatedSwitcher(
+                                duration: _editAnimationDuration,
+                                switchInCurve: Curves.easeOut,
+                                switchOutCurve: Curves.easeIn,
+                                transitionBuilder: _editTransitionBuilder,
+                                child: _isEditing
+                                    ? TextField(
+                                        key: const ValueKey(
+                                          'event-notes-field',
+                                        ),
+                                        controller: notesController,
+                                        minLines: 3,
+                                        maxLines: null,
+                                        decoration: const InputDecoration(
+                                          hintText: 'Add notes',
+                                        ),
+                                      )
+                                    : Text(
+                                        key: const ValueKey('event-notes-text'),
+                                        notesText ?? "Notes not found",
+                                        softWrap: true,
+                                      ),
+                              ),
                             ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
