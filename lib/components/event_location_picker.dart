@@ -459,7 +459,10 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.search),
+                        : Icon(
+                            Icons.search,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                   ),
                 ],
               ),

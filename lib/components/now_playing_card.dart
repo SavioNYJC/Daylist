@@ -35,7 +35,7 @@ class NowPlayingCard extends StatelessWidget {
       child: LiquidGlassLens(
         style: isDarkMode ? opaqueCardStyleFor(context) : glassCardStyle,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 16, 24),
+          padding: const EdgeInsets.fromLTRB(22, 16, 16, 40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -58,7 +58,7 @@ class NowPlayingCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          eventName ?? 'No scheduled events',
+                          eventName ?? 'No events active',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

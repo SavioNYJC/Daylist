@@ -63,6 +63,7 @@ class FloatingListItemState extends State<FloatingListItem> {
               showWhenUnlinked: false,
               targetAnchor: Alignment.topCenter,
               followerAnchor: Alignment.topCenter,
+              offset: const Offset(10, 0),
               child: TweenAnimationBuilder(
                 tween: Tween(begin: 0.9, end: 1.0),
                 duration: Duration(milliseconds: 180),
@@ -70,30 +71,35 @@ class FloatingListItemState extends State<FloatingListItem> {
                 builder: (context, scale, child) {
                   return Transform.scale(scale: scale, child: child);
                 },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    // Main floating card
-                    Material(
-                      color: Colors.transparent,
-                      elevation: 12,
-                      borderRadius: BorderRadius.circular(28),
-                      child: widget.floatingChild,
-                    ),
-
-                    // Bottom menu
-                    if (widget.bottomMenu != null)
-                      Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Material(
-                          color: Colors.transparent,
-                          elevation: 16,
-                          borderRadius: BorderRadius.circular(28),
-                          child: widget.bottomMenu,
-                        ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width - 80,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      // Main floating card
+                      Material(
+                        color: Colors.transparent,
+                        elevation: 12,
+                        borderRadius: BorderRadius.circular(28),
+                        child: widget.floatingChild,
                       ),
-                  ],
+
+                      // Bottom menu
+                      if (widget.bottomMenu != null)
+                        Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Material(
+                            color: Colors.transparent,
+                            elevation: 16,
+                            borderRadius: BorderRadius.circular(28),
+                            child: widget.bottomMenu,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
