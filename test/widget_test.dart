@@ -143,6 +143,8 @@ void main() {
     final completedEventIds = <String>{};
     String? toggledEventId;
     String? selectedEventId;
+    String? savedEventName;
+    String? savedDescription;
 
     Future<bool> toggleCompletion(String eventId) async {
       toggledEventId = eventId;
@@ -158,18 +160,27 @@ void main() {
             {
               'id': 'study',
               'event_name': 'Study',
+              'description': 'Read chapter',
               'icon_codePoint': Icons.event.codePoint,
             },
             {
               'id': 'exercise',
               'event_name': 'Exercise',
+              'description': 'Go for a run',
               'icon_codePoint': Icons.fitness_center.codePoint,
             },
           ],
           initialEventId: 'study',
           completedEventIds: completedEventIds,
           onToggleCompletion: toggleCompletion,
+          onSaveEventDetails: (eventId, eventName, description) async {
+            expect(eventId, 'exercise');
+            savedEventName = eventName;
+            savedDescription = description;
+          },
           onEventSelected: (eventId) => selectedEventId = eventId,
+          startTime: DateTime(2026, 1, 1, 9),
+          endTime: DateTime(2026, 1, 1, 10),
         ),
       ),
     );
@@ -197,6 +208,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(toggledEventId, 'exercise');
     expect(completedEventIds, contains('exercise'));
+
+    await tester.tap(find.byTooltip('Edit event details'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(2));
+    await tester.enterText(find.byType(TextField).at(0), 'Updated exercise');
+    await tester.enterText(find.byType(TextField).at(1), 'Stretch afterward');
+    await tester.tap(find.byTooltip('Save event details'));
+    await tester.pumpAndSettle();
+    expect(savedEventName, 'Updated exercise');
+    expect(savedDescription, 'Stretch afterward');
+    expect(find.text('Updated exercise'), findsOneWidget);
+    expect(find.text('Stretch afterward'), findsOneWidget);
   });
 
   testWidgets('now playing controls navigate the selected playlist item', (
