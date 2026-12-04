@@ -63,6 +63,7 @@ class FloatingListItemState extends State<FloatingListItem> {
               showWhenUnlinked: false,
               targetAnchor: Alignment.topCenter,
               followerAnchor: Alignment.topCenter,
+              offset: const Offset(10, 0),
               child: TweenAnimationBuilder(
                 tween: Tween(begin: 0.9, end: 1.0),
                 duration: Duration(milliseconds: 180),
@@ -72,7 +73,7 @@ class FloatingListItemState extends State<FloatingListItem> {
                 },
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: MediaQuery.of(context).size.width - 100,
+                    maxWidth: MediaQuery.of(context).size.width - 80,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

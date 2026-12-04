@@ -841,77 +841,73 @@ class _PlaylistState extends State<Playlist> {
                                       child: Padding(
                                         padding: const EdgeInsets.all(10),
                                         child: ListTile(
-                                          title: Column(
+                                          title: Row(
                                             crossAxisAlignment:
-                                                CrossAxisAlignment.start,
+                                                CrossAxisAlignment.center,
                                             children: [
-                                              Text(
-                                                event["event_name"] as String,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .displayMedium!
-                                                    .apply(fontWeightDelta: 1),
+                                              Icon(
+                                                eventIcon,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                                size: 26,
                                               ),
-                                              SizedBox(height: 4),
-                                              Divider(
-                                                thickness: 1,
-                                                color: Color(0xff6d6d6d),
-                                              ),
-                                              SizedBox(height: 4),
-                                              if (event["location"] !=
-                                                  null) ...[
-                                                Row(
+                                              SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
                                                   children: [
-                                                    Icon(
-                                                      Icons.location_on,
-                                                      size: 30,
+                                                    Text(
+                                                      event["event_name"]
+                                                          as String,
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .bodyMedium!
+                                                          .apply(
+                                                            fontWeightDelta: 1,
+                                                          ),
                                                     ),
-                                                    SizedBox(width: 4),
-                                                    Expanded(
-                                                      child: Text(
-                                                        event["location"]
-                                                            as String,
-                                                        softWrap: true,
+                                                    if (event["location"] !=
+                                                        null) ...[
+                                                      SizedBox(height: 4),
+                                                      Row(
+                                                        children: [
+                                                          Icon(
+                                                            Icons.location_on,
+                                                            size: 30,
+                                                          ),
+                                                          SizedBox(width: 4),
+                                                          Expanded(
+                                                            child: Text(
+                                                              event["location"]
+                                                                  as String,
+                                                              softWrap: true,
+                                                              style:
+                                                                  Theme.of(
+                                                                        context,
+                                                                      )
+                                                                      .textTheme
+                                                                      .bodySmall,
+                                                            ),
+                                                          ),
+                                                        ],
                                                       ),
-                                                    ),
+                                                      SizedBox(height: 10),
+                                                    ],
                                                   ],
                                                 ),
-                                                SizedBox(height: 10),
-                                              ],
-                                            ],
-                                          ),
-                                          leading: Padding(
-                                            padding: const EdgeInsets.fromLTRB(
-                                              0,
-                                              8,
-                                              8,
-                                              8,
-                                            ),
-                                            child: Icon(
-                                              eventIcon,
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface,
-                                              size: 30,
-                                            ),
-                                          ),
-                                          trailing: SizedBox(
-                                            height: 60,
-                                            width: 60,
-                                            child: LiquidGlassLens(
-                                              style: opaqueCardStyleFor(
-                                                context,
                                               ),
-                                              child: IconButton(
+                                              IconButton(
                                                 onPressed: () {
                                                   // Run edit action
                                                 },
                                                 icon: Icon(
                                                   Icons.edit,
-                                                  size: 30,
+                                                  size: 26,
                                                 ),
                                               ),
-                                            ),
+                                            ],
                                           ),
                                           subtitle: EventProgressIndicator(
                                             startTime: startTime,
@@ -1063,7 +1059,7 @@ class _PlaylistState extends State<Playlist> {
                                   ),
                                   child: Row(
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.center,
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Icon(
                                         Icons.add,
@@ -1773,8 +1769,7 @@ class _PlaylistState extends State<Playlist> {
                                         NowPlayingView(
                                           events: visibleEvents,
                                           initialEventId: eventId,
-                                          completedEventIds:
-                                              _completedEventIds,
+                                          completedEventIds: _completedEventIds,
                                           onToggleCompletion:
                                               _toggleEventCompletion,
                                           onEventSelected:
