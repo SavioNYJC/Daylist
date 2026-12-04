@@ -5,12 +5,12 @@ String userFacingError(Object? error) {
     final message = error.message.toLowerCase();
 
     if (message.contains('code verifier')) {
-      return 'We could not finish email confirmation in this browser. Try logging '
-          'in, or start signup again using the same browser and address.';
+      return 'We could not verify this authentication link. Open it in the same '
+          'browser or device where you requested it, or request a new link.';
     }
     if (error.code == 'over_email_send_rate_limit' ||
         message.contains('email rate limit')) {
-      return 'Too many confirmation emails have been requested. Please wait '
+      return 'Too many authentication emails have been requested. Please wait '
           'before trying again.';
     }
     if (error.code == 'user_already_exists' ||
@@ -51,6 +51,10 @@ String userFacingError(Object? error) {
         '${error.message} ${error.details ?? ''} ${error.hint ?? ''}'
             .toLowerCase();
 
+    if (details.contains('archived_blend_deletions')) {
+      return 'The archive database update is missing. Run the latest Supabase '
+          'migration, then try again.';
+    }
     if ((error.code == '42703' || error.code == 'PGRST204') &&
         (details.contains('selected_dates') ||
             details.contains('description'))) {

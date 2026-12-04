@@ -1,5 +1,6 @@
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/app_icon.dart';
 
 class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   const CustomAppbar({
@@ -103,11 +104,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   Widget _buildBackButton(BuildContext context) {
     return IconButton(
       onPressed: () => Navigator.of(context).maybePop(),
-      icon: Icon(
-        Icons.chevron_left,
-        color: Theme.of(context).colorScheme.onSurface,
-        size: 30,
-      ),
+      icon: AppIcon(Icons.chevron_left, size: 30),
     );
   }
 }

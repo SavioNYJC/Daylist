@@ -6,32 +6,70 @@ import 'package:daylist/screens/home_page.dart';
 import 'package:daylist/screens/create_blend_dialog.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/components/accepted_blend_card.dart';
+import 'package:daylist/screens/archive_blends_page.dart';
+import 'package:daylist/screens/archive_playlists_page.dart';
 import 'package:daylist/main.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/day_completion_progress_bar.dart';
 import 'package:daylist/components/now_playing_card.dart';
 import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/homeappbar.dart';
 import 'package:daylist/screens/pending_blends_page.dart';
 import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/screens/now_playing_view.dart';
 import 'package:daylist/services/blend_service.dart';
+import 'package:daylist/services/archive_service.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 HomePage _testHomePage({
   BlendHomeLoader? blendLoader,
   BlendInvitationCreator? blendCreator,
+  HomePlaylistLoader? playlistLoader,
   HomeActiveEventLoader? activeEventLoader,
 }) {
   return HomePage(
     blendLoader: blendLoader ?? () async => const BlendHomeData(),
     blendCreator: blendCreator,
-    playlistLoader: () async => <dynamic>[],
+    playlistLoader: playlistLoader ?? () async => <dynamic>[],
     activeEventLoader: activeEventLoader ?? () async => null,
   );
+}
+
+class _TestArchiveService extends ArchiveService {
+  _TestArchiveService({this.playlists = const [], this.blends = const []})
+    : super(
+        SupabaseClient(
+          'https://example.supabase.co',
+          'test-key',
+          authOptions: const AuthClientOptions(autoRefreshToken: false),
+        ),
+      );
+
+  final List<Map<String, dynamic>> playlists;
+  final List<BlendConnection> blends;
+  String? deletedPlaylistId;
+  BlendConnection? deletedBlend;
+
+  @override
+  Future<List<Map<String, dynamic>>> loadArchivedPlaylists() async => playlists;
+
+  @override
+  Future<List<BlendConnection>> loadArchivedBlends() async => blends;
+
+  @override
+  Future<void> deletePlaylist(String playlistId) async {
+    deletedPlaylistId = playlistId;
+  }
+
+  @override
+  Future<void> hideBlend(BlendConnection connection) async {
+    deletedBlend = connection;
+  }
 }
 
 void main() {
@@ -295,8 +333,117 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No active events'), findsOneWidget);
+    expect(find.text('No Playlist for today :('), findsOneWidget);
     expect(find.text('Nothing is scheduled right now'), findsOneWidget);
+  });
+
+  testWidgets('home active card wraps the no-event message on narrow screens', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: HomeAppBar(
+            title: 'My Mix',
+            titleSize: 'large',
+            hasPlaylistForToday: Future.value(true),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final message = find.text('Nothing is scheduled right now');
+    final messageWidget = tester.widget<Text>(message);
+    expect(messageWidget.style?.fontSize, AppFontSize.body);
+    expect(tester.getSize(message).height, greaterThan(AppFontSize.body * 1.5));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Your Mix stays above the card when text expands', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData.fromView(tester.view)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: Scaffold(
+            appBar: HomeAppBar(
+              title: 'My Mix',
+              titleSize: 'large',
+              hasPlaylistForToday: Future.value(true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final titleRect = tester.getRect(find.text('Your Mix'));
+    final cardRect = tester.getRect(find.byType(ListTile));
+    expect(titleRect.bottom, lessThan(cardRect.top));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'home active card keeps no active events when today has a playlist',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: HomeAppBar(
+              title: 'My Mix',
+              titleSize: 'large',
+              hasPlaylistForToday: Future.value(true),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('No active events'), findsOneWidget);
+      expect(find.text('No Playlist for today :('), findsNothing);
+    },
+  );
+
+  test('blends are archived only after all selected dates pass', () {
+    final today = DateTime(2026, 12, 5);
+    BlendConnection withDates(List<DateTime> dates) => BlendConnection(
+      user1Id: 'current-user',
+      user2Id: 'friend-user',
+      otherUserId: 'friend-user',
+      otherUsername: 'Edward',
+      status: 'accepted',
+      isIncoming: false,
+      selectedDates: dates,
+    );
+
+    expect(
+      blendDatesHavePassed(
+        withDates([DateTime(2026, 12, 1), DateTime(2026, 12, 4)]),
+        today: today,
+      ),
+      isTrue,
+    );
+    expect(
+      blendDatesHavePassed(
+        withDates([DateTime(2026, 12, 4), DateTime(2026, 12, 6)]),
+        today: today,
+      ),
+      isFalse,
+    );
+    expect(blendDatesHavePassed(withDates([]), today: today), isFalse);
   });
 
   test('event data captures the icon codepoint', () {
@@ -319,6 +466,18 @@ void main() {
 
     expect(find.text('Upcoming playlists'), findsOneWidget);
     expect(find.text('Blends'), findsOneWidget);
+    final homeScaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(
+      homeScaffold.bottomNavigationBar?.key,
+      const ValueKey('home-blends-panel'),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ListView).first,
+        matching: find.text('Blends'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('blend card grows with large system text instead of clipping', (
@@ -407,6 +566,88 @@ void main() {
     expect(find.text('Study physics'), findsOneWidget);
   });
 
+  testWidgets('shows a helpful message when there are no active blends', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _testHomePage(blendLoader: () async => const BlendHomeData()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'No active Blends. Use the + menu to create a blend with someone',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('hides past playlists from the home screen', (
+    WidgetTester tester,
+  ) async {
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final playlistDate = DateTime(
+      yesterday.year,
+      yesterday.month,
+      yesterday.day,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _testHomePage(
+          playlistLoader: () async => [
+            {
+              'id': 'past-playlist',
+              'date': playlistDate.toIso8601String(),
+              'playlist_name': 'Yesterday',
+            },
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('No playlists yet. Use the + menu to create a playlist'),
+      findsOneWidget,
+    );
+    expect(find.text('Yesterday'), findsNothing);
+  });
+
+  testWidgets('hides blends with only past dates from the home screen', (
+    WidgetTester tester,
+  ) async {
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final pastBlend = BlendConnection(
+      user1Id: 'current-user',
+      user2Id: 'friend-user',
+      otherUserId: 'friend-user',
+      otherUsername: 'Edward',
+      status: 'accepted',
+      isIncoming: false,
+      selectedDates: [DateTime(yesterday.year, yesterday.month, yesterday.day)],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _testHomePage(
+          blendLoader: () async => BlendHomeData(accepted: [pastBlend]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'No active Blends. Use the + menu to create a blend with someone',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('You + Edward'), findsNothing);
+  });
+
   testWidgets('quick action button expands to the three home actions', (
     WidgetTester tester,
   ) async {
@@ -442,6 +683,39 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('quick action icons have distinct high-contrast colors', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Open quick actions'));
+    await tester.pumpAndSettle();
+
+    Color actionIconColor(String key, IconData icon) {
+      return tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byKey(ValueKey(key)),
+              matching: find.byIcon(icon),
+            ),
+          )
+          .color!;
+    }
+
+    final playlistColor = actionIconColor(
+      'new-playlist-action',
+      Icons.playlist_add,
+    );
+    final pendingColor = actionIconColor(
+      'pending-blends-action',
+      Icons.notifications_none,
+    );
+    final blendColor = actionIconColor('new-blend-action', Icons.add);
+
+    expect({playlistColor, pendingColor, blendColor}, hasLength(3));
+    expect(1.05 / (pendingColor.computeLuminance() + 0.05), greaterThan(3));
   });
 
   testWidgets('pending blend action opens the invitations page', (
@@ -712,6 +986,90 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(ProfilePage), findsOneWidget);
+  });
+
+  testWidgets('settings Archive opens the Blends and Playlists choices', (
+    WidgetTester tester,
+  ) async {
+    final archiveService = _TestArchiveService();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsPage(
+          profileLoader: () async => null,
+          archiveService: archiveService,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Archive'));
+    await tester.tap(find.text('Archive'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blends'), findsOneWidget);
+    expect(find.text('Playlists'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('archive-blends')));
+    await tester.pumpAndSettle();
+    expect(find.text('No archived blends.'), findsOneWidget);
+  });
+
+  testWidgets('archived playlists can be permanently deleted', (
+    WidgetTester tester,
+  ) async {
+    final archiveService = _TestArchiveService(
+      playlists: [
+        {
+          'id': 'past-playlist',
+          'date': '2026-12-01',
+          'playlist_name': 'Yesterday',
+        },
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: ArchivedPlaylistsPage(archiveService: archiveService)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Delete playlist permanently'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete permanently'));
+    await tester.pumpAndSettle();
+
+    expect(archiveService.deletedPlaylistId, 'past-playlist');
+    expect(find.text('No archived playlists.'), findsOneWidget);
+  });
+
+  testWidgets('archived blends can be deleted from only this account', (
+    WidgetTester tester,
+  ) async {
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final blend = BlendConnection(
+      user1Id: 'current-user',
+      user2Id: 'friend-user',
+      otherUserId: 'friend-user',
+      otherUsername: 'Edward',
+      status: 'accepted',
+      isIncoming: false,
+      selectedDates: [DateTime(yesterday.year, yesterday.month, yesterday.day)],
+    );
+    final archiveService = _TestArchiveService(blends: [blend]);
+    await tester.pumpWidget(
+      MaterialApp(home: ArchivedBlendsPage(archiveService: archiveService)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Delete Blend permanently'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('other person will still have access'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Delete permanently'));
+    await tester.pumpAndSettle();
+
+    expect(archiveService.deletedBlend, same(blend));
+    expect(find.text('No archived blends.'), findsOneWidget);
   });
 
   testWidgets('profile account details contains the sign out action', (

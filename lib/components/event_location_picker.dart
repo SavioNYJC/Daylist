@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/app_icon.dart';
 
 Future<String?> showEventLocationPicker(BuildContext context) {
   return showModalBottomSheet<String>(
@@ -346,7 +347,7 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                   IconButton(
                     tooltip: 'Close location picker',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
+                    icon: const AppIcon(Icons.close),
                   ),
                 ],
               ),
@@ -392,7 +393,7 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                               point: selectedLocation,
                               width: 48,
                               height: 48,
-                              child: const Icon(
+                              child: const AppIcon(
                                 Icons.location_on,
                                 color: Colors.red,
                                 size: 42,
@@ -459,10 +460,7 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Icon(
-                            Icons.search,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
+                        : AppIcon(Icons.search),
                   ),
                 ],
               ),

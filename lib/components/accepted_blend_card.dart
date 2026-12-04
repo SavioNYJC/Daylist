@@ -3,6 +3,7 @@ import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/app_icon.dart';
 
 /// One card per blend: both avatars + names on top, then each person's
 /// upcoming event side by side. No fixed height, so it grows with the
@@ -49,7 +50,7 @@ class AcceptedBlendCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+                  AppIcon(Icons.chevron_right),
                 ],
               ),
               const SizedBox(height: 14),

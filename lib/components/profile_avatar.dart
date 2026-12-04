@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/app_icon.dart';
 
 /// Columns to select from `profiles` to build an [AvatarInfo].
 const avatarColumns = 'avatar_url, avatar_icon, avatar_color';
@@ -104,7 +105,7 @@ class ProfileAvatar extends StatelessWidget {
         foregroundImage: photoUrl == null ? null : NetworkImage(photoUrl),
         // Shown while the photo loads, or if it fails.
         child: icon != null
-            ? Icon(icon, color: foreground, size: radius * 1.1)
+            ? AppIcon(icon, color: foreground, size: radius * 1.1)
             : Text(
                 initial,
                 style: TextStyle(
@@ -250,7 +251,7 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
             children: [
               TextButton.icon(
                 onPressed: _pickPhoto,
-                icon: const Icon(Icons.photo_library_outlined),
+                icon: const AppIcon(Icons.photo_library_outlined),
                 label: Text(_hasPhoto ? 'Change photo' : 'Upload photo'),
               ),
               if (_hasPhoto)
@@ -260,7 +261,7 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
                     _newPhotoBytes = null;
                     _hasPhoto = false;
                   }),
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const AppIcon(Icons.delete_outline),
                   label: const Text('Remove photo'),
                   style: TextButton.styleFrom(foregroundColor: colors.error),
                 ),
@@ -302,7 +303,7 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
                   selected: _icon == icon.codePoint,
                   tooltip: 'Choose icon',
                   onTap: () => setState(() => _icon = icon.codePoint),
-                  child: Icon(icon),
+                  child: AppIcon(icon),
                 ),
             ],
           ),

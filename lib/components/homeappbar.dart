@@ -3,6 +3,7 @@ import 'package:daylist/utils/themes.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/app_icon.dart';
 
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   const HomeAppBar({
@@ -10,6 +11,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     required this.titleSize,
     this.activeEventName,
+    this.hasPlaylistForToday,
     this.activeEventIcon,
     this.activeEventLoading = false,
     this.activeEventError = false,
@@ -19,6 +21,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final String titleSize;
   final String? activeEventName;
+  final Future<bool>? hasPlaylistForToday;
   final IconData? activeEventIcon;
   final bool activeEventLoading;
   final bool activeEventError;
@@ -48,6 +51,11 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             right: 24,
             top: 70,
             child: IconButton(
+              style: IconButton.styleFrom(
+                backgroundColor: const Color(0xFFE0E0E0),
+                side: const BorderSide(color: Color(0xFF505050), width: 1.2),
+                shape: const CircleBorder(),
+              ),
               onPressed: () {
                 Navigator.of(context).push(
                   CupertinoPageRoute<void>(
@@ -55,107 +63,117 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 );
               },
-              icon: Icon(
+              icon: const AppIcon(
                 Icons.settings_outlined,
-                color: Theme.of(context).colorScheme.onSurface,
+                color: Color(0xFF424242),
               ),
             ),
           ),
 
           Positioned(
-            left: 32,
-            bottom: 170,
-            child: Text(
-              'Your Mix',
-              style: Theme.of(context).textTheme.headlineLarge,
-            ),
-          ),
-
-          Positioned(
             left: 24,
+            right: 16,
             bottom: 22,
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width - 40,
-              height: 120,
-              child: LiquidGlassLens(
-                style: isDarkMode
-                    ? glassCardStyle.copyWith(color: const Color(0xEE202027))
-                    : glassCardStyle,
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: onActiveEventTap,
-                    borderRadius: BorderRadius.circular(28),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: ListTile(
-                        trailing: LiquidGlassLens(
-                          style: const LiquidGlassStyle(
-                            color: Color(0xFF0088FF),
-                          ),
-                          child: IconButton(
-                            tooltip: 'Open active event',
-                            onPressed: onActiveEventTap,
-                            icon: const Icon(
-                              Icons.arrow_forward,
-                              color: Colors.white,
-                              size: 30,
-                            ),
-                          ),
-                        ),
-                        title: Text(
-                          activeEventError
-                              ? 'Schedule unavailable'
-                              : activeEventLoading
-                              ? 'Checking schedule'
-                              : activeEventName == null
-                              ? 'No active events'
-                              : 'Currently active',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: Row(
-                            children: [
-                              if (activeEventLoading)
-                                const SizedBox(
-                                  width: 25,
-                                  height: 25,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              else
-                                Icon(
-                                  activeEventIcon ?? Icons.event_note,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 8, bottom: 28),
+                  child: Text(
+                    'Your Mix',
+                    style: Theme.of(context).textTheme.headlineLarge,
+                  ),
+                ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 120),
+                  child: LiquidGlassLens(
+                    style: isDarkMode
+                        ? glassCardStyle.copyWith(
+                            color: const Color(0xEE202027),
+                          )
+                        : glassCardStyle,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: onActiveEventTap,
+                        borderRadius: BorderRadius.circular(28),
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: ListTile(
+                            isThreeLine: true,
+                            trailing: LiquidGlassLens(
+                              style: const LiquidGlassStyle(
+                                color: Color(0xFF0088FF),
+                              ),
+                              child: IconButton(
+                                tooltip: 'Open active event',
+                                onPressed: onActiveEventTap,
+                                icon: const AppIcon(
+                                  Icons.arrow_forward,
+                                  color: Colors.white,
                                   size: 30,
                                 ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  activeEventError
-                                      ? 'Could not load your current event'
-                                      : activeEventLoading
-                                      ? 'Loading your schedule…'
-                                      : activeEventName ??
-                                            'Nothing is scheduled right now',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.bodyMedium!
-                                      .copyWith(fontSize: AppFontSize.title),
-                                ),
                               ),
-                            ],
+                            ),
+                            title: FutureBuilder<bool>(
+                              future: hasPlaylistForToday,
+                              builder: (context, playlistSnapshot) => Text(
+                                activeEventError
+                                    ? 'Schedule unavailable'
+                                    : activeEventLoading
+                                    ? 'Checking schedule'
+                                    : activeEventName == null
+                                    ? playlistSnapshot.data == false
+                                          ? 'No Playlist for today :('
+                                          : 'No active events'
+                                    : 'Currently active',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall,
+                              ),
+                            ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Row(
+                                children: [
+                                  if (activeEventLoading)
+                                    const SizedBox(
+                                      width: 25,
+                                      height: 25,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  else
+                                    AppIcon(
+                                      activeEventIcon ?? Icons.event_note,
+                                      size: 30,
+                                    ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      activeEventError
+                                          ? 'Could not load your current event'
+                                          : activeEventLoading
+                                          ? 'Loading your schedule…'
+                                          : activeEventName ?? 'Nothing is scheduled right now',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium!
+                                          .copyWith(fontSize: AppFontSize.body),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ],

@@ -8,6 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'login_page.dart';
 import '../utils/user_facing_error.dart';
 
+import 'package:daylist/components/app_icon.dart';
+
 class SignUpPage extends StatefulWidget {
   final String suppliedEmail;
 
@@ -117,7 +119,7 @@ class _SignUpPageState extends State<SignUpPage> {
               var navigator = Navigator.of(context);
               navigator.pop();
             },
-            icon: Icon(Icons.chevron_left, size: 30),
+            icon: AppIcon(Icons.chevron_left, size: 30),
           ),
         ),
         backgroundColor: Colors.transparent,
