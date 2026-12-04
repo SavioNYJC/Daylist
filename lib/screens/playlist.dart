@@ -394,6 +394,9 @@ class _PlaylistState extends State<Playlist> {
 
       if (!mounted) return;
       setState(() {
+        _loadedEvents = events
+            .map((event) => Map<String, dynamic>.of(event))
+            .toList();
         _isEditingOrder = false;
         _draftEventOrder = null;
         _draftEventDurations.clear();
@@ -639,17 +642,15 @@ class _PlaylistState extends State<Playlist> {
         body: FutureBuilder(
           future: _eventsFuture,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
               return Center(child: Text('Error: ${snapshot.error}'));
             }
 
-            final events =
-                (snapshot.data as List<dynamic>? ?? const <dynamic>[])
-                    .map((event) => Map<String, dynamic>.from(event as Map))
-                    .toList();
+            final events = _loadedEvents;
             final visibleEvents = events
                 .where((event) => !_removedEventIds.contains(event['id']))
                 .toList();
@@ -1026,20 +1027,32 @@ class _PlaylistState extends State<Playlist> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        AnimatedSlide(
-                          offset: _isEditingOrder
-                              ? const Offset(1, 0)
-                              : Offset.zero,
+                        AnimatedContainer(
+                          width: _isEditingOrder ? 0 : 72,
                           duration: const Duration(milliseconds: 300),
                           curve: Curves.easeInOut,
-                          child: Padding(
-                            padding: _isEditingOrder
-                                ? const EdgeInsets.only(bottom: 40)
-                                : const EdgeInsets.only(bottom: 20),
-                            child: DayCompletionProgressBar(
-                              events: visibleEvents,
-                              completedEventIds: _completedEventIds,
+                          child: OverflowBox(
+                            alignment: Alignment.centerLeft,
+                            minWidth: 72,
+                            maxWidth: 72,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: AnimatedSlide(
+                                offset: _isEditingOrder
+                                    ? const Offset(1, 0)
+                                    : Offset.zero,
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeInOut,
+                                child: Padding(
+                                  padding: _isEditingOrder
+                                      ? const EdgeInsets.only(bottom: 40)
+                                      : const EdgeInsets.only(bottom: 20),
+                                  child: DayCompletionProgressBar(
+                                    events: visibleEvents,
+                                    completedEventIds: _completedEventIds,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
