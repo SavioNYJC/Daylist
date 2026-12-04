@@ -368,14 +368,20 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                               _isCompleted
                                                   ? Icons.undo
                                                   : Icons.check_circle_outline,
-                                              color: Colors.black,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
                                             ),
                                       SizedBox(width: 12),
                                       Text(
                                         _isCompleted
                                             ? "Undo completion"
                                             : "Mark as done",
-                                        style: TextStyle(color: Colors.black),
+                                        style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -486,10 +492,15 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                           hintText: 'Add notes',
                                         ),
                                       )
-                                    : Text(
-                                        key: const ValueKey('event-notes-text'),
-                                        notesText ?? "Notes not found",
-                                        softWrap: true,
+                                    : Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          key: const ValueKey(
+                                            'event-notes-text',
+                                          ),
+                                          notesText ?? "Notes not found",
+                                          softWrap: true,
+                                        ),
                                       ),
                               ),
                             ),
