@@ -5,6 +5,7 @@ import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/services/archive_service.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../components/customappbar.dart';
 
@@ -130,11 +131,15 @@ class _AccountTileState extends State<_AccountTile> {
           ),
         );
         // Pick up a profile icon changed on the profile page.
-        if (mounted) {
-          setState(() {
-            _profile = _load();
-          });
+        if (!mounted) return;
+        if (widget.profileLoader == null &&
+            Supabase.instance.client.auth.currentUser == null) {
+          return;
         }
+        final profileFuture = _load();
+        setState(() {
+          _profile = profileFuture;
+        });
       },
     );
   }

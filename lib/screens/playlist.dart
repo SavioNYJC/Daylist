@@ -20,6 +20,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:daylist/components/app_icon.dart';
 
+bool isEventOverdue(
+  Map<String, dynamic> event, {
+  required Set<String> completedEventIds,
+  DateTime? now,
+}) {
+  final eventId = event['id'] as String;
+  if (completedEventIds.contains(eventId)) return false;
+
+  final endTime = DateTime.parse(event['end_time'] as String).toLocal();
+  return !(now ?? DateTime.now()).isBefore(endTime);
+}
+
 class Playlist extends StatefulWidget {
   const Playlist({super.key, required this.playlistId});
 
@@ -182,6 +194,9 @@ class _PlaylistState extends State<Playlist> {
       if (mounted) setState(() {});
     }
   }
+
+  bool _isEventCompleted(String eventId) =>
+      _completedEventIds.contains(eventId);
 
   Future<void> _saveEventDetails(
     String eventId,
@@ -656,10 +671,6 @@ class _PlaylistState extends State<Playlist> {
                   : _isEditingOrder
                   ? () => _saveEventOrder()
                   : _startEditingOrder,
-              // style: IconButton.styleFrom(
-              //   backgroundColor: Theme.of(context).colorScheme.surface,
-              //   foregroundColor: Theme.of(context).colorScheme.onSurface,
-              // ),
               icon: _isSavingOrder
                   ? const SizedBox.square(
                       dimension: 20,
@@ -667,7 +678,9 @@ class _PlaylistState extends State<Playlist> {
                     )
                   : AppIcon(
                       _isEditingOrder ? Icons.check : Icons.edit,
-                      color: _isEditingOrder ? null : Colors.black,
+                      color: _isEditingOrder
+                          ? null
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
             ),
           ),
@@ -813,18 +826,50 @@ class _PlaylistState extends State<Playlist> {
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   IconButton(
-                                                    onPressed: () {},
+                                                    onPressed: () {
+                                                      _toggleEventCompletion(
+                                                        eventId,
+                                                      );
+                                                    },
                                                     icon: AppIcon(
-                                                      Icons.skip_next,
-                                                      size: 38,
+                                                      _isEventCompleted(eventId)
+                                                          ? Icons.refresh
+                                                          : Icons
+                                                                .check_outlined,
+                                                      size: 34,
                                                     ),
                                                   ),
                                                   SizedBox(width: 20),
                                                   IconButton(
-                                                    onPressed: () {},
+                                                    onPressed: () {
+                                                      var navigator =
+                                                          Navigator.of(context);
+                                                      navigator.push(
+                                                        slideUpRoute(
+                                                          NowPlayingView(
+                                                            events:
+                                                                visibleEvents,
+                                                            initialEventId:
+                                                                eventId,
+                                                            completedEventIds:
+                                                                _completedEventIds,
+                                                            onToggleCompletion:
+                                                                _toggleEventCompletion,
+                                                            onSaveEventDetails:
+                                                                _saveEventDetails,
+                                                            onEventSelected:
+                                                                _selectNowPlayingEvent,
+                                                            startTime:
+                                                                startTime,
+                                                            endTime: endTime,
+                                                            isEditing: true,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
                                                     icon: AppIcon(
-                                                      Icons.add,
-                                                      size: 38,
+                                                      Icons.edit,
+                                                      size: 30,
                                                     ),
                                                   ),
                                                   SizedBox(width: 20),
@@ -833,7 +878,7 @@ class _PlaylistState extends State<Playlist> {
                                                         _deleteEvent(eventId),
                                                     icon: AppIcon(
                                                       Icons.delete,
-                                                      size: 38,
+                                                      size: 30,
                                                       color: Color(0xffff3b30),
                                                     ),
                                                   ),
@@ -871,151 +916,194 @@ class _PlaylistState extends State<Playlist> {
                                     ),
                                     floatingChild: LiquidGlassLens(
                                       style: opaqueCardStyleFor(context),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(10),
-                                        child: ListTile(
-                                          title: Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.center,
-                                            children: [
-                                              AppIcon(eventIcon, size: 26),
-                                              SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      event["event_name"]
-                                                          as String,
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .bodyMedium!
-                                                          .apply(
-                                                            fontWeightDelta: 1,
+                                      child: Container(
+                                        color: _isEventCompleted(eventId)
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .secondaryContainer
+                                            : isEventOverdue(
+                                                event,
+                                                completedEventIds:
+                                                    _completedEventIds,
+                                              )
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .tertiaryContainer
+                                            : Colors.transparent,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(10),
+                                          child: Material(
+                                            color: Colors.transparent,
+                                            child: ListTile(
+                                              title: Row(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.center,
+                                                children: [
+                                                  AppIcon(eventIcon, size: 26),
+                                                  SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          event["event_name"]
+                                                              as String,
+                                                          style:
+                                                              Theme.of(context)
+                                                                  .textTheme
+                                                                  .bodyLarge!
+                                                                  .apply(
+                                                                    fontWeightDelta:
+                                                                        1,
+                                                                  ),
+                                                        ),
+                                                        if (event["location"] !=
+                                                            null) ...[
+                                                          SizedBox(height: 4),
+                                                          Row(
+                                                            children: [
+                                                              AppIcon(
+                                                                Icons
+                                                                    .location_on,
+                                                                size: 30,
+                                                              ),
+                                                              SizedBox(
+                                                                width: 4,
+                                                              ),
+                                                              Expanded(
+                                                                child: Text(
+                                                                  event["location"]
+                                                                      as String,
+                                                                  softWrap:
+                                                                      true,
+                                                                  style: Theme.of(
+                                                                    context,
+                                                                  ).textTheme.bodySmall,
+                                                                ),
+                                                              ),
+                                                            ],
                                                           ),
-                                                    ),
-                                                    if (event["location"] !=
-                                                        null) ...[
-                                                      SizedBox(height: 4),
-                                                      Row(
-                                                        children: [
-                                                          AppIcon(
-                                                            Icons.location_on,
-                                                            size: 30,
-                                                          ),
-                                                          SizedBox(width: 4),
-                                                          Expanded(
-                                                            child: Text(
-                                                              event["location"]
-                                                                  as String,
-                                                              softWrap: true,
-                                                              style:
-                                                                  Theme.of(
-                                                                        context,
-                                                                      )
-                                                                      .textTheme
-                                                                      .bodySmall,
-                                                            ),
-                                                          ),
+                                                          SizedBox(height: 10),
                                                         ],
-                                                      ),
-                                                      SizedBox(height: 10),
-                                                    ],
-                                                  ],
-                                                ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
-                                              IconButton(
-                                                onPressed: () {
-                                                  // Run edit action
-                                                },
-                                                icon: AppIcon(
-                                                  Icons.edit,
-                                                  size: 26,
-                                                ),
+                                              subtitle: EventProgressIndicator(
+                                                startTime: startTime,
+                                                endTime: endTime,
                                               ),
-                                            ],
-                                          ),
-                                          subtitle: EventProgressIndicator(
-                                            startTime: startTime,
-                                            endTime: endTime,
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(10),
-                                      child: ListTile(
-                                        onTap: _isEditingOrder
-                                            ? null
-                                            : () {
-                                                var navigator = Navigator.of(
-                                                  context,
-                                                );
-                                                navigator.push(
-                                                  slideUpRoute(
-                                                    NowPlayingView(
-                                                      events: visibleEvents,
-                                                      initialEventId: eventId,
-                                                      completedEventIds:
-                                                          _completedEventIds,
-                                                      onToggleCompletion:
-                                                          _toggleEventCompletion,
-                                                      onSaveEventDetails:
-                                                          _saveEventDetails,
-                                                      onEventSelected:
-                                                          _selectNowPlayingEvent,
-                                                      startTime: startTime,
-                                                      endTime: endTime,
-                                                    ),
-                                                  ),
-                                                );
-                                              },
-                                        title: Text(
-                                          event["event_name"] as String,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .displayMedium!
-                                              .apply(fontWeightDelta: 1),
-                                        ),
-                                        leading: Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                            0,
-                                            8,
-                                            8,
-                                            8,
-                                          ),
-                                          child: AppIcon(eventIcon, size: 30),
-                                        ),
-                                        trailing: _isEditingOrder
-                                            ? _buildReorderHandle(
-                                                context,
-                                                index,
-                                                event["event_name"] as String,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(20),
+                                        color: _isEventCompleted(eventId)
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .secondaryContainer
+                                            : isEventOverdue(
+                                                event,
+                                                completedEventIds:
+                                                    _completedEventIds,
                                               )
-                                            : null,
-                                        subtitle: Row(
-                                          children: [
-                                            _buildAnimatedTime(
-                                              context,
-                                              formattedStartTime,
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .tertiaryContainer
+                                            : Colors.transparent,
+                                      ),
+
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(10),
+                                        child: Material(
+                                          color: Colors.transparent,
+                                          child: ListTile(
+                                            onTap: _isEditingOrder
+                                                ? null
+                                                : () {
+                                                    var navigator =
+                                                        Navigator.of(context);
+                                                    navigator.push(
+                                                      slideUpRoute(
+                                                        NowPlayingView(
+                                                          events: visibleEvents,
+                                                          initialEventId:
+                                                              eventId,
+                                                          completedEventIds:
+                                                              _completedEventIds,
+                                                          onToggleCompletion:
+                                                              _toggleEventCompletion,
+                                                          onSaveEventDetails:
+                                                              _saveEventDetails,
+                                                          onEventSelected:
+                                                              _selectNowPlayingEvent,
+                                                          startTime: startTime,
+                                                          endTime: endTime,
+                                                          isEditing: false,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  },
+                                            title: Text(
+                                              event["event_name"] as String,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .displayMedium!
+                                                  .apply(fontWeightDelta: 1),
                                             ),
-                                            SizedBox(width: 6),
-                                            SizedBox(
-                                              width: 10,
-                                              child: Divider(
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .outline,
-                                                thickness: 1,
+                                            leading: Padding(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    0,
+                                                    8,
+                                                    8,
+                                                    8,
+                                                  ),
+                                              child: AppIcon(
+                                                _isEventCompleted(eventId)
+                                                    ? Icons.check
+                                                    : eventIcon,
+                                                size: 30,
                                               ),
                                             ),
-                                            SizedBox(width: 6),
-                                            _buildAnimatedTime(
-                                              context,
-                                              formattedEndTime,
+                                            trailing: _isEditingOrder
+                                                ? _buildReorderHandle(
+                                                    context,
+                                                    index,
+                                                    event["event_name"]
+                                                        as String,
+                                                  )
+                                                : null,
+                                            subtitle: Row(
+                                              children: [
+                                                _buildAnimatedTime(
+                                                  context,
+                                                  formattedStartTime,
+                                                ),
+                                                SizedBox(width: 6),
+                                                SizedBox(
+                                                  width: 10,
+                                                  child: Divider(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .outline,
+                                                    thickness: 1,
+                                                  ),
+                                                ),
+                                                SizedBox(width: 6),
+                                                _buildAnimatedTime(
+                                                  context,
+                                                  formattedEndTime,
+                                                ),
+                                              ],
                                             ),
-                                          ],
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -1821,6 +1909,7 @@ class _PlaylistState extends State<Playlist> {
                                                   nowPlayingEvent['end_time']
                                                       as String,
                                                 ).toLocal(),
+                                                isEditing: false,
                                               ),
                                             ),
                                           );

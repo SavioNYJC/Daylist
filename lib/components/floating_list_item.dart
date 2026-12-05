@@ -26,6 +26,18 @@ class FloatingListItemState extends State<FloatingListItem> {
   OverlayEntry? _overlayEntry;
   bool _isFloatingShown = false;
 
+  @override
+  void didUpdateWidget(covariant FloatingListItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final overlayEntry = _overlayEntry;
+    if (overlayEntry == null) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !identical(_overlayEntry, overlayEntry)) return;
+      overlayEntry.markNeedsBuild();
+    });
+  }
+
   void _removeOverlay() {
     _overlayEntry?.remove();
     _overlayEntry = null;
@@ -63,7 +75,7 @@ class FloatingListItemState extends State<FloatingListItem> {
               showWhenUnlinked: false,
               targetAnchor: Alignment.topCenter,
               followerAnchor: Alignment.topCenter,
-              offset: const Offset(10, 0),
+              offset: const Offset(5, 0),
               child: TweenAnimationBuilder(
                 tween: Tween(begin: 0.9, end: 1.0),
                 duration: Duration(milliseconds: 180),
@@ -73,7 +85,7 @@ class FloatingListItemState extends State<FloatingListItem> {
                 },
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: MediaQuery.of(context).size.width - 80,
+                    maxWidth: MediaQuery.of(context).size.width - 70,
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

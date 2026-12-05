@@ -194,6 +194,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: NowPlayingView(
+          isEditing: false,
           events: [
             {
               'id': 'study',
