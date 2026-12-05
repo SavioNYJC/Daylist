@@ -124,94 +124,96 @@ class _SignUpPageState extends State<SignUpPage> {
         body: SafeArea(
           child: Padding(
             padding: EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: 20),
-                Text(
-                  "Sign up",
-                  style: TextStyle(
-                    fontSize: AppFontSize.display,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(height: 20),
+                  Text(
+                    "Sign up",
+                    style: TextStyle(
+                      fontSize: AppFontSize.display,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.left,
                   ),
-                  textAlign: TextAlign.left,
-                ),
-                SizedBox(height: 40),
-                TextField(
-                  style: TextStyle(color: Colors.white),
-                  controller: _username,
-                  decoration: const InputDecoration(
-                    hintText: 'Enter username',
-                    hintStyle: TextStyle(color: Colors.white),
-                  ),
-                ),
-                SizedBox(height: 20),
-                TextField(
-                  style: TextStyle(color: Colors.white),
-
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    hintText: 'Enter email',
-                    hintStyle: TextStyle(color: Colors.white),
-                  ),
-                ),
-                SizedBox(height: 20),
-                TextField(
-                  style: TextStyle(color: Colors.white),
-
-                  controller: _password,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Enter password',
-                    hintStyle: TextStyle(color: Colors.white),
-                  ),
-                ),
-                SizedBox(height: 20),
-                TextField(
-                  style: TextStyle(color: Colors.white),
-
-                  controller: _confirmPassword,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Re-enter password',
-                    hintStyle: TextStyle(color: Colors.white),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                LiquidGlassButton(
-                  onPressed: _signUp,
-                  label: "Create account",
-                  child: Text(
-                    'Create account',
-                    style: Theme.of(context).textTheme.titleMedium!
-                        .apply(color: Colors.white),
-                  ),
-                ),
-                SizedBox(height: 32),
-                Center(
-                  child: Text(
-                    "Already have an account?",
+                  SizedBox(height: 40),
+                  TextField(
                     style: TextStyle(color: Colors.white),
+                    controller: _username,
+                    decoration: const InputDecoration(
+                      hintText: 'Enter username',
+                      hintStyle: TextStyle(color: Colors.white),
+                    ),
                   ),
-                ),
-                SizedBox(height: 20),
-                LiquidGlassButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      CupertinoPageRoute(builder: (_) => const LoginPage()),
-                    );
-                  },
-                  child: Text(
-                    'Log in',
-                    style: Theme.of(context).textTheme.titleMedium!
-                        .apply(color: Colors.white),
-                  ),
-                ),
+                  SizedBox(height: 20),
+                  TextField(
+                    style: TextStyle(color: Colors.white),
 
-                if (_message != null) Text(_message!),
-              ],
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      hintText: 'Enter email',
+                      hintStyle: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                  TextField(
+                    style: TextStyle(color: Colors.white),
+
+                    controller: _password,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      hintText: 'Enter password',
+                      hintStyle: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                  TextField(
+                    style: TextStyle(color: Colors.white),
+
+                    controller: _confirmPassword,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      hintText: 'Re-enter password',
+                      hintStyle: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  LiquidGlassButton(
+                    onPressed: _signUp,
+                    label: "Create account",
+                    child: Text(
+                      'Create account',
+                      style: Theme.of(context).textTheme.titleMedium!
+                          .apply(color: Colors.white),
+                    ),
+                  ),
+                  SizedBox(height: 32),
+                  Center(
+                    child: Text(
+                      "Already have an account?",
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ),
+                  SizedBox(height: 20),
+                  LiquidGlassButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        CupertinoPageRoute(builder: (_) => const LoginPage()),
+                      );
+                    },
+                    child: Text(
+                      'Log in',
+                      style: Theme.of(context).textTheme.titleMedium!
+                          .apply(color: Colors.white),
+                    ),
+                  ),
+
+                  if (_message != null) Text(_message!),
+                ],
+              ),
             ),
           ),
         ),
