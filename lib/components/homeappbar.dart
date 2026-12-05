@@ -125,7 +125,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                                     ? 'Checking schedule'
                                     : activeEventName == null
                                     ? playlistSnapshot.data == false
-                                          ? 'No Playlist for today :('
+                                          ? 'No Playlist for today'
                                           : 'No active events'
                                     : 'Currently active',
                                 style: Theme.of(context)
