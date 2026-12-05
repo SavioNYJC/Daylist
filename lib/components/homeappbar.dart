@@ -102,19 +102,28 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                           padding: const EdgeInsets.all(10),
                           child: ListTile(
                             isThreeLine: true,
-                            trailing: LiquidGlassLens(
-                              style: const LiquidGlassStyle(
-                                color: Color(0xFF0088FF),
-                              ),
-                              child: IconButton(
-                                tooltip: 'Open active event',
-                                onPressed: onActiveEventTap,
-                                icon: const AppIcon(
-                                  Icons.arrow_forward,
-                                  color: Colors.white,
-                                  size: 30,
-                                ),
-                              ),
+                            trailing: FutureBuilder<bool>(
+                              future: hasPlaylistForToday,
+                              builder: (context, playlistSnapshot) {
+                                if (playlistSnapshot.data != false) {
+                                  return LiquidGlassLens(
+                                    style: const LiquidGlassStyle(
+                                      color: Color(0xFF0088FF),
+                                    ),
+                                    child: IconButton(
+                                      tooltip: 'Open active event',
+                                      onPressed: onActiveEventTap,
+                                      icon: const AppIcon(
+                                        Icons.arrow_forward,
+                                        color: Colors.white,
+                                        size: 30,
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  return SizedBox.shrink();
+                                }
+                              },
                             ),
                             title: FutureBuilder<bool>(
                               future: hasPlaylistForToday,
@@ -125,7 +134,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                                     ? 'Checking schedule'
                                     : activeEventName == null
                                     ? playlistSnapshot.data == false
-                                          ? 'No Playlist for today :('
+                                          ? 'No playlist for today :('
                                           : 'No active events'
                                     : 'Currently active',
                                 style: Theme.of(context)

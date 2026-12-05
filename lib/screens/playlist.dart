@@ -656,10 +656,6 @@ class _PlaylistState extends State<Playlist> {
                   : _isEditingOrder
                   ? () => _saveEventOrder()
                   : _startEditingOrder,
-              // style: IconButton.styleFrom(
-              //   backgroundColor: Theme.of(context).colorScheme.surface,
-              //   foregroundColor: Theme.of(context).colorScheme.onSurface,
-              // ),
               icon: _isSavingOrder
                   ? const SizedBox.square(
                       dimension: 20,
@@ -815,16 +811,41 @@ class _PlaylistState extends State<Playlist> {
                                                   IconButton(
                                                     onPressed: () {},
                                                     icon: AppIcon(
-                                                      Icons.skip_next,
-                                                      size: 38,
+                                                      Icons.check_outlined,
+                                                      size: 34,
                                                     ),
                                                   ),
                                                   SizedBox(width: 20),
                                                   IconButton(
-                                                    onPressed: () {},
+                                                    onPressed: () {
+                                                      var navigator =
+                                                          Navigator.of(context);
+                                                      navigator.push(
+                                                        slideUpRoute(
+                                                          NowPlayingView(
+                                                            events:
+                                                                visibleEvents,
+                                                            initialEventId:
+                                                                eventId,
+                                                            completedEventIds:
+                                                                _completedEventIds,
+                                                            onToggleCompletion:
+                                                                _toggleEventCompletion,
+                                                            onSaveEventDetails:
+                                                                _saveEventDetails,
+                                                            onEventSelected:
+                                                                _selectNowPlayingEvent,
+                                                            startTime:
+                                                                startTime,
+                                                            endTime: endTime,
+                                                            isEditing: true,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
                                                     icon: AppIcon(
-                                                      Icons.add,
-                                                      size: 38,
+                                                      Icons.edit,
+                                                      size: 30,
                                                     ),
                                                   ),
                                                   SizedBox(width: 20),
@@ -833,7 +854,7 @@ class _PlaylistState extends State<Playlist> {
                                                         _deleteEvent(eventId),
                                                     icon: AppIcon(
                                                       Icons.delete,
-                                                      size: 38,
+                                                      size: 30,
                                                       color: Color(0xffff3b30),
                                                     ),
                                                   ),
@@ -890,7 +911,7 @@ class _PlaylistState extends State<Playlist> {
                                                           as String,
                                                       style: Theme.of(context)
                                                           .textTheme
-                                                          .bodyMedium!
+                                                          .bodyLarge!
                                                           .apply(
                                                             fontWeightDelta: 1,
                                                           ),
@@ -923,15 +944,6 @@ class _PlaylistState extends State<Playlist> {
                                                       SizedBox(height: 10),
                                                     ],
                                                   ],
-                                                ),
-                                              ),
-                                              IconButton(
-                                                onPressed: () {
-                                                  // Run edit action
-                                                },
-                                                icon: AppIcon(
-                                                  Icons.edit,
-                                                  size: 26,
                                                 ),
                                               ),
                                             ],
@@ -967,6 +979,7 @@ class _PlaylistState extends State<Playlist> {
                                                           _selectNowPlayingEvent,
                                                       startTime: startTime,
                                                       endTime: endTime,
+                                                      isEditing: false,
                                                     ),
                                                   ),
                                                 );
@@ -1821,6 +1834,7 @@ class _PlaylistState extends State<Playlist> {
                                                   nowPlayingEvent['end_time']
                                                       as String,
                                                 ).toLocal(),
+                                                isEditing: false,
                                               ),
                                             ),
                                           );

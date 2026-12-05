@@ -18,6 +18,7 @@ class NowPlayingView extends StatefulWidget {
     required this.startTime,
     required this.endTime,
     this.onEventSelected,
+    required this.isEditing,
   });
 
   final List<Map<String, dynamic>> events;
@@ -33,6 +34,8 @@ class NowPlayingView extends StatefulWidget {
   final ValueChanged<String>? onEventSelected;
   final DateTime startTime;
   final DateTime endTime;
+
+  final bool isEditing;
 
   @override
   State<NowPlayingView> createState() => _NowPlayingViewState();
@@ -68,6 +71,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
       _currentEvent['id'] as String,
     );
     _resetEditors();
+    _isEditing = widget.isEditing;
   }
 
   @override
@@ -180,6 +184,33 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   Widget _editTransitionBuilder(Widget child, Animation<double> animation) {
     final offsetAnimation = Tween<Offset>(
       begin: const Offset(0, -0.5),
+      end: Offset.zero,
+    ).animate(animation);
+
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(position: offsetAnimation, child: child),
+    );
+  }
+
+  Widget _rightSkipTransitionBuilder(
+    Widget child,
+    Animation<double> animation,
+  ) {
+    final offsetAnimation = Tween<Offset>(
+      begin: const Offset(0.5, 0),
+      end: Offset.zero,
+    ).animate(animation);
+
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(position: offsetAnimation, child: child),
+    );
+  }
+
+  Widget _leftSkipTransitionBuilder(Widget child, Animation<double> animation) {
+    final offsetAnimation = Tween<Offset>(
+      begin: const Offset(-0.5, 0),
       end: Offset.zero,
     ).animate(animation);
 
@@ -318,22 +349,36 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              LiquidGlassLens(
-                                style: isDarkMode
-                                    ? glassButtonStyle.copyWith(
-                                        color: const Color(0xFF34323D),
-                                      )
-                                    : glassButtonStyle,
-                                child: IconButton(
-                                  tooltip: 'Previous playlist item',
-                                  onPressed:
-                                      !_isEditing && widget.events.length > 1
-                                      ? () => _stepEvent(-1)
-                                      : null,
-                                  icon: AppIcon(Icons.skip_previous, size: 30),
-                                ),
+                              AnimatedSwitcher(
+                                duration: _editAnimationDuration,
+                                switchInCurve: Curves.easeOut,
+                                switchOutCurve: Curves.easeIn,
+                                transitionBuilder: _leftSkipTransitionBuilder,
+                                child: _isEditing
+                                    ? SizedBox.shrink()
+                                    : LiquidGlassLens(
+                                        style: isDarkMode
+                                            ? glassButtonStyle.copyWith(
+                                                color: const Color(0xFF34323D),
+                                              )
+                                            : glassButtonStyle,
+                                        child: IconButton(
+                                          tooltip: 'Previous playlist item',
+                                          onPressed:
+                                              !_isEditing &&
+                                                  widget.events.length > 1
+                                              ? () => _stepEvent(-1)
+                                              : null,
+                                          icon: AppIcon(
+                                            Icons.skip_previous,
+                                            size: 30,
+                                          ),
+                                        ),
+                                      ),
                               ),
-                              const SizedBox(width: 16),
+                              !_isEditing
+                                  ? const SizedBox(width: 16)
+                                  : SizedBox.shrink(),
                               Expanded(
                                 child: LiquidGlassButton(
                                   style: glassButtonStyle,
@@ -373,21 +418,35 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 16),
-                              LiquidGlassLens(
-                                style: isDarkMode
-                                    ? glassButtonStyle.copyWith(
-                                        color: const Color(0xFF34323D),
-                                      )
-                                    : glassButtonStyle,
-                                child: IconButton(
-                                  tooltip: 'Next playlist item',
-                                  onPressed:
-                                      !_isEditing && widget.events.length > 1
-                                      ? () => _stepEvent(1)
-                                      : null,
-                                  icon: AppIcon(Icons.skip_next, size: 30),
-                                ),
+                              !_isEditing
+                                  ? const SizedBox(width: 16)
+                                  : SizedBox.shrink(),
+                              AnimatedSwitcher(
+                                duration: _editAnimationDuration,
+                                switchInCurve: Curves.easeOut,
+                                switchOutCurve: Curves.easeIn,
+                                transitionBuilder: _rightSkipTransitionBuilder,
+                                child: _isEditing
+                                    ? SizedBox.shrink()
+                                    : LiquidGlassLens(
+                                        style: isDarkMode
+                                            ? glassButtonStyle.copyWith(
+                                                color: const Color(0xFF34323D),
+                                              )
+                                            : glassButtonStyle,
+                                        child: IconButton(
+                                          tooltip: 'Next playlist item',
+                                          onPressed:
+                                              !_isEditing &&
+                                                  widget.events.length > 1
+                                              ? () => _stepEvent(1)
+                                              : null,
+                                          icon: AppIcon(
+                                            Icons.skip_next,
+                                            size: 30,
+                                          ),
+                                        ),
+                                      ),
                               ),
                             ],
                           ),

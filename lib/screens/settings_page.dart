@@ -136,7 +136,10 @@ class _AccountTileState extends State<_AccountTile> {
             Supabase.instance.client.auth.currentUser == null) {
           return;
         }
-        setState(() => _profile = _load());
+        final profileFuture = _load();
+        setState(() {
+          _profile = profileFuture;
+        });
       },
     );
   }
