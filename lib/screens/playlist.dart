@@ -64,6 +64,7 @@ class _PlaylistState extends State<Playlist> {
   final supabase = Supabase.instance.client;
   late Future _eventsFuture;
   final Map<String, GlobalKey> _eventKeys = {};
+  final Map<String, GlobalKey<FloatingListItemState>> _floatingItemKeys = {};
   final ScrollController _eventScrollController = ScrollController();
   Timer? _nowPlayingTimer;
   List<Map<String, dynamic>> _loadedEvents = [];
@@ -806,12 +807,21 @@ class _PlaylistState extends State<Playlist> {
 
                                 final eventId = event['id'] as String;
                                 final listHeroTag = 'playlist-event-$eventId';
+                                final floatingHeroTag =
+                                    'floating-playlist-event-$eventId';
+                                final floatingEventNameHeroTag =
+                                    'floating-playlist-event-name-$eventId';
                                 final listEventNameHeroTag =
                                     'playlist-event-name-$eventId';
                                 final eventKey = _eventKeys.putIfAbsent(
                                   eventId,
                                   GlobalKey.new,
                                 );
+                                final floatingItemKey = _floatingItemKeys
+                                    .putIfAbsent(
+                                      eventId,
+                                      GlobalKey<FloatingListItemState>.new,
+                                    );
 
                                 final iconCode = event["icon_codePoint"];
                                 final eventIcon = eventIconForCodepoint(
@@ -819,6 +829,7 @@ class _PlaylistState extends State<Playlist> {
                                 );
 
                                 final listItem = FloatingListItem(
+                                  key: floatingItemKey,
                                   enabled: !_isEditingOrder,
                                   onFloatingChanged: (isFloating) {
                                     _setFloatingEvent(eventId, isFloating);
@@ -849,6 +860,8 @@ class _PlaylistState extends State<Playlist> {
                                                 SizedBox(width: 20),
                                                 IconButton(
                                                   onPressed: () {
+                                                    floatingItemKey.currentState
+                                                        ?.fadeOut();
                                                     var navigator =
                                                         Navigator.of(context);
                                                     navigator.push(
@@ -868,6 +881,10 @@ class _PlaylistState extends State<Playlist> {
                                                           startTime: startTime,
                                                           endTime: endTime,
                                                           isEditing: true,
+                                                          heroTag:
+                                                              floatingHeroTag,
+                                                          eventNameHeroTag:
+                                                              floatingEventNameHeroTag,
                                                         ),
                                                       ),
                                                     );
@@ -919,23 +936,33 @@ class _PlaylistState extends State<Playlist> {
                                       ),
                                     ),
                                   ),
-                                  floatingChild: LiquidGlassLens(
-                                    style: opaqueCardStyleFor(context),
-                                    child: Container(
-                                      color: _isEventCompleted(eventId)
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .secondaryContainer
-                                          : isEventOverdue(
-                                              event,
-                                              completedEventIds:
-                                                  _completedEventIds,
-                                            )
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .tertiaryContainer
-                                          : Colors.transparent,
-                                      child: Padding(
+                                  floatingChild: Stack(
+                                    children: [
+                                      Positioned.fill(
+                                        child: Hero(
+                                          tag: floatingHeroTag,
+                                          child: LiquidGlassLens(
+                                            style: opaqueCardStyleFor(context),
+                                            child: Container(
+                                              color: _isEventCompleted(eventId)
+                                                  ? Theme.of(context)
+                                                        .colorScheme
+                                                        .secondaryContainer
+                                                  : isEventOverdue(
+                                                      event,
+                                                      completedEventIds:
+                                                          _completedEventIds,
+                                                    )
+                                                  ? Theme.of(context)
+                                                        .colorScheme
+                                                        .tertiaryContainer
+                                                  : Colors.transparent,
+                                              child: const SizedBox.expand(),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Padding(
                                         padding: const EdgeInsets.all(10),
                                         child: Material(
                                           color: Colors.transparent,
@@ -952,15 +979,19 @@ class _PlaylistState extends State<Playlist> {
                                                         CrossAxisAlignment
                                                             .start,
                                                     children: [
-                                                      Text(
-                                                        event["event_name"]
-                                                            as String,
-                                                        style: Theme.of(context)
-                                                            .textTheme
-                                                            .headlineSmall!
-                                                            .apply(
-                                                              fontSizeDelta: -1,
-                                                            ),
+                                                      Hero(
+                                                        tag:
+                                                            floatingEventNameHeroTag,
+                                                        child: Text(
+                                                          event["event_name"]
+                                                              as String,
+                                                          style: Theme.of(
+                                                            context,
+                                                          ).textTheme.headlineSmall!
+                                                              .apply(
+                                                                fontSizeDelta: -1,
+                                                              ),
+                                                        ),
                                                       ),
                                                       if (event["location"] !=
                                                           null) ...[
@@ -998,7 +1029,7 @@ class _PlaylistState extends State<Playlist> {
                                           ),
                                         ),
                                       ),
-                                    ),
+                                    ],
                                   ),
                                   child: Stack(
                                     children: [

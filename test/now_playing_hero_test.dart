@@ -80,4 +80,44 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('editing NowPlayingView exposes its event name Hero', (
+    WidgetTester tester,
+  ) async {
+    const eventNameHeroTag = 'floating-event-name-study';
+    const eventId = 'study';
+    final events = [
+      {
+        'id': eventId,
+        'event_name': 'Study',
+        'description': 'Read chapter',
+        'icon_codePoint': Icons.event.codePoint,
+      },
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NowPlayingView(
+          events: events,
+          initialEventId: eventId,
+          completedEventIds: const {},
+          onToggleCompletion: (_) async => false,
+          onSaveEventDetails: (_, _, _) async {},
+          startTime: DateTime(2026, 12, 6, 9),
+          endTime: DateTime(2026, 12, 6, 10),
+          isEditing: true,
+          eventNameHeroTag: eventNameHeroTag,
+        ),
+      ),
+    );
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Hero && widget.tag == eventNameHeroTag,
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('event-title-field')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

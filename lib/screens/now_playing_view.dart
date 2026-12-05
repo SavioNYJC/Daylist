@@ -313,14 +313,19 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                   switchOutCurve: Curves.easeIn,
                                   transitionBuilder: _editTransitionBuilder,
                                   child: _isEditing
-                                      ? TextField(
-                                          key: const ValueKey(
-                                            'event-title-field',
+                                      ? _withEventNameHero(
+                                          Material(
+                                            color: Colors.transparent,
+                                            child: TextField(
+                                              key: const ValueKey(
+                                                'event-title-field',
+                                              ),
+                                              controller: eventNameController,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .headlineMedium,
+                                            ),
                                           ),
-                                          controller: eventNameController,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .headlineMedium,
                                         )
                                       : Align(
                                           alignment: Alignment.centerLeft,
