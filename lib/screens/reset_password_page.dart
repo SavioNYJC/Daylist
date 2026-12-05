@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../utils/user_facing_error.dart';
 
 class ResetPasswordPage extends StatefulWidget {
-  const ResetPasswordPage({super.key});
+  const ResetPasswordPage({super.key, required this.onBackToLogin});
+
+  final VoidCallback onBackToLogin;
 
   @override
   State<ResetPasswordPage> createState() => _ResetPasswordPageState();
@@ -108,6 +110,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               ElevatedButton(
                 onPressed: _isSaving ? null : _savePassword,
                 child: Text(_isSaving ? 'Saving...' : 'Save password'),
+              ),
+              TextButton(
+                onPressed: _isSaving ? null : widget.onBackToLogin,
+                child: const Text('Back to login'),
               ),
             ],
           ),
