@@ -26,6 +26,18 @@ class FloatingListItemState extends State<FloatingListItem> {
   OverlayEntry? _overlayEntry;
   bool _isFloatingShown = false;
 
+  @override
+  void didUpdateWidget(covariant FloatingListItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final overlayEntry = _overlayEntry;
+    if (overlayEntry == null) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !identical(_overlayEntry, overlayEntry)) return;
+      overlayEntry.markNeedsBuild();
+    });
+  }
+
   void _removeOverlay() {
     _overlayEntry?.remove();
     _overlayEntry = null;
