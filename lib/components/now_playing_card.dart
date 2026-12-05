@@ -75,22 +75,9 @@ class NowPlayingCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  LiquidGlassLens(
-                    style: const LiquidGlassStyle(color: Color(0xFF0088FF)),
-                    child: IconButton(
-                      tooltip: 'Show this event in the playlist',
-                      onPressed: onOpenEvent,
-                      icon: const AppIcon(
-                        Icons.arrow_forward,
-                        color: Colors.white,
-                        size: 26,
-                      ),
-                    ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   LiquidGlassLens(

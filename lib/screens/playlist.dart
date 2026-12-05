@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/day_completion_progress_bar.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/event_location_picker.dart';
@@ -935,7 +935,7 @@ class _PlaylistState extends State<Playlist> {
                                                   CrossAxisAlignment.center,
                                               children: [
                                                 AppIcon(eventIcon, size: 26),
-                                                SizedBox(width: 12),
+                                                SizedBox(width: 16),
                                                 Expanded(
                                                   child: Column(
                                                     crossAxisAlignment:
@@ -947,10 +947,9 @@ class _PlaylistState extends State<Playlist> {
                                                             as String,
                                                         style: Theme.of(context)
                                                             .textTheme
-                                                            .bodyLarge!
+                                                            .headlineSmall!
                                                             .apply(
-                                                              fontWeightDelta:
-                                                                  1,
+                                                              fontSizeDelta: -1,
                                                             ),
                                                       ),
                                                       if (event["location"] !=
@@ -1044,8 +1043,8 @@ class _PlaylistState extends State<Playlist> {
                                             event["event_name"] as String,
                                             style: Theme.of(context)
                                                 .textTheme
-                                                .displayMedium!
-                                                .apply(fontWeightDelta: 1),
+                                                .headlineSmall!
+                                                .apply(fontSizeDelta: -1),
                                           ),
                                           leading: Padding(
                                             padding: const EdgeInsets.fromLTRB(
