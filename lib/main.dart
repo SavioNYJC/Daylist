@@ -18,6 +18,27 @@ final ValueNotifier<bool> _emailConfirmationReceived = ValueNotifier(false);
 final ValueNotifier<bool> _passwordRecoveryReceived = ValueNotifier(false);
 final ValueNotifier<String?> _authCallbackError = ValueNotifier(null);
 final Set<String> _handledAuthCallbackUris = {};
+final GlobalKey<NavigatorState> _appNavigatorKey = GlobalKey<NavigatorState>();
+
+ResetPasswordPage _resetPasswordPage() => ResetPasswordPage(
+  onBackToLogin: () {
+    _passwordRecoveryReceived.value = false;
+    _appNavigatorKey.currentState?.pushAndRemoveUntil(
+      CupertinoPageRoute<void>(builder: (_) => const LoginPage()),
+      (_) => false,
+    );
+  },
+);
+
+void _navigateToPasswordRecoveryPage() {
+  final navigator = _appNavigatorKey.currentState;
+  if (navigator == null) return;
+
+  navigator.pushAndRemoveUntil(
+    CupertinoPageRoute<void>(builder: (_) => _resetPasswordPage()),
+    (_) => false,
+  );
+}
 
 bool _isAuthCallbackLink(Uri uri) {
   final fragmentParameters = Uri.splitQueryString(uri.fragment);
@@ -37,19 +58,23 @@ bool _isAuthCallbackLink(Uri uri) {
 
 Future<void> _handleAuthCallbackLink(Uri uri) async {
   try {
-    if (!_isAuthCallbackLink(uri) ||
-        !_handledAuthCallbackUris.add(uri.toString())) {
+    final isAuthCallback = _isAuthCallbackLink(uri);
+    if (!isAuthCallback || !_handledAuthCallbackUris.add(uri.toString())) {
       return;
     }
 
     final response = await Supabase.instance.client.auth.getSessionFromUrl(uri);
+    final fragmentParameters = Uri.splitQueryString(uri.fragment);
     final isPasswordRecovery =
         response.redirectType == AuthChangeEvent.passwordRecovery.name ||
-        response.redirectType == 'recovery';
+        response.redirectType == 'recovery' ||
+        uri.queryParameters['type'] == 'recovery' ||
+        fragmentParameters['type'] == 'recovery';
 
     if (isPasswordRecovery) {
       _emailConfirmationReceived.value = false;
       _passwordRecoveryReceived.value = true;
+      _navigateToPasswordRecoveryPage();
     } else {
       _passwordRecoveryReceived.value = false;
       _emailConfirmationReceived.value = true;
@@ -103,6 +128,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Daylist',
+      navigatorKey: _appNavigatorKey,
       theme: appTheme,
       builder: (context, child) => ValueListenableBuilder<bool>(
         valueListenable: isDarkModeEnabled,
@@ -115,7 +141,7 @@ class MyApp extends StatelessWidget {
             valueListenable: _passwordRecoveryReceived,
             builder: (context, passwordRecovery, _) {
               if (passwordRecovery) {
-                return const ResetPasswordPage();
+                return _resetPasswordPage();
               }
 
               return ValueListenableBuilder<String?>(
