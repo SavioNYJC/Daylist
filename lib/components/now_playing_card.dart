@@ -15,6 +15,8 @@ class NowPlayingCard extends StatelessWidget {
     this.onNext,
     this.onOpenEvent,
     this.onTap,
+    this.heroTag,
+    this.eventNameHeroTag,
   });
 
   final String? eventName;
@@ -25,91 +27,110 @@ class NowPlayingCard extends StatelessWidget {
   final VoidCallback? onNext;
   final VoidCallback? onOpenEvent;
   final VoidCallback? onTap;
+  final Object? heroTag;
+  final Object? eventNameHeroTag;
 
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
+    Widget withHero(Object? tag, Widget child) =>
+        tag == null ? child : Hero(tag: tag, child: child);
 
     return GestureDetector(
       onTap: onTap,
-      child: LiquidGlassLens(
-        style: isDarkMode ? opaqueCardStyleFor(context) : glassCardStyle,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 16, 16, 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Now playing',
-                style: Theme.of(context).textTheme.headlineSmall,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: withHero(
+              heroTag,
+              LiquidGlassLens(
+                style: isDarkMode
+                    ? opaqueCardStyleFor(context)
+                    : glassCardStyle,
+                child: const SizedBox.expand(),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  AppIcon(eventIcon ?? Icons.event_note, size: 32),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          eventName ?? 'No events active',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: AppFontSize.body,
-                          ),
-                        ),
-                        if (startTime != null && endTime != null)
-                          Text(
-                            '${DateFormat('HHmm').format(startTime!)} – '
-                            '${DateFormat('HHmm').format(endTime!)}',
-                            style: TextStyle(
-                              color: colorScheme.onSurfaceVariant,
-                              fontSize: AppFontSize.small,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 16, 16, 40),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Now playing',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    AppIcon(eventIcon ?? Icons.event_note, size: 32),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          withHero(
+                            eventNameHeroTag,
+                            Text(
+                              eventName ?? 'No events active',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: colorScheme.onSurfaceVariant,
+                                fontSize: AppFontSize.body,
+                              ),
                             ),
                           ),
-                      ],
+                          if (startTime != null && endTime != null)
+                            Text(
+                              '${DateFormat('HHmm').format(startTime!)} – '
+                              '${DateFormat('HHmm').format(endTime!)}',
+                              style: TextStyle(
+                                color: colorScheme.onSurfaceVariant,
+                                fontSize: AppFontSize.small,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  LiquidGlassLens(
-                    style: isDarkMode
-                        ? glassButtonStyle.copyWith(
-                            color: const Color(0xFF34323D),
-                          )
-                        : glassButtonStyle,
-                    child: IconButton(
-                      tooltip: 'Previous playlist item',
-                      onPressed: onPrevious,
-                      icon: AppIcon(Icons.skip_previous, size: 30),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    LiquidGlassLens(
+                      style: isDarkMode
+                          ? glassButtonStyle.copyWith(
+                              color: const Color(0xFF34323D),
+                            )
+                          : glassButtonStyle,
+                      child: IconButton(
+                        tooltip: 'Previous playlist item',
+                        onPressed: onPrevious,
+                        icon: AppIcon(Icons.skip_previous, size: 30),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  LiquidGlassLens(
-                    style: isDarkMode
-                        ? glassButtonStyle.copyWith(
-                            color: const Color(0xFF34323D),
-                          )
-                        : glassButtonStyle,
-                    child: IconButton(
-                      tooltip: 'Next playlist item',
-                      onPressed: onNext,
-                      icon: AppIcon(Icons.skip_next, size: 30),
+                    const SizedBox(width: 10),
+                    LiquidGlassLens(
+                      style: isDarkMode
+                          ? glassButtonStyle.copyWith(
+                              color: const Color(0xFF34323D),
+                            )
+                          : glassButtonStyle,
+                      child: IconButton(
+                        tooltip: 'Next playlist item',
+                        onPressed: onNext,
+                        icon: AppIcon(Icons.skip_next, size: 30),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
