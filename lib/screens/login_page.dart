@@ -1,11 +1,12 @@
-import 'package:daylist/screens/home_page.dart';
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/user_facing_error.dart';
+
+import 'package:daylist/components/app_icon.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, this.notice});
@@ -20,6 +21,7 @@ class _LoginPageState extends State<LoginPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   String? _message;
+  bool _isRequestingPasswordReset = false;
 
   @override
   void initState() {
@@ -40,6 +42,39 @@ class _LoginPageState extends State<LoginPage> {
       debugPrint('Login failed: $error');
       if (!mounted) return;
       setState(() => _message = userFacingError(error));
+    }
+  }
+
+  Future<void> _requestPasswordReset() async {
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      setState(() => _message = 'Enter your email address.');
+      return;
+    }
+
+    setState(() {
+      _isRequestingPasswordReset = true;
+      _message = null;
+    });
+
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: kIsWeb ? Uri.base.origin : 'daylist://login-callback',
+      );
+      if (!mounted) return;
+      setState(() {
+        _message =
+            'If an account exists for that email, a reset link has been sent.';
+      });
+    } on AuthException catch (error) {
+      debugPrint('Password reset request failed: $error');
+      if (!mounted) return;
+      setState(() => _message = userFacingError(error));
+    } finally {
+      if (mounted) {
+        setState(() => _isRequestingPasswordReset = false);
+      }
     }
   }
 
@@ -70,7 +105,7 @@ class _LoginPageState extends State<LoginPage> {
               var navigator = Navigator.of(context);
               navigator.pop();
             },
-            icon: Icon(Icons.chevron_left, size: 30),
+            icon: AppIcon(Icons.chevron_left, size: 30),
           ),
         ),
         body: SafeArea(
@@ -123,19 +158,13 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 SizedBox(height: 20),
                 TextButton(
-                  onPressed: () {
-                    var navigator = Navigator.of(context);
-                    navigator.pushAndRemoveUntil(
-                      CupertinoPageRoute(
-                        builder: (context) {
-                          return HomePage();
-                        },
-                      ),
-                      (Route<dynamic> route) => false,
-                    );
-                  },
+                  onPressed: _isRequestingPasswordReset
+                      ? null
+                      : _requestPasswordReset,
                   child: Text(
-                    "Forgot password?",
+                    _isRequestingPasswordReset
+                        ? "Sending reset link..."
+                        : "Forgot password?",
                     style: Theme.of(context).textTheme.bodyMedium!.apply(
                       decoration: TextDecoration.underline,
                       color: Colors.white,

@@ -1,6 +1,7 @@
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/app_icon.dart';
 
 /// Lets the user toggle several days at once. Returns null when cancelled.
 Future<Set<DateTime>?> showMultiDatePicker(
@@ -148,7 +149,7 @@ class _MultiDatePickerDialogState extends State<_MultiDatePickerDialog> {
                 IconButton(
                   tooltip: 'Previous month',
                   onPressed: _canGoBack ? () => _changeMonth(-1) : null,
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const AppIcon(Icons.chevron_left),
                 ),
                 Expanded(
                   child: Text(
@@ -164,7 +165,7 @@ class _MultiDatePickerDialogState extends State<_MultiDatePickerDialog> {
                 IconButton(
                   tooltip: 'Next month',
                   onPressed: _canGoForward ? () => _changeMonth(1) : null,
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const AppIcon(Icons.chevron_right),
                 ),
               ],
             ),

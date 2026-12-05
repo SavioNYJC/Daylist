@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:app_links/app_links.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/screens/home_page.dart';
+import 'package:daylist/screens/reset_password_page.dart';
 import 'package:daylist/screens/welcome_page.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
 import 'package:daylist/utils/themes.dart';
@@ -12,43 +15,81 @@ import 'screens/login_page.dart';
 import 'utils/user_facing_error.dart';
 
 final ValueNotifier<bool> _emailConfirmationReceived = ValueNotifier(false);
+final ValueNotifier<bool> _passwordRecoveryReceived = ValueNotifier(false);
+final ValueNotifier<String?> _authCallbackError = ValueNotifier(null);
+final Set<String> _handledAuthCallbackUris = {};
 
-bool _isEmailConfirmationLink(Uri uri) {
+bool _isAuthCallbackLink(Uri uri) {
   final fragmentParameters = Uri.splitQueryString(uri.fragment);
-  return uri.queryParameters.containsKey('code') ||
-      fragmentParameters.containsKey('code');
+  const callbackParameters = [
+    'access_token',
+    'code',
+    'error',
+    'error_code',
+    'error_description',
+  ];
+  return callbackParameters.any(
+    (parameter) =>
+        uri.queryParameters.containsKey(parameter) ||
+        fragmentParameters.containsKey(parameter),
+  );
 }
 
-void _handleEmailConfirmationLink(Uri uri) {
-  if (_isEmailConfirmationLink(uri)) {
-    _emailConfirmationReceived.value = true;
+Future<void> _handleAuthCallbackLink(Uri uri) async {
+  try {
+    if (!_isAuthCallbackLink(uri) ||
+        !_handledAuthCallbackUris.add(uri.toString())) {
+      return;
+    }
+
+    final response = await Supabase.instance.client.auth.getSessionFromUrl(uri);
+    final isPasswordRecovery =
+        response.redirectType == AuthChangeEvent.passwordRecovery.name ||
+        response.redirectType == 'recovery';
+
+    if (isPasswordRecovery) {
+      _emailConfirmationReceived.value = false;
+      _passwordRecoveryReceived.value = true;
+    } else {
+      _passwordRecoveryReceived.value = false;
+      _emailConfirmationReceived.value = true;
+    }
+    _authCallbackError.value = null;
+  } on AuthException catch (error) {
+    debugPrint('Could not complete the authentication link: $error');
+    _authCallbackError.value = userFacingError(error);
+  } on FormatException catch (error) {
+    debugPrint('Could not parse the authentication link: $error');
+    _authCallbackError.value =
+        'This link is invalid. Request a new password reset link.';
   }
 }
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  if (kIsWeb) {
-    _handleEmailConfirmationLink(Uri.base);
-  } else {
-    final appLinks = AppLinks();
-    appLinks.uriLinkStream.listen(
-      _handleEmailConfirmationLink,
-      onError: (Object error) {
-        debugPrint('Could not read the email confirmation link: $error');
-      },
-    );
-    final initialLink = await appLinks.getInitialLink();
-    if (initialLink != null) {
-      _handleEmailConfirmationLink(initialLink);
-    }
-  }
-
   await Supabase.initialize(
     url: 'https://owhfuqhpuoluyapbuhge.supabase.co',
     publishableKey: 'sb_publishable_GXA7TxGejB3-uTXAI00gbQ_PVVXVrKl',
     authOptions: const FlutterAuthClientOptions(detectSessionInUri: false),
   );
+
+  if (kIsWeb) {
+    await _handleAuthCallbackLink(Uri.base);
+  } else {
+    final appLinks = AppLinks();
+    appLinks.uriLinkStream.listen(
+      (uri) => unawaited(_handleAuthCallbackLink(uri)),
+      onError: (Object error) {
+        debugPrint('Could not read the authentication link: $error');
+      },
+    );
+    final initialLink = await appLinks.getInitialLink();
+    if (initialLink != null) {
+      await _handleAuthCallbackLink(initialLink);
+    }
+  }
+
   await loadAppThemePreference();
   runApp(const MyApp());
 }
@@ -71,18 +112,38 @@ class MyApp extends StatelessWidget {
       home:
           home ??
           ValueListenableBuilder<bool>(
-            valueListenable: _emailConfirmationReceived,
-            builder: (context, emailConfirmed, _) {
-              if (!emailConfirmed) {
-                return const AuthGate();
+            valueListenable: _passwordRecoveryReceived,
+            builder: (context, passwordRecovery, _) {
+              if (passwordRecovery) {
+                return const ResetPasswordPage();
               }
 
-              return EmailConfirmedPage(
-                onLogIn: () {
-                  Navigator.of(context).push(
-                    CupertinoPageRoute<void>(builder: (_) => const LoginPage()),
+              return ValueListenableBuilder<String?>(
+                valueListenable: _authCallbackError,
+                builder: (context, callbackError, _) {
+                  if (callbackError != null) {
+                    return LoginPage(notice: callbackError);
+                  }
+
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: _emailConfirmationReceived,
+                    builder: (context, emailConfirmed, _) {
+                      if (!emailConfirmed) {
+                        return const AuthGate();
+                      }
+
+                      return EmailConfirmedPage(
+                        onLogIn: () {
+                          Navigator.of(context).push(
+                            CupertinoPageRoute<void>(
+                              builder: (_) => const LoginPage(),
+                            ),
+                          );
+                          _emailConfirmationReceived.value = false;
+                        },
+                      );
+                    },
                   );
-                  _emailConfirmationReceived.value = false;
                 },
               );
             },

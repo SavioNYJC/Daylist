@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:daylist/components/app_icon.dart';
 
 typedef BlendDayLoader = Future<BlendDayData> Function(
   BlendConnection connection,
@@ -321,11 +322,7 @@ class _ScheduleCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                icon,
-                size: 22,
-                color: muted ? colors.onSurfaceVariant : colors.primary,
-              ),
+              AppIcon(icon, size: 22),
               const Spacer(),
               Text(
                 title,

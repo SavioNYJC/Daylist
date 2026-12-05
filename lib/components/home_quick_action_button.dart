@@ -1,5 +1,6 @@
 import 'package:daylist/utils/themes.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/app_icon.dart';
 
 class QuickActionButton extends StatelessWidget {
   const QuickActionButton({
@@ -32,11 +33,7 @@ class QuickActionButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+                AppIcon(icon, size: 20),
                 const SizedBox(width: 10),
                 Text(
                   label,

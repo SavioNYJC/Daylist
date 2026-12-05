@@ -5,6 +5,7 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/utils/user_facing_error.dart';
+import 'package:daylist/components/app_icon.dart';
 
 class NowPlayingView extends StatefulWidget {
   const NowPlayingView({
@@ -212,7 +213,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                     dimension: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Icon(_isEditing ? Icons.check : Icons.edit),
+                : AppIcon(_isEditing ? Icons.check : Icons.edit),
           ),
         ),
       ),
@@ -274,13 +275,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                           if (eventLocation != null) ...[
                             Row(
                               children: [
-                                Icon(
-                                  Icons.location_pin,
-                                  size: 24,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                ),
+                                AppIcon(Icons.location_pin, size: 24),
                                 const SizedBox(width: 10),
                                 Text(eventLocation),
                               ],
@@ -301,13 +296,10 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                               children: [
                                 Padding(
                                   padding: const EdgeInsets.all(30),
-                                  child: Icon(
+                                  child: AppIcon(
                                     eventIconForCodepoint(
                                       _currentEvent['icon_codePoint'] as int?,
                                     ),
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
                                     size: 80,
                                   ),
                                 ),
@@ -338,13 +330,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                       !_isEditing && widget.events.length > 1
                                       ? () => _stepEvent(-1)
                                       : null,
-                                  icon: Icon(
-                                    Icons.skip_previous,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
-                                    size: 30,
-                                  ),
+                                  icon: AppIcon(Icons.skip_previous, size: 30),
                                 ),
                               ),
                               const SizedBox(width: 16),
@@ -364,7 +350,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                                 strokeWidth: 2,
                                               ),
                                             )
-                                          : Icon(
+                                          : AppIcon(
                                               _isCompleted
                                                   ? Icons.undo
                                                   : Icons.check_circle_outline,
@@ -400,13 +386,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                       !_isEditing && widget.events.length > 1
                                       ? () => _stepEvent(1)
                                       : null,
-                                  icon: Icon(
-                                    Icons.skip_next,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface,
-                                    size: 30,
-                                  ),
+                                  icon: AppIcon(Icons.skip_next, size: 30),
                                 ),
                               ),
                             ],

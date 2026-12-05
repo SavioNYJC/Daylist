@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/user_facing_error.dart';
 
+import 'package:daylist/components/app_icon.dart';
+
 class Profile {
   const Profile({
     required this.userId,
@@ -185,7 +187,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             backgroundColor: Theme.of(context)
                                 .colorScheme
                                 .primary,
-                            child: Icon(
+                            child: AppIcon(
                               Icons.edit,
                               size: 16,
                               color: Theme.of(context).colorScheme.onPrimary,
@@ -209,7 +211,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.edit_outlined),
+                leading: const AppIcon(Icons.edit_outlined),
                 title: const Text('Update account details'),
                 onTap: () => _editAccountDetails(profile),
               ),
@@ -217,7 +219,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.logout, color: Colors.redAccent),
+                leading: const AppIcon(Icons.logout, color: Colors.redAccent),
                 title: const Text(
                   'Sign out',
                   style: TextStyle(color: Colors.redAccent),
@@ -229,7 +231,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(
+                leading: const AppIcon(
                   Icons.delete_forever_outlined,
                   color: Colors.redAccent,
                 ),
@@ -330,7 +332,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           content: Row(
             children: [
-              const Icon(Icons.error_outline, color: Colors.redAccent),
+              const AppIcon(Icons.error_outline, color: Colors.redAccent),
               const SizedBox(width: 12),
               Expanded(child: Text(message)),
             ],

@@ -1,16 +1,21 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/profile_avatar.dart';
+import 'package:daylist/screens/archive_page.dart';
 import 'package:daylist/screens/profile_page.dart';
+import 'package:daylist/services/archive_service.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../components/customappbar.dart';
 
+import 'package:daylist/components/app_icon.dart';
+
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, this.profileLoader});
+  const SettingsPage({super.key, this.profileLoader, this.archiveService});
 
   final Future<Profile?> Function()? profileLoader;
+  final ArchiveService? archiveService;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +37,7 @@ class SettingsPage extends StatelessWidget {
               ValueListenableBuilder<bool>(
                 valueListenable: isDarkModeEnabled,
                 builder: (context, isDarkMode, _) => SwitchListTile(
-                  secondary: const Icon(Icons.dark_mode_outlined),
+                  secondary: const AppIcon(Icons.dark_mode_outlined),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   title: Text(
                     'Dark mode',
@@ -60,6 +65,22 @@ class SettingsPage extends StatelessWidget {
                       );
                     }
                   },
+                ),
+              ),
+              const SizedBox(height: 24),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const AppIcon(Icons.archive_outlined),
+                title: const Text('Archive'),
+                subtitle: Text(
+                  'Past blends and playlists',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                trailing: const AppIcon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  CupertinoPageRoute<void>(
+                    builder: (_) => ArchivePage(archiveService: archiveService),
+                  ),
                 ),
               ),
             ],
@@ -93,7 +114,7 @@ class _AccountTileState extends State<_AccountTile> {
         builder: (context, snapshot) {
           final profile = snapshot.data;
           // Plain icon while loading or if the profile can't be fetched.
-          if (profile == null) return const Icon(Icons.person_outline);
+          if (profile == null) return const AppIcon(Icons.person_outline);
           return ProfileAvatar(
             username: profile.username,
             avatar: profile.avatar,
@@ -102,7 +123,7 @@ class _AccountTileState extends State<_AccountTile> {
         },
       ),
       title: const Text('Account details'),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const AppIcon(Icons.chevron_right),
       onTap: () async {
         await Navigator.of(context).push(
           CupertinoPageRoute<void>(

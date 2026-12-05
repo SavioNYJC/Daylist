@@ -2,6 +2,7 @@ import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:daylist/components/app_icon.dart';
 
 class NowPlayingCard extends StatelessWidget {
   const NowPlayingCard({
@@ -47,11 +48,7 @@ class NowPlayingCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(
-                    eventIcon ?? Icons.event_note,
-                    size: 32,
-                    color: colorScheme.onSurface,
-                  ),
+                  AppIcon(eventIcon ?? Icons.event_note, size: 32),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -84,7 +81,7 @@ class NowPlayingCard extends StatelessWidget {
                     child: IconButton(
                       tooltip: 'Show this event in the playlist',
                       onPressed: onOpenEvent,
-                      icon: const Icon(
+                      icon: const AppIcon(
                         Icons.arrow_forward,
                         color: Colors.white,
                         size: 26,
@@ -105,11 +102,7 @@ class NowPlayingCard extends StatelessWidget {
                     child: IconButton(
                       tooltip: 'Previous playlist item',
                       onPressed: onPrevious,
-                      icon: Icon(
-                        Icons.skip_previous,
-                        color: colorScheme.onSurface,
-                        size: 30,
-                      ),
+                      icon: AppIcon(Icons.skip_previous, size: 30),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -122,11 +115,7 @@ class NowPlayingCard extends StatelessWidget {
                     child: IconButton(
                       tooltip: 'Next playlist item',
                       onPressed: onNext,
-                      icon: Icon(
-                        Icons.skip_next,
-                        color: colorScheme.onSurface,
-                        size: 30,
-                      ),
+                      icon: AppIcon(Icons.skip_next, size: 30),
                     ),
                   ),
                 ],
