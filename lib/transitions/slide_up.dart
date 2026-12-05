@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 Route slideUpRoute(Widget page) {
   return PageRouteBuilder(
+    transitionDuration: Duration(milliseconds: 350),
+    reverseTransitionDuration: Duration(milliseconds: 350),
     pageBuilder: ((context, animation, secondaryAnimation) => page),
     transitionsBuilder: ((context, animation, secondaryAnimation, child) {
       const begin = Offset(0, 1);

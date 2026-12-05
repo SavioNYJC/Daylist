@@ -1,4 +1,4 @@
-import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
@@ -19,6 +19,8 @@ class NowPlayingView extends StatefulWidget {
     required this.endTime,
     this.onEventSelected,
     required this.isEditing,
+    this.heroTag,
+    this.eventNameHeroTag,
   });
 
   final List<Map<String, dynamic>> events;
@@ -36,6 +38,8 @@ class NowPlayingView extends StatefulWidget {
   final DateTime endTime;
 
   final bool isEditing;
+  final Object? heroTag;
+  final Object? eventNameHeroTag;
 
   @override
   State<NowPlayingView> createState() => _NowPlayingViewState();
@@ -220,6 +224,28 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     );
   }
 
+  Widget _withHero(Widget child, LiquidGlassStyle cardStyle) {
+    final tag = widget.heroTag;
+    if (tag == null) return child;
+
+    return Hero(
+      tag: tag,
+      flightShuttleBuilder: (
+        flightContext,
+        animation,
+        flightDirection,
+        fromHeroContext,
+        toHeroContext,
+      ) => LiquidGlassLens(style: cardStyle, child: const SizedBox.expand()),
+      child: child,
+    );
+  }
+
+  Widget _withEventNameHero(Widget child) {
+    final tag = widget.eventNameHeroTag;
+    return tag == null ? child : Hero(tag: tag, child: child);
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
@@ -259,236 +285,268 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                   duration: _editAnimationDuration,
                   curve: Curves.easeInOut,
                   alignment: Alignment.topCenter,
-                  child: LiquidGlassLens(
-                    style: cardStyle,
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: double.infinity,
-                            child: AnimatedSize(
-                              duration: _editAnimationDuration,
-                              curve: Curves.easeInOut,
-                              alignment: Alignment.topLeft,
-                              child: AnimatedSwitcher(
-                                duration: _editAnimationDuration,
-                                switchInCurve: Curves.easeOut,
-                                switchOutCurve: Curves.easeIn,
-                                transitionBuilder: _editTransitionBuilder,
-                                child: _isEditing
-                                    ? TextField(
-                                        key: const ValueKey(
-                                          'event-title-field',
-                                        ),
-                                        controller: eventNameController,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .headlineMedium,
-                                      )
-                                    : Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: Text(
-                                          key: const ValueKey(
-                                            'event-title-text',
-                                          ),
-                                          _currentEvent['event_name'] as String,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .headlineMedium,
-                                        ),
-                                      ),
-                              ),
-                            ),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: _withHero(
+                          LiquidGlassLens(
+                            style: cardStyle,
+                            child: const SizedBox.expand(),
                           ),
-                          SizedBox(height: 12),
-                          if (eventLocation != null) ...[
-                            Row(
-                              children: [
-                                AppIcon(Icons.location_pin, size: 24),
-                                const SizedBox(width: 10),
-                                Text(eventLocation),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          Container(
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .outlineVariant,
+                          cardStyle,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: double.infinity,
+                              child: AnimatedSize(
+                                duration: _editAnimationDuration,
+                                curve: Curves.easeInOut,
+                                alignment: Alignment.topLeft,
+                                child: AnimatedSwitcher(
+                                  duration: _editAnimationDuration,
+                                  switchInCurve: Curves.easeOut,
+                                  switchOutCurve: Curves.easeIn,
+                                  transitionBuilder: _editTransitionBuilder,
+                                  child: _isEditing
+                                      ? _withEventNameHero(
+                                          Material(
+                                            color: Colors.transparent,
+                                            child: TextField(
+                                              key: const ValueKey(
+                                                'event-title-field',
+                                              ),
+                                              controller: eventNameController,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .headlineMedium,
+                                            ),
+                                          ),
+                                        )
+                                      : Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: _withEventNameHero(
+                                            Text(
+                                              key: const ValueKey(
+                                                'event-title-text',
+                                              ),
+                                              _currentEvent['event_name']
+                                                  as String,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .headlineMedium,
+                                            ),
+                                          ),
+                                        ),
+                                ),
                               ),
-                              borderRadius: BorderRadius.circular(20),
                             ),
-                            child: Row(
+                            SizedBox(height: 12),
+                            if (eventLocation != null) ...[
+                              Row(
+                                children: [
+                                  AppIcon(Icons.location_pin, size: 24),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      eventLocation,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            Container(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(30),
+                                    child: AppIcon(
+                                      eventIconForCodepoint(
+                                        _currentEvent['icon_codePoint'] as int?,
+                                      ),
+                                      size: 80,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 10),
+                              child: EventProgressIndicator(
+                                startTime: widget.startTime,
+                                endTime: widget.endTime,
+                              ),
+                            ),
+                            SizedBox(height: 10),
+                            Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Padding(
-                                  padding: const EdgeInsets.all(30),
-                                  child: AppIcon(
-                                    eventIconForCodepoint(
-                                      _currentEvent['icon_codePoint'] as int?,
+                                AnimatedSwitcher(
+                                  duration: _editAnimationDuration,
+                                  switchInCurve: Curves.easeOut,
+                                  switchOutCurve: Curves.easeIn,
+                                  transitionBuilder: _leftSkipTransitionBuilder,
+                                  child: _isEditing
+                                      ? SizedBox.shrink()
+                                      : LiquidGlassLens(
+                                          style: isDarkMode
+                                              ? glassButtonStyle.copyWith(
+                                                  color: const Color(
+                                                    0xFF34323D,
+                                                  ),
+                                                )
+                                              : glassButtonStyle,
+                                          child: IconButton(
+                                            tooltip: 'Previous playlist item',
+                                            onPressed:
+                                                !_isEditing &&
+                                                    widget.events.length > 1
+                                                ? () => _stepEvent(-1)
+                                                : null,
+                                            icon: AppIcon(
+                                              Icons.skip_previous,
+                                              size: 30,
+                                            ),
+                                          ),
+                                        ),
+                                ),
+                                !_isEditing
+                                    ? const SizedBox(width: 16)
+                                    : SizedBox.shrink(),
+                                Expanded(
+                                  child: LiquidGlassButton(
+                                    style: glassButtonStyle,
+                                    onPressed: _isSavingCompletion
+                                        ? null
+                                        : _toggleCompletion,
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        _isSavingCompletion
+                                            ? const SizedBox.square(
+                                                dimension: 18,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                              )
+                                            : AppIcon(
+                                                _isCompleted
+                                                    ? Icons.undo
+                                                    : Icons
+                                                          .check_circle_outline,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                              ),
+                                        SizedBox(width: 12),
+                                        Text(
+                                          _isCompleted
+                                              ? "Undo completion"
+                                              : "Mark as done",
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    size: 80,
                                   ),
+                                ),
+                                !_isEditing
+                                    ? const SizedBox(width: 16)
+                                    : SizedBox.shrink(),
+                                AnimatedSwitcher(
+                                  duration: _editAnimationDuration,
+                                  switchInCurve: Curves.easeOut,
+                                  switchOutCurve: Curves.easeIn,
+                                  transitionBuilder:
+                                      _rightSkipTransitionBuilder,
+                                  child: _isEditing
+                                      ? SizedBox.shrink()
+                                      : LiquidGlassLens(
+                                          style: isDarkMode
+                                              ? glassButtonStyle.copyWith(
+                                                  color: const Color(
+                                                    0xFF34323D,
+                                                  ),
+                                                )
+                                              : glassButtonStyle,
+                                          child: IconButton(
+                                            tooltip: 'Next playlist item',
+                                            onPressed:
+                                                !_isEditing &&
+                                                    widget.events.length > 1
+                                                ? () => _stepEvent(1)
+                                                : null,
+                                            icon: AppIcon(
+                                              Icons.skip_next,
+                                              size: 30,
+                                            ),
+                                          ),
+                                        ),
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 10),
-                            child: EventProgressIndicator(
-                              startTime: widget.startTime,
-                              endTime: widget.endTime,
-                            ),
-                          ),
-                          SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AnimatedSwitcher(
-                                duration: _editAnimationDuration,
-                                switchInCurve: Curves.easeOut,
-                                switchOutCurve: Curves.easeIn,
-                                transitionBuilder: _leftSkipTransitionBuilder,
-                                child: _isEditing
-                                    ? SizedBox.shrink()
-                                    : LiquidGlassLens(
-                                        style: isDarkMode
-                                            ? glassButtonStyle.copyWith(
-                                                color: const Color(0xFF34323D),
-                                              )
-                                            : glassButtonStyle,
-                                        child: IconButton(
-                                          tooltip: 'Previous playlist item',
-                                          onPressed:
-                                              !_isEditing &&
-                                                  widget.events.length > 1
-                                              ? () => _stepEvent(-1)
-                                              : null,
-                                          icon: AppIcon(
-                                            Icons.skip_previous,
-                                            size: 30,
-                                          ),
-                                        ),
-                                      ),
-                              ),
-                              !_isEditing
-                                  ? const SizedBox(width: 16)
-                                  : SizedBox.shrink(),
-                              Expanded(
-                                child: LiquidGlassButton(
-                                  style: glassButtonStyle,
-                                  onPressed: _isSavingCompletion
-                                      ? null
-                                      : _toggleCompletion,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      _isSavingCompletion
-                                          ? const SizedBox.square(
-                                              dimension: 18,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                              ),
-                                            )
-                                          : AppIcon(
-                                              _isCompleted
-                                                  ? Icons.undo
-                                                  : Icons.check_circle_outline,
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface,
-                                            ),
-                                      SizedBox(width: 12),
-                                      Text(
-                                        _isCompleted
-                                            ? "Undo completion"
-                                            : "Mark as done",
-                                        style: TextStyle(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              !_isEditing
-                                  ? const SizedBox(width: 16)
-                                  : SizedBox.shrink(),
-                              AnimatedSwitcher(
-                                duration: _editAnimationDuration,
-                                switchInCurve: Curves.easeOut,
-                                switchOutCurve: Curves.easeIn,
-                                transitionBuilder: _rightSkipTransitionBuilder,
-                                child: _isEditing
-                                    ? SizedBox.shrink()
-                                    : LiquidGlassLens(
-                                        style: isDarkMode
-                                            ? glassButtonStyle.copyWith(
-                                                color: const Color(0xFF34323D),
-                                              )
-                                            : glassButtonStyle,
-                                        child: IconButton(
-                                          tooltip: 'Next playlist item',
-                                          onPressed:
-                                              !_isEditing &&
-                                                  widget.events.length > 1
-                                              ? () => _stepEvent(1)
-                                              : null,
-                                          icon: AppIcon(
-                                            Icons.skip_next,
-                                            size: 30,
-                                          ),
-                                        ),
-                                      ),
-                              ),
-                            ],
-                          ),
-                          AnimatedSwitcher(
-                            duration: _editAnimationDuration,
-                            switchInCurve: Curves.easeOut,
-                            switchOutCurve: Curves.easeIn,
-                            transitionBuilder: _editTransitionBuilder,
-                            child: _isEditing
-                                ? Column(
-                                    key: const ValueKey('edit-actions'),
-                                    children: [
-                                      SizedBox(height: 16),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: LiquidGlassButton(
-                                              style: glassButtonStyle,
-                                              onPressed: _isSaving
-                                                  ? null
-                                                  : _cancelEditing,
-                                              child: Text(
-                                                'Apply',
-                                                style: TextStyle(
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurface,
+                            AnimatedSwitcher(
+                              duration: _editAnimationDuration,
+                              switchInCurve: Curves.easeOut,
+                              switchOutCurve: Curves.easeIn,
+                              transitionBuilder: _editTransitionBuilder,
+                              child: _isEditing
+                                  ? Column(
+                                      key: const ValueKey('edit-actions'),
+                                      children: [
+                                        SizedBox(height: 16),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: LiquidGlassButton(
+                                                style: glassButtonStyle,
+                                                onPressed: _isSaving
+                                                    ? null
+                                                    : _cancelEditing,
+                                                child: Text(
+                                                  'Apply',
+                                                  style: TextStyle(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurface,
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  )
-                                : const SizedBox.shrink(
-                                    key: ValueKey('no-edit-actions'),
-                                  ),
-                          ),
-                        ],
+                                          ],
+                                        ),
+                                      ],
+                                    )
+                                  : const SizedBox.shrink(
+                                      key: ValueKey('no-edit-actions'),
+                                    ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 20),

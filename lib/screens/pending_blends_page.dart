@@ -1,5 +1,5 @@
 import 'package:daylist/components/profile_avatar.dart';
-import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';

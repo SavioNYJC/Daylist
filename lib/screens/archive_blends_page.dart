@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/app_icon.dart';
-import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/screens/blend_page.dart';
 import 'package:daylist/services/archive_service.dart';

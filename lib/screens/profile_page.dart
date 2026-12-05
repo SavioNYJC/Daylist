@@ -1,4 +1,4 @@
-import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';

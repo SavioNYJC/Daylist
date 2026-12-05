@@ -3,9 +3,8 @@ import 'dart:async';
 import 'package:daylist/components/accepted_blend_card.dart';
 import 'package:daylist/components/home_quick_action_button.dart';
 import 'package:daylist/utils/add_content.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:daylist/components/homeappbar.dart';
+import 'package:daylist/components/home_app_bar.dart';
 import 'package:daylist/screens/blend_page.dart';
 import 'package:daylist/screens/create_blend_dialog.dart';
 import 'package:daylist/screens/pending_blends_page.dart';
@@ -475,51 +474,6 @@ class _HomePageState extends State<HomePage> {
     if (mounted) _refreshBlends();
   }
 
-  void _openBlendPreview() {
-    final now = DateTime.now();
-    final day = DateTime(now.year, now.month, now.day);
-    final connection = BlendConnection(
-      user1Id: 'preview-you',
-      user2Id: 'preview-edward',
-      otherUserId: 'preview-edward',
-      otherUsername: 'Edward',
-      status: 'accepted',
-      isIncoming: false,
-      selectedDates: [day],
-      description: 'A sample blend to preview the page.',
-    );
-    final previewData = BlendDayData(
-      day: day,
-      myEvents: [
-        ScheduleEvent(
-          name: 'Travel to school',
-          startTime: day.add(const Duration(hours: 8)),
-          endTime: day.add(const Duration(hours: 9)),
-        ),
-        ScheduleEvent(
-          name: 'Work on Daylist',
-          startTime: day.add(const Duration(hours: 10)),
-          endTime: day.add(const Duration(hours: 12)),
-        ),
-      ],
-      otherEvents: [
-        ScheduleEvent(
-          name: 'Study physics',
-          startTime: day.add(const Duration(hours: 9)),
-          endTime: day.add(const Duration(hours: 10)),
-        ),
-      ],
-    );
-    Navigator.of(context).push(
-      CupertinoPageRoute<void>(
-        builder: (_) => BlendPage(
-          connection: connection,
-          dayLoader: (connection, selectedDay) async => previewData,
-        ),
-      ),
-    );
-  }
-
   Future<void> _deletePlaylist(String playlistId) async {
     if (!_pendingDeletePlaylistIds.add(playlistId)) return;
 
@@ -577,14 +531,14 @@ class _HomePageState extends State<HomePage> {
                 color: Theme.of(context).colorScheme.outlineVariant,
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
                       'Blends',
-                      style: Theme.of(context).textTheme.headlineMedium,
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 8),
                     _buildBlendContent(),
@@ -607,7 +561,7 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Text(
                   'Upcoming playlists',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  style: Theme.of(context).textTheme.headlineSmall,
                   textAlign: TextAlign.left,
                 ),
                 const SizedBox(height: 10),
@@ -733,7 +687,7 @@ class _HomePageState extends State<HomePage> {
                                               formattedDate,
                                               style: Theme.of(context)
                                                   .textTheme
-                                                  .displayMedium!
+                                                  .displaySmall!
                                                   .apply(fontWeightDelta: 1),
                                             ),
                                             leading: Padding(
@@ -914,7 +868,7 @@ class _HomePageState extends State<HomePage> {
                 onPressed: _refreshBlends,
                 child: const Text('Try again'),
               ),
-              if (kDebugMode) _previewButton(),
+              SizedBox(height: 40),
             ],
           );
         }
@@ -933,7 +887,7 @@ class _HomePageState extends State<HomePage> {
                   'No active Blends. Use the + menu to create a blend with someone',
                 ),
               ),
-              if (kDebugMode) _previewButton(),
+              SizedBox(height: 40),
             ],
           );
         }
@@ -961,22 +915,10 @@ class _HomePageState extends State<HomePage> {
                 },
               ),
             ),
-            if (kDebugMode) _previewButton(),
+            SizedBox(height: 40),
           ],
         );
       },
     );
   }
-
-  Widget _previewButton() => Align(
-    alignment: Alignment.centerLeft,
-    child: TextButton.icon(
-      onPressed: _openBlendPreview,
-      icon: const AppIcon(Icons.visibility_outlined),
-      label: const Text('Preview sample blend'),
-      style: TextButton.styleFrom(
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
-      ),
-    ),
-  );
 }

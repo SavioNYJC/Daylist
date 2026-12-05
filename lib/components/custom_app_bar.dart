@@ -21,7 +21,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? action;
 
   @override
-  Size get preferredSize => const Size.fromHeight(220);
+  Size get preferredSize => const Size.fromHeight(205);
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +77,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Text(
                 title,
-                style: Theme.of(context).textTheme.headlineLarge,
+                style: Theme.of(context).textTheme.headlineMedium,
                 softWrap: true,
               ),
             ),
