@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:daylist/components/customappbar.dart';
+import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/day_completion_progress_bar.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/event_location_picker.dart';
@@ -64,6 +64,7 @@ class _PlaylistState extends State<Playlist> {
   final supabase = Supabase.instance.client;
   late Future _eventsFuture;
   final Map<String, GlobalKey> _eventKeys = {};
+  final Map<String, GlobalKey<FloatingListItemState>> _floatingItemKeys = {};
   final ScrollController _eventScrollController = ScrollController();
   Timer? _nowPlayingTimer;
   List<Map<String, dynamic>> _loadedEvents = [];
@@ -705,6 +706,13 @@ class _PlaylistState extends State<Playlist> {
                 ? _draftEventOrder ?? visibleEvents
                 : visibleEvents;
             final nowPlayingEvent = _findNowPlayingEvent(visibleEvents);
+            final nowPlayingEventId = nowPlayingEvent?['id'] as String?;
+            final nowPlayingHeroTag = nowPlayingEventId == null
+                ? null
+                : 'now-playing-card-$nowPlayingEventId';
+            final nowPlayingEventNameHeroTag = nowPlayingEventId == null
+                ? null
+                : 'now-playing-card-event-name-$nowPlayingEventId';
 
             return SafeArea(
               bottom: false,
@@ -723,303 +731,333 @@ class _PlaylistState extends State<Playlist> {
                               thickness: const WidgetStatePropertyAll(10.0),
                               radius: const Radius.circular(12),
                             ),
-                            child: Scrollbar(
-                              controller: _eventScrollController,
-                              thumbVisibility: true,
-                              interactive: true,
-                              child: ReorderableListView.builder(
-                                scrollController: _eventScrollController,
-                                buildDefaultDragHandles: false,
-                                onReorderItem: _reorderEvent,
-                                // The drag proxy is captured at drag start, so the
-                                // lifted look must be applied here, not via setState.
-                                proxyDecorator: (child, index, animation) {
-                                  final colors = Theme.of(context).colorScheme;
-                                  return AnimatedBuilder(
-                                    animation: animation,
-                                    child: child,
-                                    builder: (context, child) {
-                                      final t = Curves.easeOutCubic.transform(
-                                        animation.value,
-                                      );
-                                      // Inset before scaling so the enlarged card
-                                      // and its border stay inside the screen.
-                                      return Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 14 * t,
-                                        ),
-                                        child: Transform.scale(
-                                          scale: 1 + 0.04 * t,
-                                          child: Material(
-                                            color: Color.lerp(
-                                              colors.surface,
-                                              colors.primaryContainer,
-                                              0.6 * t,
+                            child: ReorderableListView.builder(
+                              scrollController: _eventScrollController,
+                              buildDefaultDragHandles: false,
+                              onReorderItem: _reorderEvent,
+                              // The drag proxy is captured at drag start, so the
+                              // lifted look must be applied here, not via setState.
+                              proxyDecorator: (child, index, animation) {
+                                final colors = Theme.of(context).colorScheme;
+                                return AnimatedBuilder(
+                                  animation: animation,
+                                  child: child,
+                                  builder: (context, child) {
+                                    final t = Curves.easeOutCubic.transform(
+                                      animation.value,
+                                    );
+                                    // Inset before scaling so the enlarged card
+                                    // and its border stay inside the screen.
+                                    return Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 14 * t,
+                                      ),
+                                      child: Transform.scale(
+                                        scale: 1 + 0.04 * t,
+                                        child: Material(
+                                          color: Color.lerp(
+                                            colors.surface,
+                                            colors.primaryContainer,
+                                            0.6 * t,
+                                          ),
+                                          elevation: 10 * t,
+                                          shadowColor: colors.shadow,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              20,
                                             ),
-                                            elevation: 10 * t,
-                                            shadowColor: colors.shadow,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(20),
-                                              side: BorderSide(
-                                                color: colors.primary
-                                                    .withValues(alpha: t),
-                                                width: 1.5,
+                                            side: BorderSide(
+                                              color: colors.primary.withValues(
+                                                alpha: t,
                                               ),
-                                            ),
-                                            clipBehavior: Clip.antiAlias,
-                                            // Collapse the item's trailing divider so
-                                            // it isn't drawn inside the highlight.
-                                            child: DividerTheme(
-                                              data: const DividerThemeData(
-                                                space: 0,
-                                                thickness: 0,
-                                                color: Colors.transparent,
-                                              ),
-                                              child: child!,
+                                              width: 1.5,
                                             ),
                                           ),
+                                          clipBehavior: Clip.antiAlias,
+                                          // Collapse the item's trailing divider so
+                                          // it isn't drawn inside the highlight.
+                                          child: DividerTheme(
+                                            data: const DividerThemeData(
+                                              space: 0,
+                                              thickness: 0,
+                                              color: Colors.transparent,
+                                            ),
+                                            child: child!,
+                                          ),
                                         ),
-                                      );
-                                    },
-                                  );
-                                },
-                                itemCount: displayedEvents.length,
-                                itemBuilder: (context, index) {
-                                  final event = displayedEvents[index];
-                                  var startTime = DateTime.parse(
-                                    event["start_time"] as String,
-                                  ).toLocal();
-                                  var formattedStartTime = DateFormat("HHmm")
-                                      .format(startTime);
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                              itemCount: displayedEvents.length,
+                              itemBuilder: (context, index) {
+                                final event = displayedEvents[index];
+                                var startTime = DateTime.parse(
+                                  event["start_time"] as String,
+                                ).toLocal();
+                                var formattedStartTime = DateFormat("HHmm")
+                                    .format(startTime);
 
-                                  var endTime = DateTime.parse(
-                                    event["end_time"] as String,
-                                  ).toLocal();
-                                  var formattedEndTime = DateFormat("HHmm")
-                                      .format(endTime);
+                                var endTime = DateTime.parse(
+                                  event["end_time"] as String,
+                                ).toLocal();
+                                var formattedEndTime = DateFormat("HHmm")
+                                    .format(endTime);
 
-                                  final eventId = event['id'] as String;
-                                  final eventKey = _eventKeys.putIfAbsent(
-                                    eventId,
-                                    GlobalKey.new,
-                                  );
+                                final eventId = event['id'] as String;
+                                final listHeroTag = 'playlist-event-$eventId';
+                                final floatingHeroTag =
+                                    'floating-playlist-event-$eventId';
+                                final floatingEventNameHeroTag =
+                                    'floating-playlist-event-name-$eventId';
+                                final listEventNameHeroTag =
+                                    'playlist-event-name-$eventId';
+                                final eventKey = _eventKeys.putIfAbsent(
+                                  eventId,
+                                  GlobalKey.new,
+                                );
+                                final floatingItemKey = _floatingItemKeys
+                                    .putIfAbsent(
+                                      eventId,
+                                      GlobalKey<FloatingListItemState>.new,
+                                    );
 
-                                  final iconCode = event["icon_codePoint"];
-                                  final eventIcon = eventIconForCodepoint(
-                                    iconCode as int?,
-                                  );
+                                final iconCode = event["icon_codePoint"];
+                                final eventIcon = eventIconForCodepoint(
+                                  iconCode as int?,
+                                );
 
-                                  final listItem = FloatingListItem(
-                                    enabled: !_isEditingOrder,
-                                    onFloatingChanged: (isFloating) {
-                                      _setFloatingEvent(eventId, isFloating);
-                                    },
-                                    bottomMenu: LiquidGlassLens(
-                                      style: opaqueCardStyleFor(context),
-                                      child: Padding(
-                                        padding: EdgeInsets.all(16),
-                                        child: IntrinsicWidth(
-                                          child: Column(
-                                            children: [
-                                              Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  IconButton(
-                                                    onPressed: () {
-                                                      _toggleEventCompletion(
-                                                        eventId,
-                                                      );
-                                                    },
-                                                    icon: AppIcon(
-                                                      _isEventCompleted(eventId)
-                                                          ? Icons.refresh
-                                                          : Icons
-                                                                .check_outlined,
-                                                      size: 34,
-                                                    ),
+                                final listItem = FloatingListItem(
+                                  key: floatingItemKey,
+                                  enabled: !_isEditingOrder,
+                                  onFloatingChanged: (isFloating) {
+                                    _setFloatingEvent(eventId, isFloating);
+                                  },
+                                  bottomMenu: LiquidGlassLens(
+                                    style: opaqueCardStyleFor(context),
+                                    child: Padding(
+                                      padding: EdgeInsets.all(16),
+                                      child: IntrinsicWidth(
+                                        child: Column(
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                IconButton(
+                                                  onPressed: () {
+                                                    _toggleEventCompletion(
+                                                      eventId,
+                                                    );
+                                                  },
+                                                  icon: AppIcon(
+                                                    _isEventCompleted(eventId)
+                                                        ? Icons.refresh
+                                                        : Icons.check_outlined,
+                                                    size: 34,
                                                   ),
-                                                  SizedBox(width: 20),
-                                                  IconButton(
-                                                    onPressed: () {
-                                                      var navigator =
-                                                          Navigator.of(context);
-                                                      navigator.push(
-                                                        slideUpRoute(
-                                                          NowPlayingView(
-                                                            events:
-                                                                visibleEvents,
-                                                            initialEventId:
-                                                                eventId,
-                                                            completedEventIds:
-                                                                _completedEventIds,
-                                                            onToggleCompletion:
-                                                                _toggleEventCompletion,
-                                                            onSaveEventDetails:
-                                                                _saveEventDetails,
-                                                            onEventSelected:
-                                                                _selectNowPlayingEvent,
-                                                            startTime:
-                                                                startTime,
-                                                            endTime: endTime,
-                                                            isEditing: true,
-                                                          ),
+                                                ),
+                                                SizedBox(width: 20),
+                                                IconButton(
+                                                  onPressed: () {
+                                                    floatingItemKey.currentState
+                                                        ?.fadeOut();
+                                                    var navigator =
+                                                        Navigator.of(context);
+                                                    navigator.push(
+                                                      slideUpRoute(
+                                                        NowPlayingView(
+                                                          events: visibleEvents,
+                                                          initialEventId:
+                                                              eventId,
+                                                          completedEventIds:
+                                                              _completedEventIds,
+                                                          onToggleCompletion:
+                                                              _toggleEventCompletion,
+                                                          onSaveEventDetails:
+                                                              _saveEventDetails,
+                                                          onEventSelected:
+                                                              _selectNowPlayingEvent,
+                                                          startTime: startTime,
+                                                          endTime: endTime,
+                                                          isEditing: true,
+                                                          heroTag:
+                                                              floatingHeroTag,
+                                                          eventNameHeroTag:
+                                                              floatingEventNameHeroTag,
                                                         ),
-                                                      );
-                                                    },
-                                                    icon: AppIcon(
-                                                      Icons.edit,
-                                                      size: 30,
-                                                    ),
+                                                      ),
+                                                    );
+                                                  },
+                                                  icon: AppIcon(
+                                                    Icons.edit,
+                                                    size: 30,
                                                   ),
-                                                  SizedBox(width: 20),
-                                                  IconButton(
-                                                    onPressed: () =>
-                                                        _deleteEvent(eventId),
-                                                    icon: AppIcon(
-                                                      Icons.delete,
-                                                      size: 30,
-                                                      color: Color(0xffff3b30),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              SizedBox(height: 10),
-                                              Divider(
-                                                thickness: 1,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .outlineVariant,
-                                              ),
-                                              if (event["description"] !=
-                                                  null) ...[
-                                                SizedBox(height: 10),
-                                                ConstrainedBox(
-                                                  constraints: BoxConstraints(
-                                                    maxWidth:
-                                                        MediaQuery.of(context)
-                                                            .size
-                                                            .width *
-                                                        0.5,
-                                                  ),
-                                                  child: Text(
-                                                    event["description"]
-                                                        as String,
-                                                    softWrap: true,
+                                                ),
+                                                SizedBox(width: 20),
+                                                IconButton(
+                                                  onPressed: () =>
+                                                      _deleteEvent(eventId),
+                                                  icon: AppIcon(
+                                                    Icons.delete,
+                                                    size: 30,
+                                                    color: Color(0xffff3b30),
                                                   ),
                                                 ),
                                               ],
+                                            ),
+                                            SizedBox(height: 10),
+                                            Divider(
+                                              thickness: 1,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .outlineVariant,
+                                            ),
+                                            if (event["description"] !=
+                                                null) ...[
+                                              SizedBox(height: 10),
+                                              ConstrainedBox(
+                                                constraints: BoxConstraints(
+                                                  maxWidth:
+                                                      MediaQuery.of(context)
+                                                          .size
+                                                          .width *
+                                                      0.5,
+                                                ),
+                                                child: Text(
+                                                  event["description"]
+                                                      as String,
+                                                  softWrap: true,
+                                                ),
+                                              ),
                                             ],
-                                          ),
+                                          ],
                                         ),
                                       ),
                                     ),
-                                    floatingChild: LiquidGlassLens(
-                                      style: opaqueCardStyleFor(context),
-                                      child: Container(
-                                        color: _isEventCompleted(eventId)
-                                            ? Theme.of(context)
-                                                  .colorScheme
-                                                  .secondaryContainer
-                                            : isEventOverdue(
-                                                event,
-                                                completedEventIds:
-                                                    _completedEventIds,
-                                              )
-                                            ? Theme.of(context)
-                                                  .colorScheme
-                                                  .tertiaryContainer
-                                            : Colors.transparent,
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(10),
-                                          child: Material(
-                                            color: Colors.transparent,
-                                            child: ListTile(
-                                              title: Row(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.center,
-                                                children: [
-                                                  AppIcon(eventIcon, size: 26),
-                                                  SizedBox(width: 12),
-                                                  Expanded(
-                                                    child: Column(
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .start,
-                                                      children: [
-                                                        Text(
-                                                          event["event_name"]
-                                                              as String,
-                                                          style:
-                                                              Theme.of(context)
-                                                                  .textTheme
-                                                                  .bodyLarge!
-                                                                  .apply(
-                                                                    fontWeightDelta:
-                                                                        1,
-                                                                  ),
-                                                        ),
-                                                        if (event["location"] !=
-                                                            null) ...[
-                                                          SizedBox(height: 4),
-                                                          Row(
-                                                            children: [
-                                                              AppIcon(
-                                                                Icons
-                                                                    .location_on,
-                                                                size: 30,
-                                                              ),
-                                                              SizedBox(
-                                                                width: 4,
-                                                              ),
-                                                              Expanded(
-                                                                child: Text(
-                                                                  event["location"]
-                                                                      as String,
-                                                                  softWrap:
-                                                                      true,
-                                                                  style: Theme.of(
-                                                                    context,
-                                                                  ).textTheme.bodySmall,
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                          SizedBox(height: 10),
-                                                        ],
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              subtitle: EventProgressIndicator(
-                                                startTime: startTime,
-                                                endTime: endTime,
-                                              ),
+                                  ),
+                                  floatingChild: Stack(
+                                    children: [
+                                      Positioned.fill(
+                                        child: Hero(
+                                          tag: floatingHeroTag,
+                                          child: LiquidGlassLens(
+                                            style: opaqueCardStyleFor(context),
+                                            child: Container(
+                                              color: _isEventCompleted(eventId)
+                                                  ? Theme.of(context)
+                                                        .colorScheme
+                                                        .secondaryContainer
+                                                  : isEventOverdue(
+                                                      event,
+                                                      completedEventIds:
+                                                          _completedEventIds,
+                                                    )
+                                                  ? Theme.of(context)
+                                                        .colorScheme
+                                                        .tertiaryContainer
+                                                  : Colors.transparent,
+                                              child: const SizedBox.expand(),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(20),
-                                        color: _isEventCompleted(eventId)
-                                            ? Theme.of(context)
-                                                  .colorScheme
-                                                  .secondaryContainer
-                                            : isEventOverdue(
-                                                event,
-                                                completedEventIds:
-                                                    _completedEventIds,
-                                              )
-                                            ? Theme.of(context)
-                                                  .colorScheme
-                                                  .tertiaryContainer
-                                            : Colors.transparent,
+                                      Padding(
+                                        padding: const EdgeInsets.all(10),
+                                        child: Material(
+                                          color: Colors.transparent,
+                                          child: ListTile(
+                                            title: Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.center,
+                                              children: [
+                                                AppIcon(eventIcon, size: 26),
+                                                SizedBox(width: 16),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Hero(
+                                                        tag:
+                                                            floatingEventNameHeroTag,
+                                                        child: Text(
+                                                          event["event_name"]
+                                                              as String,
+                                                          style: Theme.of(
+                                                            context,
+                                                          ).textTheme.headlineSmall!
+                                                              .apply(
+                                                                fontSizeDelta: -1,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                      if (event["location"] !=
+                                                          null) ...[
+                                                        SizedBox(height: 4),
+                                                        Row(
+                                                          children: [
+                                                            AppIcon(
+                                                              Icons.location_on,
+                                                              size: 30,
+                                                            ),
+                                                            SizedBox(width: 4),
+                                                            Expanded(
+                                                              child: Text(
+                                                                event["location"]
+                                                                    as String,
+                                                                softWrap: true,
+                                                                style: Theme.of(
+                                                                  context,
+                                                                ).textTheme.bodySmall,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                        SizedBox(height: 10),
+                                                      ],
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            subtitle: EventProgressIndicator(
+                                              startTime: startTime,
+                                              endTime: endTime,
+                                            ),
+                                          ),
+                                        ),
                                       ),
-
-                                      child: Padding(
+                                    ],
+                                  ),
+                                  child: Stack(
+                                    children: [
+                                      Positioned.fill(
+                                        child: Hero(
+                                          tag: listHeroTag,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              color: _isEventCompleted(eventId)
+                                                  ? Theme.of(context)
+                                                        .colorScheme
+                                                        .secondaryContainer
+                                                  : isEventOverdue(
+                                                      event,
+                                                      completedEventIds:
+                                                          _completedEventIds,
+                                                    )
+                                                  ? Theme.of(context)
+                                                        .colorScheme
+                                                        .tertiaryContainer
+                                                  : Colors.transparent,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Padding(
                                         padding: const EdgeInsets.all(10),
                                         child: Material(
                                           color: Colors.transparent,
@@ -1046,16 +1084,22 @@ class _PlaylistState extends State<Playlist> {
                                                           startTime: startTime,
                                                           endTime: endTime,
                                                           isEditing: false,
+                                                          heroTag: listHeroTag,
+                                                          eventNameHeroTag:
+                                                              listEventNameHeroTag,
                                                         ),
                                                       ),
                                                     );
                                                   },
-                                            title: Text(
-                                              event["event_name"] as String,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .displayMedium!
-                                                  .apply(fontWeightDelta: 1),
+                                            title: Hero(
+                                              tag: listEventNameHeroTag,
+                                              child: Text(
+                                                event["event_name"] as String,
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .headlineSmall!
+                                                    .apply(fontSizeDelta: -1),
+                                              ),
                                             ),
                                             leading: Padding(
                                               padding:
@@ -1106,36 +1150,36 @@ class _PlaylistState extends State<Playlist> {
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  );
-                                  return Column(
-                                    key: ValueKey(eventId),
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      KeyedSubtree(
-                                        key: eventKey,
-                                        child: AnimatedSize(
-                                          alignment: Alignment.topCenter,
-                                          duration: const Duration(
-                                            milliseconds: 250,
-                                          ),
-                                          curve: Curves.easeInOut,
-                                          child:
-                                              _collapsingEventIds.contains(
-                                                eventId,
-                                              )
-                                              ? const SizedBox.shrink()
-                                              : listItem,
-                                        ),
-                                      ),
-                                      // Themed (M3 default: 1px outlineVariant) so the
-                                      // drag proxy can collapse it via DividerTheme.
-                                      if (index < displayedEvents.length - 1)
-                                        const Divider(),
                                     ],
-                                  );
-                                },
-                              ),
+                                  ),
+                                );
+                                return Column(
+                                  key: ValueKey(eventId),
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    KeyedSubtree(
+                                      key: eventKey,
+                                      child: AnimatedSize(
+                                        alignment: Alignment.topCenter,
+                                        duration: const Duration(
+                                          milliseconds: 250,
+                                        ),
+                                        curve: Curves.easeInOut,
+                                        child:
+                                            _collapsingEventIds.contains(
+                                              eventId,
+                                            )
+                                            ? const SizedBox.shrink()
+                                            : listItem,
+                                      ),
+                                    ),
+                                    // Themed (M3 default: 1px outlineVariant) so the
+                                    // drag proxy can collapse it via DividerTheme.
+                                    if (index < displayedEvents.length - 1)
+                                      const Divider(),
+                                  ],
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -1852,6 +1896,8 @@ class _PlaylistState extends State<Playlist> {
                                 ),
                                 SizedBox(height: 10),
                                 NowPlayingCard(
+                                  heroTag: nowPlayingHeroTag,
+                                  eventNameHeroTag: nowPlayingEventNameHeroTag,
                                   eventName:
                                       nowPlayingEvent?['event_name'] as String?,
                                   eventIcon: nowPlayingEvent == null
@@ -1910,6 +1956,10 @@ class _PlaylistState extends State<Playlist> {
                                                       as String,
                                                 ).toLocal(),
                                                 isEditing: false,
+                                                heroTag:
+                                                    'now-playing-card-$eventId',
+                                                eventNameHeroTag:
+                                                    'now-playing-card-event-name-$eventId',
                                               ),
                                             ),
                                           );

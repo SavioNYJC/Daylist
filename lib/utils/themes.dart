@@ -44,6 +44,9 @@ ThemeData _createAppTheme(Brightness brightness) {
       displayMedium: textTheme.displayMedium?.copyWith(
         fontSize: AppFontSize.subheadline,
       ),
+      displaySmall: textTheme.displaySmall?.copyWith(
+        fontSize: AppFontSize.large,
+      ),
       titleLarge: textTheme.titleLarge?.copyWith(
         fontSize: AppFontSize.title,
         fontWeight: FontWeight.w700,
