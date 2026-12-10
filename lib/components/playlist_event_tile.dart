@@ -2,18 +2,22 @@ import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/event_completion_icon.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/floating_list_item.dart';
+import 'package:daylist/transitions/hero_shuttles.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Opens the event in the now playing view, using [heroTag] and
-/// [nameHeroTag] for the transition.
+/// Opens the event in the now playing view. The tags name this row's
+/// Heroes (card, title, icon); [cardColor] is the row's card colour so the
+/// card flight can blend from it (null for the glass floating card).
 typedef OpenEventCallback = void Function({
   required bool isEditing,
   required String heroTag,
   required String nameHeroTag,
+  required String iconHeroTag,
+  Color? cardColor,
 });
 
 /// One event in a playlist. Long-press floats it and shows a menu
@@ -89,7 +93,11 @@ class PlaylistEventTile extends StatelessWidget {
               child: ListTile(
                 title: Row(
                   children: [
-                    AppIcon(icon, size: 26),
+                    Hero(
+                      tag: 'floating-playlist-event-icon-$_id',
+                      flightShuttleBuilder: scalingHeroShuttle(),
+                      child: AppIcon(icon, size: 26),
+                    ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
@@ -97,6 +105,9 @@ class PlaylistEventTile extends StatelessWidget {
                         children: [
                           Hero(
                             tag: 'floating-playlist-event-name-$_id',
+                            flightShuttleBuilder: scalingHeroShuttle(
+                              alignment: Alignment.centerLeft,
+                            ),
                             child: Text(_name, style: nameStyle),
                           ),
                           if (event['location'] case final String location) ...[
@@ -136,6 +147,10 @@ class PlaylistEventTile extends StatelessWidget {
           Positioned.fill(
             child: Hero(
               tag: 'playlist-event-$_id',
+              flightShuttleBuilder: cardHeroShuttle(
+                listColor: statusColor,
+                detailColor: detailCardColor(context),
+              ),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 350),
                 curve: Curves.easeOut,
@@ -157,15 +172,24 @@ class PlaylistEventTile extends StatelessWidget {
                         isEditing: false,
                         heroTag: 'playlist-event-$_id',
                         nameHeroTag: 'playlist-event-name-$_id',
+                        iconHeroTag: 'playlist-event-icon-$_id',
+                        cardColor: statusColor,
                       ),
                 title: Hero(
                   tag: 'playlist-event-name-$_id',
+                  flightShuttleBuilder: scalingHeroShuttle(
+                    alignment: Alignment.centerLeft,
+                  ),
                   child: Text(_name, style: nameStyle),
                 ),
-                leading: EventCompletionIcon(
-                  icon: icon,
-                  isCompleted: isCompleted,
-                  onTap: isEditingOrder ? null : onToggleCompletion,
+                leading: Hero(
+                  tag: 'playlist-event-icon-$_id',
+                  flightShuttleBuilder: scalingHeroShuttle(),
+                  child: EventCompletionIcon(
+                    icon: icon,
+                    isCompleted: isCompleted,
+                    onTap: isEditingOrder ? null : onToggleCompletion,
+                  ),
                 ),
                 trailing: AnimatedSize(
                   duration: const Duration(milliseconds: 300),
@@ -239,6 +263,7 @@ class PlaylistEventTile extends StatelessWidget {
                         isEditing: true,
                         heroTag: 'floating-playlist-event-$_id',
                         nameHeroTag: 'floating-playlist-event-name-$_id',
+                        iconHeroTag: 'floating-playlist-event-icon-$_id',
                       );
                     },
                     icon: AppIcon(Icons.edit, size: 30),

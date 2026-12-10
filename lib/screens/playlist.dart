@@ -383,6 +383,8 @@ class _PlaylistState extends State<Playlist> {
     required bool isEditing,
     required String heroTag,
     required String nameHeroTag,
+    required String iconHeroTag,
+    Color? cardColor,
   }) {
     Navigator.of(context).push(
       slideUpRoute(
@@ -398,6 +400,8 @@ class _PlaylistState extends State<Playlist> {
           isEditing: isEditing,
           heroTag: heroTag,
           eventNameHeroTag: nameHeroTag,
+          eventIconHeroTag: iconHeroTag,
+          heroCardColor: cardColor,
         ),
       ),
     );
@@ -571,11 +575,15 @@ class _PlaylistState extends State<Playlist> {
                   required isEditing,
                   required heroTag,
                   required nameHeroTag,
+                  required iconHeroTag,
+                  cardColor,
                 }) => _openNowPlaying(
                   event,
                   isEditing: isEditing,
                   heroTag: heroTag,
                   nameHeroTag: nameHeroTag,
+                  iconHeroTag: iconHeroTag,
+                  cardColor: cardColor,
                 ),
             onDelete: () => _deleteEvent(eventId),
             onFloatingChanged: (isFloating) =>
@@ -742,6 +750,9 @@ class _PlaylistState extends State<Playlist> {
                 eventNameHeroTag: nowPlayingId == null
                     ? null
                     : 'now-playing-card-event-name-$nowPlayingId',
+                eventIconHeroTag: nowPlayingId == null
+                    ? null
+                    : 'now-playing-card-icon-$nowPlayingId',
                 eventName: nowPlaying?['event_name'] as String?,
                 eventIcon: nowPlaying == null
                     ? null
@@ -767,6 +778,7 @@ class _PlaylistState extends State<Playlist> {
                         heroTag: 'now-playing-card-$nowPlayingId',
                         nameHeroTag:
                             'now-playing-card-event-name-$nowPlayingId',
+                        iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
                       ),
               ),
             ],

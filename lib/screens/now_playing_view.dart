@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/utils/user_facing_error.dart';
 import 'package:daylist/components/app_icon.dart';
+import 'package:daylist/transitions/hero_shuttles.dart';
 
 class NowPlayingView extends StatefulWidget {
   const NowPlayingView({
@@ -21,6 +22,8 @@ class NowPlayingView extends StatefulWidget {
     required this.isEditing,
     this.heroTag,
     this.eventNameHeroTag,
+    this.eventIconHeroTag,
+    this.heroCardColor,
   });
 
   final List<Map<String, dynamic>> events;
@@ -40,6 +43,11 @@ class NowPlayingView extends StatefulWidget {
   final bool isEditing;
   final Object? heroTag;
   final Object? eventNameHeroTag;
+  final Object? eventIconHeroTag;
+
+  /// The colour of the list card this page opened from; the card flight
+  /// blends from it. Null keeps the glass card for the whole flight.
+  final Color? heroCardColor;
 
   @override
   State<NowPlayingView> createState() => _NowPlayingViewState();
@@ -224,26 +232,49 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     );
   }
 
+  // Heroes only fly back to where the page came from while it still shows
+  // that event; after stepping to another one they would land on the wrong
+  // row, so the page then just slides away.
+  bool get _showsInitialEvent => _currentEvent['id'] == widget.initialEventId;
+
   Widget _withHero(Widget child, LiquidGlassStyle cardStyle) {
     final tag = widget.heroTag;
-    if (tag == null) return child;
+    if (tag == null || !_showsInitialEvent) return child;
 
+    final listColor = widget.heroCardColor;
     return Hero(
       tag: tag,
-      flightShuttleBuilder: (
-        flightContext,
-        animation,
-        flightDirection,
-        fromHeroContext,
-        toHeroContext,
-      ) => LiquidGlassLens(style: cardStyle, child: const SizedBox.expand()),
+      flightShuttleBuilder: listColor == null
+          ? (_, _, _, _, _) => LiquidGlassLens(
+              style: cardStyle,
+              child: const SizedBox.expand(),
+            )
+          : cardHeroShuttle(
+              listColor: listColor,
+              detailColor: detailCardColor(context),
+            ),
       child: child,
     );
   }
 
   Widget _withEventNameHero(Widget child) {
     final tag = widget.eventNameHeroTag;
-    return tag == null ? child : Hero(tag: tag, child: child);
+    if (tag == null || !_showsInitialEvent) return child;
+    return Hero(
+      tag: tag,
+      flightShuttleBuilder: scalingHeroShuttle(alignment: Alignment.centerLeft),
+      child: child,
+    );
+  }
+
+  Widget _withEventIconHero(Widget child) {
+    final tag = widget.eventIconHeroTag;
+    if (tag == null || !_showsInitialEvent) return child;
+    return Hero(
+      tag: tag,
+      flightShuttleBuilder: scalingHeroShuttle(),
+      child: child,
+    );
   }
 
   @override
@@ -376,11 +407,14 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                 children: [
                                   Padding(
                                     padding: const EdgeInsets.all(30),
-                                    child: AppIcon(
-                                      eventIconForCodepoint(
-                                        _currentEvent['icon_codepoint'] as int?,
+                                    child: _withEventIconHero(
+                                      AppIcon(
+                                        eventIconForCodepoint(
+                                          _currentEvent['icon_codepoint']
+                                              as int?,
+                                        ),
+                                        size: 80,
                                       ),
-                                      size: 80,
                                     ),
                                   ),
                                 ],
