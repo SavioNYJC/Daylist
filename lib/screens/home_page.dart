@@ -35,11 +35,13 @@ class HomeActiveEvent {
     required this.name,
     required this.playlistId,
     this.iconCodepoint,
+    this.isCompleted = false,
   });
 
   final String name;
   final String playlistId;
   final int? iconCodepoint;
+  final bool isCompleted;
 }
 
 class HomePage extends StatefulWidget {
@@ -84,8 +86,6 @@ class _HomePageState extends State<HomePage> {
 
   SupabaseClient get supabase =>
       widget.supabaseClient ?? Supabase.instance.client;
-  final Map<String, Future<Map<String, DateTime?>>> _playlistTimeRangeFutures =
-      {};
   final Set<String> _pendingDeletePlaylistIds = {};
   final Set<String> _collapsingPlaylistIds = {};
   final Set<String> _removedPlaylistIds = {};
@@ -106,7 +106,24 @@ class _HomePageState extends State<HomePage> {
         .select()
         .eq('user_id', user.id)
         .order('date', ascending: true);
-    return List<dynamic>.from(rows);
+    // Time ranges load with the list, so the section has a single spinner
+    // instead of one per row.
+    final timeRanges = await Future.wait(
+      rows.map((row) => _timeRangeOrEmpty(row['id'] as String)),
+    );
+    return [
+      for (var i = 0; i < rows.length; i++)
+        {...rows[i], 'time_range': timeRanges[i]},
+    ];
+  }
+
+  Future<Map<String, DateTime?>> _timeRangeOrEmpty(String playlistId) async {
+    try {
+      return await getPlaylistTimeRange(playlistId);
+    } catch (error) {
+      debugPrint('Loading playlist time range failed: $error');
+      return const {};
+    }
   }
 
   bool _hasPlaylistForToday(List<dynamic> playlists) {
@@ -125,7 +142,7 @@ class _HomePageState extends State<HomePage> {
     final rows = await supabase
         .from('events')
         .select(
-          'event_name, icon_codePoint, start_time, end_time, '
+          'event_name, icon_codepoint, completed_at, start_time, end_time, '
           'playlist_items!inner(playlist_id)',
         )
         .lte('start_time', nowUtc)
@@ -141,16 +158,21 @@ class _HomePageState extends State<HomePage> {
     return HomeActiveEvent(
       name: row['event_name'] as String,
       playlistId: playlistItems.first['playlist_id'] as String,
-      iconCodepoint: row['icon_codePoint'] as int?,
+      iconCodepoint: row['icon_codepoint'] as int?,
+      isCompleted: row['completed_at'] != null,
     );
   }
 
-  void _openPlaylist(String playlistId) {
-    Navigator.of(context).push(
-      CupertinoPageRoute<void>(
-        builder: (_) => Playlist(playlistId: playlistId),
-      ),
+  Future<void> _openPlaylist(String playlistId) async {
+    final route = CupertinoPageRoute<void>(
+      builder: (_) => Playlist(playlistId: playlistId),
     );
+    await Navigator.of(context).push(route);
+    // Wait for the back-swipe/slide to finish: rebuilding the home page
+    // while it is still sliding in makes the transition stutter.
+    await route.completed;
+    // Completion may have changed inside the playlist.
+    if (mounted) await _refreshActiveEvent();
   }
 
   Future<Map<String, DateTime?>> getPlaylistTimeRange(String playlistId) async {
@@ -171,15 +193,8 @@ class _HomePageState extends State<HomePage> {
     };
   }
 
-  Future<Map<String, DateTime?>> _playlistTimeRangeFuture(String playlistId) =>
-      _playlistTimeRangeFutures.putIfAbsent(
-        playlistId,
-        () => getPlaylistTimeRange(playlistId),
-      );
-
   void _refreshPlaylists() {
     setState(() {
-      _playlistTimeRangeFutures.clear();
       _removedPlaylistIds.clear();
       _playlistsFuture = _loadPlaylists();
       _hasPlaylistForTodayFuture = _playlistsFuture.then(_hasPlaylistForToday);
@@ -507,6 +522,8 @@ class _HomePageState extends State<HomePage> {
         hasPlaylistForToday: _hasPlaylistForTodayFuture,
         activeEventIcon: _activeEvent == null
             ? null
+            : _activeEvent!.isCompleted
+            ? Icons.check
             : eventIconForCodepoint(_activeEvent!.iconCodepoint),
         activeEventLoading: _isLoadingActiveEvent,
         activeEventError: _activeEventLoadFailed,
@@ -569,7 +586,9 @@ class _HomePageState extends State<HomePage> {
                 FutureBuilder(
                   future: _playlistsFuture,
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
+                    // Refreshes keep the current list; the pull-to-refresh
+                    // indicator already shows that loading is happening.
+                    if (!snapshot.hasData && !snapshot.hasError) {
                       return const Center(child: CircularProgressIndicator());
                     }
                     if (snapshot.hasError) {
@@ -622,33 +641,12 @@ class _HomePageState extends State<HomePage> {
                                             .colorScheme
                                             .outlineVariant,
                                       ),
-                                    FutureBuilder<Map<String, DateTime?>>(
-                                      future: _playlistTimeRangeFuture(
-                                        playlistId,
-                                      ),
-                                      builder: (context, timeRangeSnapshot) {
-                                        if (timeRangeSnapshot.connectionState ==
-                                            ConnectionState.waiting) {
-                                          return const Padding(
-                                            padding: EdgeInsets.all(10),
-                                            child: Center(
-                                              child:
-                                                  CircularProgressIndicator(),
-                                            ),
-                                          );
-                                        }
-                                        if (timeRangeSnapshot.hasError) {
-                                          return Padding(
-                                            padding: const EdgeInsets.all(10),
-                                            child: Text(
-                                              'Error loading playlist time: '
-                                              '${timeRangeSnapshot.error}',
-                                            ),
-                                          );
-                                        }
-
+                                    Builder(
+                                      builder: (context) {
                                         final playlistTimeRange =
-                                            timeRangeSnapshot.data!;
+                                            (visiblePlaylists[index]['time_range']
+                                                as Map<String, DateTime?>?) ??
+                                            const <String, DateTime?>{};
                                         final earliestStart =
                                             playlistTimeRange["earliest_start_time"];
                                         final latestEnd =
@@ -657,6 +655,10 @@ class _HomePageState extends State<HomePage> {
                                         return Padding(
                                           padding: const EdgeInsets.all(10),
                                           child: ListTile(
+                                            // Subtitle is name + time range; a
+                                            // two-line tile is too short and the
+                                            // AnimatedSize above clips the rest.
+                                            isThreeLine: true,
                                             trailing: SizedBox(
                                               width: 48,
                                               height: 48,
@@ -671,16 +673,7 @@ class _HomePageState extends State<HomePage> {
                                               ),
                                             ),
                                             onTap: () async {
-                                              await Navigator.of(
-                                                context,
-                                              ).push<void>(
-                                                CupertinoPageRoute<void>(
-                                                  builder: (context) =>
-                                                      Playlist(
-                                                        playlistId: playlistId,
-                                                      ),
-                                                ),
-                                              );
+                                              await _openPlaylist(playlistId);
                                               if (mounted) _refreshPlaylists();
                                             },
                                             title: Text(
@@ -853,7 +846,7 @@ class _HomePageState extends State<HomePage> {
     return FutureBuilder<BlendHomeData>(
       future: _blendFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (!snapshot.hasData && !snapshot.hasError) {
           return const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),

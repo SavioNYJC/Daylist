@@ -61,7 +61,7 @@ Future<EventData> addEventData({
     'event_name': eventName,
     'description': description,
     'location': location,
-    'icon_codePoint': iconCodepoint,
+    'icon_codepoint': iconCodepoint,
     'start_time': startTime.toIso8601String(),
     'end_time': endTime.toIso8601String(),
   };

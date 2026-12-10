@@ -46,7 +46,9 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
 
   Future<void> _refreshPending() {
     final future = _loadPending();
-    setState(() => _pendingFuture = future);
+    setState(() {
+      _pendingFuture = future;
+    });
     return future.then<void>(
       (_) {},
       onError: (Object error, StackTrace stackTrace) {

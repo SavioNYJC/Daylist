@@ -10,6 +10,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
     this.subtitle,
     this.caption,
     this.action,
+    this.translucent = false,
   });
 
   final String title;
@@ -20,25 +21,37 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   final String? caption;
   final Widget? action;
 
+  /// Slightly see-through bar for pages whose content scrolls underneath it
+  /// (with `Scaffold.extendBodyBehindAppBar`).
+  final bool translucent;
+
   @override
   Size get preferredSize => const Size.fromHeight(205);
 
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    return SizedBox(
+    // No backdrop blur: blurring every frame made scrolling and page
+    // transitions stutter. A mostly-opaque tint keeps the text readable.
+    final alpha = translucent ? 0.9 : 1.0;
+    const radius = BorderRadius.vertical(bottom: Radius.circular(40));
+    final bar = SizedBox(
       height: preferredSize.height,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: isDarkMode
-                ? const [Color(0xFF171827), Color(0xFF242338)]
-                : const [Color(0xFF38415C), Color(0xFFD1DBFA)],
+            colors: [
+              for (final color
+                  in isDarkMode
+                      ? const [Color(0xFF171827), Color(0xFF242338)]
+                      : const [Color(0xFF38415C), Color(0xFFD1DBFA)])
+                color.withValues(alpha: alpha),
+            ],
             stops: [0, 0.5],
           ),
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
+          borderRadius: radius,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,6 +112,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
     );
+    return bar;
   }
 
   Widget _buildBackButton(BuildContext context) {

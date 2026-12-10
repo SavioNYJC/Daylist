@@ -63,6 +63,9 @@ Future<void> _handleAuthCallbackLink(Uri uri) async {
       return;
     }
 
+    // Signup confirmations arrive signed out; a signed-in user following a
+    // link is confirming an email change, which the account page handles.
+    final wasSignedIn = Supabase.instance.client.auth.currentSession != null;
     final response = await Supabase.instance.client.auth.getSessionFromUrl(uri);
     final fragmentParameters = Uri.splitQueryString(uri.fragment);
     final isPasswordRecovery =
@@ -77,11 +80,14 @@ Future<void> _handleAuthCallbackLink(Uri uri) async {
       _navigateToPasswordRecoveryPage();
     } else {
       _passwordRecoveryReceived.value = false;
-      _emailConfirmationReceived.value = true;
+      _emailConfirmationReceived.value = !wasSignedIn;
     }
     _authCallbackError.value = null;
   } on AuthException catch (error) {
     debugPrint('Could not complete the authentication link: $error');
+    // Signed-in users (email change) keep their screen; the account page
+    // re-checks with the server instead.
+    if (Supabase.instance.client.auth.currentSession != null) return;
     _authCallbackError.value = userFacingError(error);
   } on FormatException catch (error) {
     debugPrint('Could not parse the authentication link: $error');

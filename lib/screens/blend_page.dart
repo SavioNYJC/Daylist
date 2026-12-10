@@ -280,7 +280,9 @@ class _ScheduleColumn extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: _ScheduleCard(
-                icon: eventIconForCodepoint(event.iconCodepoint),
+                icon: event.isCompleted
+                    ? Icons.check
+                    : eventIconForCodepoint(event.iconCodepoint),
                 title: event.name,
                 subtitle:
                     '${DateFormat('HHmm').format(event.startTime)} – '
