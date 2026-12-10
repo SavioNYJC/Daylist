@@ -1,6 +1,7 @@
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/event_icon_picker.dart';
 import 'package:daylist/components/event_location_picker.dart';
+import 'package:daylist/utils/event_time_overlap.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
@@ -158,6 +159,22 @@ class _NewEventSheetState extends State<_NewEventSheet> {
       );
       return;
     }
+    if (end!.hour * 60 + end.minute <= start!.hour * 60 + start.minute) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Invalid event time'),
+          content: const Text('End time must be after start time.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
 
     DateTime at(TimeOfDay time) => DateTime(
       date!.year,
@@ -173,8 +190,8 @@ class _NewEventSheetState extends State<_NewEventSheet> {
         eventName: _name.text.trim(),
         description: _trimmedOrNull(_notes),
         location: _trimmedOrNull(_location),
-        startTime: at(start!),
-        endTime: at(end!),
+        startTime: at(start),
+        endTime: at(end),
         iconCodepoint: _icon.codePoint,
         playlistId: widget.playlistId,
         position: widget.position,
@@ -184,9 +201,12 @@ class _NewEventSheetState extends State<_NewEventSheet> {
       debugPrint('Creating event failed: $error');
       if (!mounted) return;
       setState(() => _isSaving = false);
+      final message = error is EventTimeOverlapException
+          ? 'This event overlaps with another event in this playlist.'
+          : userFacingError(error);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(userFacingError(error))));
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 

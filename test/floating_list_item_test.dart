@@ -208,7 +208,15 @@ void main() {
                           initialEventId: eventId,
                           completedEventIds: const {},
                           onToggleCompletion: (_) async => false,
-                          onSaveEventDetails: (_, _, _) async {},
+                          onSaveEventDetails: (
+                            _,
+                            _, {
+                            required description,
+                            required location,
+                            required iconCodepoint,
+                            required startTime,
+                            required endTime,
+                          }) async {},
                           startTime: DateTime(2026, 12, 6, 9),
                           endTime: DateTime(2026, 12, 6, 10),
                           isEditing: true,

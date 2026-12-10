@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:daylist/utils/event_time_overlap.dart';
 
 typedef EventRow = Map<String, dynamic>;
 
@@ -8,6 +9,16 @@ DateTime eventStart(EventRow event) =>
 
 DateTime eventEnd(EventRow event) =>
     DateTime.parse(event['end_time'] as String).toLocal();
+
+List<EventRow> eventsInChronologicalOrder(Iterable<EventRow> events) {
+  final ordered = [...events];
+  ordered.sort((first, second) {
+    final byStart = eventStart(first).compareTo(eventStart(second));
+    if (byStart != 0) return byStart;
+    return (first['id'] as String).compareTo(second['id'] as String);
+  });
+  return ordered;
+}
 
 bool isEventOverdue(
   EventRow event, {
@@ -32,7 +43,7 @@ class PlaylistEventService {
         .select('date')
         .eq('id', playlistId)
         .single();
-    final date = DateTime.parse(playlist['date'] as String);
+    final date = DateTime.parse(playlist['date'] as String).toLocal();
     return DateTime(date.year, date.month, date.day);
   }
 
@@ -49,8 +60,9 @@ class PlaylistEventService {
         .eq('playlist_items.playlist_id', playlistId)
         .order('start_time', ascending: true);
 
-    final events = [for (final row in response) EventRow.from(row)];
-    _sortByPlaylistPosition(events);
+    final events = eventsInChronologicalOrder([
+      for (final row in response) EventRow.from(row),
+    ]);
     final completedIds = {
       for (final event in events)
         if (event['completed_at'] != null) event['id'] as String,
@@ -77,11 +89,35 @@ class PlaylistEventService {
   Future<void> saveEventDetails(
     String eventId,
     String eventName,
-    String? description,
-  ) async {
+    String? description, {
+    required String? location,
+    required int iconCodepoint,
+    required DateTime startTime,
+    required DateTime endTime,
+  }) async {
+    if (!startTime.isBefore(endTime)) {
+      throw ArgumentError('The event end time must be after its start time.');
+    }
+    final conflicts = await _client
+        .from('events')
+        .select('id, playlist_items!inner(playlist_id)')
+        .eq('playlist_items.playlist_id', playlistId)
+        .neq('id', eventId)
+        .lt('start_time', endTime.toUtc().toIso8601String())
+        .gt('end_time', startTime.toUtc().toIso8601String())
+        .limit(1);
+    if (conflicts.isNotEmpty) throw const EventTimeOverlapException();
+
     final rows = await _client
         .from('events')
-        .update({'event_name': eventName, 'description': description})
+        .update({
+          'event_name': eventName,
+          'description': description,
+          'location': location,
+          'icon_codepoint': iconCodepoint,
+          'start_time': startTime.toUtc().toIso8601String(),
+          'end_time': endTime.toUtc().toIso8601String(),
+        })
         .eq('id', eventId)
         .select('id');
     if (rows.length != 1) {
@@ -142,21 +178,6 @@ class PlaylistEventService {
       if (position != null && position >= next) next = position + 1;
     }
     return next;
-  }
-
-  void _sortByPlaylistPosition(List<EventRow> events) {
-    events.sort((first, second) {
-      final firstPosition = positionOf(first);
-      final secondPosition = positionOf(second);
-      if (firstPosition != null &&
-          secondPosition != null &&
-          firstPosition != secondPosition) {
-        return firstPosition.compareTo(secondPosition);
-      }
-      final byStart = eventStart(first).compareTo(eventStart(second));
-      if (byStart != 0) return byStart;
-      return (first['id'] as String).compareTo(second['id'] as String);
-    });
   }
 
   /// Completion used to be stored only on-device. Pushes any such marks to
