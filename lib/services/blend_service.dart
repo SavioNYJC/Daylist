@@ -59,12 +59,14 @@ class ScheduleEvent {
     required this.startTime,
     required this.endTime,
     this.iconCodepoint,
+    this.isCompleted = false,
   });
 
   final String name;
   final DateTime startTime;
   final DateTime endTime;
   final int? iconCodepoint;
+  final bool isCompleted;
 
   factory ScheduleEvent.fromMap(Map<String, dynamic> row) {
     return ScheduleEvent(
@@ -72,6 +74,7 @@ class ScheduleEvent {
       startTime: DateTime.parse(row['start_time'] as String).toLocal(),
       endTime: DateTime.parse(row['end_time'] as String).toLocal(),
       iconCodepoint: (row['icon_codepoint'] as num?)?.toInt(),
+      isCompleted: row['completed_at'] != null,
     );
   }
 }
@@ -442,7 +445,9 @@ class BlendService {
   ) async {
     final rows = await _client
         .from('events')
-        .select('event_name, start_time, end_time, icon_codepoint')
+        .select(
+          'event_name, start_time, end_time, icon_codepoint, completed_at',
+        )
         .eq('user_id', userId)
         .gt('end_time', startUtc)
         .lt('start_time', endUtc)

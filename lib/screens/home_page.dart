@@ -35,11 +35,13 @@ class HomeActiveEvent {
     required this.name,
     required this.playlistId,
     this.iconCodepoint,
+    this.isCompleted = false,
   });
 
   final String name;
   final String playlistId;
   final int? iconCodepoint;
+  final bool isCompleted;
 }
 
 class HomePage extends StatefulWidget {
@@ -125,7 +127,7 @@ class _HomePageState extends State<HomePage> {
     final rows = await supabase
         .from('events')
         .select(
-          'event_name, icon_codepoint, start_time, end_time, '
+          'event_name, icon_codepoint, completed_at, start_time, end_time, '
           'playlist_items!inner(playlist_id)',
         )
         .lte('start_time', nowUtc)
@@ -142,15 +144,18 @@ class _HomePageState extends State<HomePage> {
       name: row['event_name'] as String,
       playlistId: playlistItems.first['playlist_id'] as String,
       iconCodepoint: row['icon_codepoint'] as int?,
+      isCompleted: row['completed_at'] != null,
     );
   }
 
-  void _openPlaylist(String playlistId) {
-    Navigator.of(context).push(
+  Future<void> _openPlaylist(String playlistId) async {
+    await Navigator.of(context).push(
       CupertinoPageRoute<void>(
         builder: (_) => Playlist(playlistId: playlistId),
       ),
     );
+    // Completion may have changed inside the playlist.
+    if (mounted) await _refreshActiveEvent();
   }
 
   Future<Map<String, DateTime?>> getPlaylistTimeRange(String playlistId) async {
@@ -507,6 +512,8 @@ class _HomePageState extends State<HomePage> {
         hasPlaylistForToday: _hasPlaylistForTodayFuture,
         activeEventIcon: _activeEvent == null
             ? null
+            : _activeEvent!.isCompleted
+            ? Icons.check
             : eventIconForCodepoint(_activeEvent!.iconCodepoint),
         activeEventLoading: _isLoadingActiveEvent,
         activeEventError: _activeEventLoadFailed,
@@ -671,16 +678,7 @@ class _HomePageState extends State<HomePage> {
                                               ),
                                             ),
                                             onTap: () async {
-                                              await Navigator.of(
-                                                context,
-                                              ).push<void>(
-                                                CupertinoPageRoute<void>(
-                                                  builder: (context) =>
-                                                      Playlist(
-                                                        playlistId: playlistId,
-                                                      ),
-                                                ),
-                                              );
+                                              await _openPlaylist(playlistId);
                                               if (mounted) _refreshPlaylists();
                                             },
                                             title: Text(

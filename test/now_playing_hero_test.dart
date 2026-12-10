@@ -17,7 +17,7 @@ void main() {
         'event_name': 'Study',
         'description': 'Read chapter',
         'location': 'A very long location name that should remain constrained during the hero transition',
-        'icon_codePoint': Icons.event.codePoint,
+        'icon_codepoint': Icons.event.codePoint,
       },
     ];
 
@@ -91,7 +91,7 @@ void main() {
         'id': eventId,
         'event_name': 'Study',
         'description': 'Read chapter',
-        'icon_codePoint': Icons.event.codePoint,
+        'icon_codepoint': Icons.event.codePoint,
       },
     ];
 
