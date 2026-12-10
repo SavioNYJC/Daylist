@@ -125,7 +125,7 @@ class _HomePageState extends State<HomePage> {
     final rows = await supabase
         .from('events')
         .select(
-          'event_name, icon_codePoint, start_time, end_time, '
+          'event_name, icon_codepoint, start_time, end_time, '
           'playlist_items!inner(playlist_id)',
         )
         .lte('start_time', nowUtc)
@@ -141,7 +141,7 @@ class _HomePageState extends State<HomePage> {
     return HomeActiveEvent(
       name: row['event_name'] as String,
       playlistId: playlistItems.first['playlist_id'] as String,
-      iconCodepoint: row['icon_codePoint'] as int?,
+      iconCodepoint: row['icon_codepoint'] as int?,
     );
   }
 

@@ -378,7 +378,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                     padding: const EdgeInsets.all(30),
                                     child: AppIcon(
                                       eventIconForCodepoint(
-                                        _currentEvent['icon_codePoint'] as int?,
+                                        _currentEvent['icon_codepoint'] as int?,
                                       ),
                                       size: 80,
                                     ),

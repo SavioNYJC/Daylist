@@ -247,7 +247,7 @@ class _PlaylistState extends State<Playlist> {
     final response = await supabase
         .from("events")
         .select(
-          "id, user_id, event_name, description, location, start_time, end_time, created_at, icon_codePoint, playlist_items!inner(playlist_id, position, created_at)",
+          "id, user_id, event_name, description, location, start_time, end_time, created_at, icon_codepoint, playlist_items!inner(playlist_id, position, created_at)",
         )
         .eq("playlist_items.playlist_id", widget.playlistId)
         .order("start_time", ascending: true);
@@ -823,7 +823,7 @@ class _PlaylistState extends State<Playlist> {
                                       GlobalKey<FloatingListItemState>.new,
                                     );
 
-                                final iconCode = event["icon_codePoint"];
+                                final iconCode = event["icon_codepoint"];
                                 final eventIcon = eventIconForCodepoint(
                                   iconCode as int?,
                                 );
@@ -1903,7 +1903,7 @@ class _PlaylistState extends State<Playlist> {
                                   eventIcon: nowPlayingEvent == null
                                       ? null
                                       : eventIconForCodepoint(
-                                          nowPlayingEvent['icon_codePoint']
+                                          nowPlayingEvent['icon_codepoint']
                                               as int?,
                                         ),
                                   startTime: nowPlayingEvent == null
