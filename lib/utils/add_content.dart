@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:daylist/utils/event_time_overlap.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 // add event to user playlist
@@ -50,11 +52,29 @@ Future<EventData> addEventData({
   required String playlistId,
   int position = 0,
 }) async {
-  final user = Supabase.instance.client.auth.currentUser;
+  final client = Supabase.instance.client;
+  final user = client.auth.currentUser;
 
   if (user == null) {
     throw StateError('You must be signed in to add event data');
   }
+  if (!startTime.isBefore(endTime)) {
+    throw ArgumentError('The event end time must be after its start time.');
+  }
+
+  final existingEvents = await client
+      .from('events')
+      .select('start_time, end_time, playlist_items!inner(playlist_id)')
+      .eq('playlist_items.playlist_id', playlistId);
+  final overlaps = existingEvents.any((event) {
+    return eventTimeRangesOverlap(
+      startTime,
+      endTime,
+      DateTime.parse(event['start_time'] as String),
+      DateTime.parse(event['end_time'] as String),
+    );
+  });
+  if (overlaps) throw const EventTimeOverlapException();
 
   final data = <String, dynamic>{
     'user_id': user.id,
@@ -66,19 +86,24 @@ Future<EventData> addEventData({
     'end_time': endTime.toIso8601String(),
   };
 
-  final row = await Supabase.instance.client
-      .from('events')
-      .insert(data)
-      .select()
-      .single();
+  final row = await client.from('events').insert(data).select().single();
 
   final event = EventData.fromMap(row);
 
-  await Supabase.instance.client.from('playlist_items').insert({
-    'playlist_id': playlistId,
-    'event_id': event.id,
-    'position': position,
-  });
+  try {
+    await client.from('playlist_items').insert({
+      'playlist_id': playlistId,
+      'event_id': event.id,
+      'position': position,
+    });
+  } catch (error) {
+    try {
+      await client.from('events').delete().eq('id', event.id);
+    } catch (cleanupError) {
+      debugPrint('Cleaning up an unlinked event failed: $cleanupError');
+    }
+    rethrow;
+  }
   // returns an EventData object to use for updating the UI to reflect changes
   return event;
 }

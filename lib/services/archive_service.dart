@@ -1,4 +1,5 @@
 import 'package:daylist/services/blend_service.dart';
+import 'package:daylist/utils/calendar_date.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ArchiveServiceException implements Exception {
@@ -26,14 +27,17 @@ class ArchiveService {
   }
 
   Future<List<Map<String, dynamic>>> loadArchivedPlaylists() async {
-    final today = _dateKey(DateTime.now());
     final rows = await _client
         .from('playlists')
         .select('id, playlist_name, date')
         .eq('user_id', _currentUserId)
-        .lt('date', today)
         .order('date', ascending: false);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    return rows
+        .where(
+          (row) => isCalendarDayBefore(DateTime.parse(row['date'] as String)),
+        )
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
   }
 
   Future<void> deletePlaylist(String playlistId) async {
@@ -67,9 +71,4 @@ class ArchiveService {
 
   Future<void> hideBlend(BlendConnection connection) =>
       BlendService(_client).hideArchivedBlend(connection);
-
-  String _dateKey(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-'
-      '${date.month.toString().padLeft(2, '0')}-'
-      '${date.day.toString().padLeft(2, '0')}';
 }

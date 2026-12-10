@@ -183,6 +183,8 @@ void main() {
     String? selectedEventId;
     String? savedEventName;
     String? savedDescription;
+    DateTime? savedStartTime;
+    DateTime? savedEndTime;
 
     Future<bool> toggleCompletion(String eventId) async {
       toggledEventId = eventId;
@@ -212,11 +214,22 @@ void main() {
           initialEventId: 'study',
           completedEventIds: completedEventIds,
           onToggleCompletion: toggleCompletion,
-          onSaveEventDetails: (eventId, eventName, description) async {
-            expect(eventId, 'exercise');
-            savedEventName = eventName;
-            savedDescription = description;
-          },
+          onSaveEventDetails:
+              (
+                eventId,
+                eventName, {
+                required description,
+                required location,
+                required iconCodepoint,
+                required startTime,
+                required endTime,
+              }) async {
+                expect(eventId, 'exercise');
+                savedEventName = eventName;
+                savedDescription = description;
+                savedStartTime = startTime;
+                savedEndTime = endTime;
+              },
           onEventSelected: (eventId) => selectedEventId = eventId,
           startTime: DateTime(2026, 1, 1, 9),
           endTime: DateTime(2026, 1, 1, 10),
@@ -250,13 +263,21 @@ void main() {
 
     await tester.tap(find.byTooltip('Edit event details'));
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNWidgets(2));
-    await tester.enterText(find.byType(TextField).at(0), 'Updated exercise');
-    await tester.enterText(find.byType(TextField).at(1), 'Stretch afterward');
+    expect(find.byType(TextField), findsNWidgets(6));
+    await tester.enterText(
+      find.byKey(const ValueKey('event-title-field')),
+      'Updated exercise',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('event-notes-field')),
+      'Stretch afterward',
+    );
     await tester.tap(find.byTooltip('Save event details'));
     await tester.pumpAndSettle();
     expect(savedEventName, 'Updated exercise');
     expect(savedDescription, 'Stretch afterward');
+    expect(savedStartTime, DateTime(2026, 1, 1, 9).toUtc());
+    expect(savedEndTime, DateTime(2026, 1, 1, 10).toUtc());
     expect(find.text('Updated exercise'), findsOneWidget);
     expect(find.text('Stretch afterward'), findsOneWidget);
   });

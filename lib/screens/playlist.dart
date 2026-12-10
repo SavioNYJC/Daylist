@@ -166,15 +166,32 @@ class _PlaylistState extends State<Playlist> {
 
   Future<void> _saveEventDetails(
     String eventId,
-    String eventName,
-    String? description,
-  ) async {
-    await _service.saveEventDetails(eventId, eventName, description);
+    String eventName, {
+    required String? description,
+    required String? location,
+    required int iconCodepoint,
+    required DateTime startTime,
+    required DateTime endTime,
+  }) async {
+    await _service.saveEventDetails(
+      eventId,
+      eventName,
+      description,
+      location: location,
+      iconCodepoint: iconCodepoint,
+      startTime: startTime,
+      endTime: endTime,
+    );
     if (!mounted) return;
     setState(() {
       final event = _loadedEvents.firstWhere((e) => e['id'] == eventId);
       event['event_name'] = eventName;
       event['description'] = description;
+      event['location'] = location;
+      event['icon_codepoint'] = iconCodepoint;
+      event['start_time'] = startTime.toUtc().toIso8601String();
+      event['end_time'] = endTime.toUtc().toIso8601String();
+      _loadedEvents = eventsInChronologicalOrder(_loadedEvents);
     });
   }
 
