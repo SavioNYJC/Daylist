@@ -150,7 +150,11 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _reload() {
-    if (mounted) setState(() => _profile = _loadProfile());
+    if (!mounted) return;
+    // Block body: an arrow would return the Future, which setState rejects.
+    setState(() {
+      _profile = _loadProfile();
+    });
   }
 
   void _showInfo(String message) {

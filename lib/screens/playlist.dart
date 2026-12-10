@@ -127,7 +127,11 @@ class _PlaylistState extends State<Playlist> {
     await done.future;
   }
 
-  void _refreshEvents() => setState(() => _eventsFuture = _loadEvents());
+  void _refreshEvents() {
+    setState(() {
+      _eventsFuture = _loadEvents();
+    });
+  }
 
   // ------------------------------------------------------------- completion
 
