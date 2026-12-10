@@ -63,39 +63,49 @@ class NowPlayingCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    AppIcon(eventIcon ?? Icons.event_note, size: 32),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          withHero(
-                            eventNameHeroTag,
-                            Text(
-                              eventName ?? 'No events active',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: colorScheme.onSurfaceVariant,
-                                fontSize: AppFontSize.body,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 280),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [...previous, ?current],
+                  ),
+                  child: Row(
+                    key: ValueKey(eventNameHeroTag ?? eventName),
+                    children: [
+                      AppIcon(eventIcon ?? Icons.event_note, size: 32),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            withHero(
+                              eventNameHeroTag,
+                              Text(
+                                eventName ?? 'No events active',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontSize: AppFontSize.body,
+                                ),
                               ),
                             ),
-                          ),
-                          if (startTime != null && endTime != null)
-                            Text(
-                              '${DateFormat('HHmm').format(startTime!)} – '
-                              '${DateFormat('HHmm').format(endTime!)}',
-                              style: TextStyle(
-                                color: colorScheme.onSurfaceVariant,
-                                fontSize: AppFontSize.small,
+                            if (startTime != null && endTime != null)
+                              Text(
+                                '${DateFormat('HHmm').format(startTime!)} – '
+                                '${DateFormat('HHmm').format(endTime!)}',
+                                style: TextStyle(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontSize: AppFontSize.small,
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Row(

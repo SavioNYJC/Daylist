@@ -93,17 +93,38 @@ class _PlaylistState extends State<Playlist> {
 
   Future<void> _loadEvents() async {
     _nowPlayingTimer?.cancel();
-    final date = await _service.loadPlaylistDate();
-    if (mounted) setState(() => _playlistDate = date);
-
-    final loaded = await _service.loadEvents();
-    _completedEventIds
-      ..clear()
-      ..addAll(loaded.completedIds);
-    _loadedEvents = loaded.events;
+    final (date, loaded) = await (
+      _service.loadPlaylistDate(),
+      _service.loadEvents(),
+    ).wait;
+    // Building the list mid-slide makes the page transition stutter, so the
+    // data is applied once the route has finished animating in.
+    await _routeTransitionDone();
     if (!mounted) return;
-    setState(() => _nowPlayingEventId = _eventIdForNow());
+    setState(() {
+      _playlistDate = date;
+      _completedEventIds
+        ..clear()
+        ..addAll(loaded.completedIds);
+      _loadedEvents = loaded.events;
+      _nowPlayingEventId = _eventIdForNow();
+    });
     _scheduleNowPlayingUpdate();
+  }
+
+  Future<void> _routeTransitionDone() async {
+    if (!mounted) return;
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == null || !animation.isAnimating) return;
+    final done = Completer<void>();
+    void listener(AnimationStatus status) {
+      if (status.isAnimating) return;
+      animation.removeStatusListener(listener);
+      done.complete();
+    }
+
+    animation.addStatusListener(listener);
+    await done.future;
   }
 
   void _refreshEvents() => setState(() => _eventsFuture = _loadEvents());
@@ -418,54 +439,66 @@ class _PlaylistState extends State<Playlist> {
         ),
         body: FutureBuilder(
           future: _eventsFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting &&
-                _loadedEvents.isEmpty) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return Center(
-                child: Text('Error: ${userFacingError(snapshot.error!)}'),
-              );
-            }
-
-            // Already includes the app bar height (extendBodyBehindAppBar).
-            final topInset = MediaQuery.paddingOf(context).top + 10;
-            final visibleEvents = _visibleEvents;
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: Row(
-                    children: [
-                      Expanded(child: _buildEventList(context, topInset)),
-                      _buildProgressBar(visibleEvents, topInset),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: NotificationListener<SizeChangedLayoutNotification>(
-                    onNotification: (_) {
-                      WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => _measureBottomBar(),
-                      );
-                      return true;
-                    },
-                    child: SizeChangedLayoutNotifier(
-                      child: KeyedSubtree(
-                        key: _bottomBarKey,
-                        child: _buildBottomControls(context, visibleEvents),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+          builder: (context, snapshot) => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: _buildBody(context, snapshot),
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, AsyncSnapshot<void> snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting &&
+        _loadedEvents.isEmpty) {
+      return const Center(
+        key: ValueKey('loading'),
+        child: CircularProgressIndicator(),
+      );
+    }
+    if (snapshot.hasError) {
+      return Center(
+        key: const ValueKey('error'),
+        child: Text('Error: ${userFacingError(snapshot.error!)}'),
+      );
+    }
+
+    // Already includes the app bar height (extendBodyBehindAppBar).
+    final topInset = MediaQuery.paddingOf(context).top + 10;
+    final visibleEvents = _visibleEvents;
+    return Stack(
+      key: const ValueKey('events'),
+      children: [
+        Positioned.fill(
+          child: Row(
+            children: [
+              Expanded(child: _buildEventList(context, topInset)),
+              _buildProgressBar(visibleEvents, topInset),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: NotificationListener<SizeChangedLayoutNotification>(
+            onNotification: (_) {
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => _measureBottomBar(),
+              );
+              return true;
+            },
+            child: SizeChangedLayoutNotifier(
+              child: KeyedSubtree(
+                key: _bottomBarKey,
+                child: _buildBottomControls(context, visibleEvents),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -545,25 +578,30 @@ class _PlaylistState extends State<Playlist> {
                 _setFloatingEvent(eventId, isFloating),
           );
 
-          return Column(
+          final isCollapsing = _collapsingEventIds.contains(eventId);
+          return KeyedSubtree(
             key: ValueKey(eventId),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              KeyedSubtree(
+            child: _EntranceTransition(
+              index: index,
+              child: KeyedSubtree(
                 key: _eventKeys.putIfAbsent(eventId, GlobalKey.new),
-                child: AnimatedSize(
-                  alignment: Alignment.topCenter,
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  child: _collapsingEventIds.contains(eventId)
-                      ? const SizedBox.shrink()
-                      : tile,
+                child: AnimatedOpacity(
+                  opacity: isCollapsing ? 0 : 1,
+                  duration: const Duration(milliseconds: 200),
+                  child: AnimatedSize(
+                    alignment: Alignment.topCenter,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOutCubic,
+                    child: isCollapsing
+                        ? const SizedBox(width: double.infinity)
+                        : Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: tile,
+                          ),
+                  ),
                 ),
               ),
-              // Themed (M3 default: 1px outlineVariant) so the drag proxy
-              // can collapse it via DividerTheme.
-              if (index < displayedEvents.length - 1) const Divider(),
-            ],
+            ),
           );
         },
       ),
@@ -601,16 +639,7 @@ class _PlaylistState extends State<Playlist> {
                 ),
               ),
               clipBehavior: Clip.antiAlias,
-              // Collapse the item's trailing divider so it isn't drawn
-              // inside the highlight.
-              child: DividerTheme(
-                data: const DividerThemeData(
-                  space: 0,
-                  thickness: 0,
-                  color: Colors.transparent,
-                ),
-                child: child!,
-              ),
+              child: child,
             ),
           ),
         );
@@ -657,90 +686,117 @@ class _PlaylistState extends State<Playlist> {
     }
     final nowPlayingId = nowPlaying?['id'] as String?;
 
-    return AnimatedSize(
-      alignment: Alignment.topCenter,
-      duration: const Duration(milliseconds: 400),
-      curve: Curves.easeInOut,
-      child: _isEditingOrder
-          ? const SizedBox(width: double.infinity)
-          : AnimatedSlide(
-              offset: _floatingEventId == null
-                  ? Offset.zero
-                  : const Offset(0, 0.6),
-              duration: const Duration(milliseconds: 400),
-              curve: Curves.easeInOut,
-              child: Column(
-                children: [
-                  Align(
-                    alignment: Alignment.centerRight,
+    final hidden = _isEditingOrder;
+    return IgnorePointer(
+      ignoring: hidden,
+      child: AnimatedOpacity(
+        opacity: hidden ? 0 : 1,
+        duration: const Duration(milliseconds: 250),
+        child: AnimatedSlide(
+          offset: hidden
+              ? const Offset(0, 1.1)
+              : _floatingEventId == null
+              ? Offset.zero
+              : const Offset(0, 0.6),
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 20),
+                  child: LiquidGlassButton(
+                    height: 72,
+                    style: glassButtonStyle,
+                    onPressed: _createEvent,
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 20),
-                      child: LiquidGlassButton(
-                        height: 72,
-                        style: glassButtonStyle,
-                        onPressed: _createEvent,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 20,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 20,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppIcon(Icons.add, size: 30),
+                          const SizedBox(width: 10),
+                          Text(
+                            'New',
+                            style: Theme.of(context).textTheme.displayMedium,
                           ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AppIcon(Icons.add, size: 30),
-                              const SizedBox(width: 10),
-                              Text(
-                                'New',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .displayMedium,
-                              ),
-                            ],
-                          ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  NowPlayingCard(
-                    heroTag: nowPlayingId == null
-                        ? null
-                        : 'now-playing-card-$nowPlayingId',
-                    eventNameHeroTag: nowPlayingId == null
-                        ? null
-                        : 'now-playing-card-event-name-$nowPlayingId',
-                    eventName: nowPlaying?['event_name'] as String?,
-                    eventIcon: nowPlaying == null
-                        ? null
-                        : eventIconForCodepoint(
-                            nowPlaying['icon_codepoint'] as int?,
-                          ),
-                    startTime: nowPlaying == null
-                        ? null
-                        : eventStart(nowPlaying),
-                    endTime: nowPlaying == null ? null : eventEnd(nowPlaying),
-                    onPrevious: visibleEvents.length > 1
-                        ? () => _stepNowPlaying(-1)
-                        : null,
-                    onNext: visibleEvents.length > 1
-                        ? () => _stepNowPlaying(1)
-                        : null,
-                    onOpenEvent: nowPlayingId == null
-                        ? null
-                        : () => _scrollToEvent(nowPlayingId),
-                    onTap: nowPlaying == null
-                        ? null
-                        : () => _openNowPlaying(
-                            nowPlaying!,
-                            isEditing: false,
-                            heroTag: 'now-playing-card-$nowPlayingId',
-                            nameHeroTag:
-                                'now-playing-card-event-name-$nowPlayingId',
-                          ),
-                  ),
-                ],
+                ),
               ),
-            ),
+              const SizedBox(height: 10),
+              NowPlayingCard(
+                heroTag: nowPlayingId == null
+                    ? null
+                    : 'now-playing-card-$nowPlayingId',
+                eventNameHeroTag: nowPlayingId == null
+                    ? null
+                    : 'now-playing-card-event-name-$nowPlayingId',
+                eventName: nowPlaying?['event_name'] as String?,
+                eventIcon: nowPlaying == null
+                    ? null
+                    : eventIconForCodepoint(
+                        nowPlaying['icon_codepoint'] as int?,
+                      ),
+                startTime: nowPlaying == null ? null : eventStart(nowPlaying),
+                endTime: nowPlaying == null ? null : eventEnd(nowPlaying),
+                onPrevious: visibleEvents.length > 1
+                    ? () => _stepNowPlaying(-1)
+                    : null,
+                onNext: visibleEvents.length > 1
+                    ? () => _stepNowPlaying(1)
+                    : null,
+                onOpenEvent: nowPlayingId == null
+                    ? null
+                    : () => _scrollToEvent(nowPlayingId),
+                onTap: nowPlaying == null
+                    ? null
+                    : () => _openNowPlaying(
+                        nowPlaying!,
+                        isEditing: false,
+                        heroTag: 'now-playing-card-$nowPlayingId',
+                        nameHeroTag:
+                            'now-playing-card-event-name-$nowPlayingId',
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fades and lifts list rows in on first build, one after another.
+/// Rows that are already on screen keep their state, so this plays once.
+class _EntranceTransition extends StatelessWidget {
+  const _EntranceTransition({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // Later rows start a little later; capped so long lists don't drag.
+    final delay = (index.clamp(0, 8) * 0.07).toDouble();
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 320 + (delay * 1000).round()),
+      curve: Interval(delay / (0.32 + delay), 1, curve: Curves.easeOutCubic),
+      child: child,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 18 * (1 - t)),
+          child: child,
+        ),
+      ),
     );
   }
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:daylist/utils/auth_redirect.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
@@ -60,7 +60,7 @@ class _LoginPageState extends State<LoginPage> {
     try {
       await Supabase.instance.client.auth.resetPasswordForEmail(
         email,
-        redirectTo: kIsWeb ? Uri.base.origin : 'daylist://login-callback',
+        redirectTo: authRedirectUrl,
       );
       if (!mounted) return;
       setState(() {

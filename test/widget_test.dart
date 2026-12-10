@@ -1122,7 +1122,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('canceling username update closes the dialog cleanly', (
+  testWidgets('canceling a username edit returns to the summary', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({'dark_mode_enabled': true});
@@ -1139,13 +1139,16 @@ void main() {
 
     await tester.tap(find.text('Account details'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Update account details'));
+    expect(find.text('User ID'), findsNothing);
+    await tester.tap(find.text('Username'));
     await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
     expect(find.text('Account details'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('testname'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await setDarkModeEnabled(false);
   });

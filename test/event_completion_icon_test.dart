@@ -3,9 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('tapping toggles and swaps the icon for a check', (
-    tester,
-  ) async {
+  testWidgets('tapping toggles and swaps the icon for a check', (tester) async {
     var completed = false;
     await tester.pumpWidget(
       MaterialApp(

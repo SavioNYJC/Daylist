@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:daylist/utils/auth_redirect.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -61,7 +61,7 @@ class _SignUpPageState extends State<SignUpPage> {
       final response = await Supabase.instance.client.auth.signUp(
         email: _email.text.trim(),
         password: _password.text,
-        emailRedirectTo: kIsWeb ? Uri.base.origin : 'daylist://login-callback',
+        emailRedirectTo: authRedirectUrl,
         data: {'username': username},
       );
 

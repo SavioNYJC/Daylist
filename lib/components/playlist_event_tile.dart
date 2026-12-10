@@ -50,17 +50,15 @@ class PlaylistEventTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    // Every row is a soft card (which separates rows without divider lines);
+    // completed rows take the accent tint. Overdue rows stay neutral and get
+    // a small "Overdue" label instead of a full-colour fill.
     final statusColor = isCompleted
         ? colors.secondaryContainer
-        : isOverdue
-        ? colors.tertiaryContainer
-        : colors.secondaryContainer.withValues(alpha: 0);
+        : colors.surfaceContainerLow;
     final startTime = DateTime.parse(event['start_time'] as String).toLocal();
     final endTime = DateTime.parse(event['end_time'] as String).toLocal();
     final icon = eventIconForCodepoint(event['icon_codepoint'] as int?);
-    // The icon shortcut only works while the event is still running or ahead.
-    final canToggleFromIcon =
-        !isEditingOrder && DateTime.now().isBefore(endTime);
     final nameStyle = Theme.of(context).textTheme.headlineSmall!
         .apply(fontSizeDelta: -1);
 
@@ -167,11 +165,18 @@ class PlaylistEventTile extends StatelessWidget {
                 leading: EventCompletionIcon(
                   icon: icon,
                   isCompleted: isCompleted,
-                  onTap: canToggleFromIcon ? onToggleCompletion : null,
+                  onTap: isEditingOrder ? null : onToggleCompletion,
                 ),
-                trailing: isEditingOrder
-                    ? _ReorderHandle(index: index, eventName: _name)
-                    : null,
+                trailing: AnimatedSize(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: isEditingOrder
+                        ? _ReorderHandle(index: index, eventName: _name)
+                        : const SizedBox.shrink(),
+                  ),
+                ),
                 subtitle: Row(
                   children: [
                     _AnimatedTime(DateFormat('HHmm').format(startTime)),
@@ -182,6 +187,19 @@ class PlaylistEventTile extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     _AnimatedTime(DateFormat('HHmm').format(endTime)),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: isOverdue
+                          ? Padding(
+                              padding: const EdgeInsets.only(left: 10),
+                              child: Text(
+                                'Overdue',
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(color: colors.error),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   ],
                 ),
               ),

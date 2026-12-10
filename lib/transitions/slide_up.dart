@@ -1,18 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
-Route slideUpRoute(Widget page) {
-  return PageRouteBuilder(
-    transitionDuration: Duration(milliseconds: 350),
-    reverseTransitionDuration: Duration(milliseconds: 350),
-    pageBuilder: ((context, animation, secondaryAnimation) => page),
-    transitionsBuilder: ((context, animation, secondaryAnimation, child) {
-      const begin = Offset(0, 1);
-      const end = Offset.zero;
-      const curve = Curves.easeOut;
-
-      var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-
-      return SlideTransition(position: animation.drive(tween), child: child);
-    }),
+/// Opens [page] rising a short way from below while fading in. A short
+/// travel reads smoother than a full-screen slide, and keeps the page's
+/// Hero flights from racing a fast-moving background.
+Route<T> slideUpRoute<T>(Widget page) {
+  return PageRouteBuilder<T>(
+    transitionDuration: const Duration(milliseconds: 420),
+    reverseTransitionDuration: const Duration(milliseconds: 320),
+    pageBuilder: (context, animation, secondaryAnimation) => page,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 0.12),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
   );
 }

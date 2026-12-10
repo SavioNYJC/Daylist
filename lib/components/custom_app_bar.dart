@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/app_icon.dart';
@@ -23,7 +21,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   final String? caption;
   final Widget? action;
 
-  /// Frosted see-through bar for pages whose content scrolls underneath it
+  /// Slightly see-through bar for pages whose content scrolls underneath it
   /// (with `Scaffold.extendBodyBehindAppBar`).
   final bool translucent;
 
@@ -33,7 +31,9 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final alpha = translucent ? 0.72 : 1.0;
+    // No backdrop blur: blurring every frame made scrolling and page
+    // transitions stutter. A mostly-opaque tint keeps the text readable.
+    final alpha = translucent ? 0.9 : 1.0;
     const radius = BorderRadius.vertical(bottom: Radius.circular(40));
     final bar = SizedBox(
       height: preferredSize.height,
@@ -112,14 +112,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
     );
-    if (!translucent) return bar;
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: bar,
-      ),
-    );
+    return bar;
   }
 
   Widget _buildBackButton(BuildContext context) {
