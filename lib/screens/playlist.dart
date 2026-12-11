@@ -1,3 +1,4 @@
+import 'package:daylist/components/app_snack_bar.dart';
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:daylist/components/glass.dart';
 
@@ -84,11 +85,7 @@ class _PlaylistState extends State<Playlist> {
 
   void _showError(Object error, [String prefix = '']) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('$prefix${userFacingError(error)}')),
-      );
+    showAppSnackBar(context, '$prefix${userFacingError(error)}');
   }
 
   // ---------------------------------------------------------------- loading
@@ -275,9 +272,7 @@ class _PlaylistState extends State<Playlist> {
         _stopEditingOrder();
       });
       _refreshEvents();
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Playlist order saved.')));
+      showAppSnackBar(context, 'Playlist order saved.');
     } catch (error) {
       debugPrint('Saving playlist order failed: $error');
       _showError(error, 'Could not save playlist order. ');

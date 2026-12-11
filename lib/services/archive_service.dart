@@ -26,6 +26,7 @@ class ArchiveService {
     return userId;
   }
 
+  /// Playlists archive themselves once their day has passed.
   Future<List<Map<String, dynamic>>> loadArchivedPlaylists() async {
     final rows = await _client
         .from('playlists')

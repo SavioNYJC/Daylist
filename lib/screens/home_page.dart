@@ -1,3 +1,6 @@
+import 'package:daylist/services/archive_service.dart';
+import 'package:daylist/components/swipe_action_tile.dart';
+import 'package:daylist/components/app_snack_bar.dart';
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:daylist/components/glass.dart';
 
@@ -116,9 +119,11 @@ class _HomePageState extends State<HomePage> {
 
   SupabaseClient get supabase =>
       widget.supabaseClient ?? Supabase.instance.client;
-  final Set<String> _pendingDeletePlaylistIds = {};
-  final Set<String> _collapsingPlaylistIds = {};
   final Set<String> _removedPlaylistIds = {};
+  // Brought back by Undo; these grow back in instead of popping in.
+  final Set<String> _restoredPlaylistIds = {};
+
+  ArchiveService get _archiveService => ArchiveService(supabase);
 
   Future<BlendHomeData> _loadBlends() =>
       widget.blendLoader?.call() ?? _blendService.loadHomeData();
@@ -154,6 +159,16 @@ class _HomePageState extends State<HomePage> {
       debugPrint('Loading playlist time range failed: $error');
       return const {};
     }
+  }
+
+  /// The id of the playlist already on [day], if any.
+  Future<String?> _playlistIdForDay(DateTime day) async {
+    final playlists = await _playlistsFuture.catchError((Object _) => []);
+    for (final playlist in playlists) {
+      final date = DateTime.parse(playlist['date'] as String).toLocal();
+      if (isSameCalendarDay(date, day)) return playlist['id'] as String;
+    }
+    return null;
   }
 
   bool _hasPlaylistForToday(List<dynamic> playlists) {
@@ -228,6 +243,7 @@ class _HomePageState extends State<HomePage> {
   void _refreshPlaylists() {
     setState(() {
       _removedPlaylistIds.clear();
+      _restoredPlaylistIds.clear();
       _playlistsFuture = _loadPlaylists();
       _hasPlaylistForTodayFuture = _playlistsFuture.then(_hasPlaylistForToday);
     });
@@ -294,26 +310,7 @@ class _HomePageState extends State<HomePage> {
     return userFacingError(error);
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-          ),
-          content: Text(
-            message,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-          ),
-        ),
-      );
-  }
+  void _showMessage(String message) => showAppSnackBar(context, message);
 
   Future<void> _inviteBlend() async {
     _closeActionMenu();
@@ -482,17 +479,35 @@ class _HomePageState extends State<HomePage> {
                     }
 
                     if (eventDate == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Select a valid date.')),
+                      showAppSnackBar(context, 'Select a valid date.');
+                      return;
+                    }
+                    // One playlist per day: if this day already has one,
+                    // open it instead of making a second.
+                    final existingId = await _playlistIdForDay(eventDate);
+                    if (existingId != null) {
+                      navigator.pop();
+                      if (!mounted) return;
+                      _showMessage('Opened your playlist for that day');
+                      unawaited(_openPlaylist(existingId));
+                      return;
+                    }
+
+                    try {
+                      await addPlaylistData(
+                        playlistName: nameFieldController.text,
+                        date: eventDate,
+                      );
+                    } on PostgrestException catch (error) {
+                      if (!context.mounted) return;
+                      showAppSnackBar(
+                        context,
+                        error.code == '23505'
+                            ? 'You already have a playlist for that day.'
+                            : userFacingError(error),
                       );
                       return;
                     }
-                    // Create playlist
-
-                    await addPlaylistData(
-                      playlistName: nameFieldController.text,
-                      date: selectedEventDate!,
-                    );
 
                     if (!mounted) return;
                     _refreshPlaylists();
@@ -524,28 +539,48 @@ class _HomePageState extends State<HomePage> {
     if (mounted) _refreshBlends();
   }
 
-  Future<void> _deletePlaylist(String playlistId) async {
-    if (!_pendingDeletePlaylistIds.add(playlistId)) return;
-
-    try {
-      await supabase.from('playlists').delete().eq('id', playlistId);
-      if (!mounted) return;
-
-      setState(() => _collapsingPlaylistIds.add(playlistId));
-      await Future.delayed(const Duration(milliseconds: 300));
-      if (!mounted) return;
-      setState(() {
-        _collapsingPlaylistIds.remove(playlistId);
-        _removedPlaylistIds.add(playlistId);
-      });
-      _showMessage('Playlist deleted.');
-    } catch (error) {
-      debugPrint('Deleting playlist failed: $error');
-      if (mounted) _showMessage(userFacingError(error));
-    } finally {
-      _pendingDeletePlaylistIds.remove(playlistId);
-    }
+  void _hidePlaylist(String playlistId) {
+    setState(() => _removedPlaylistIds.add(playlistId));
   }
+
+  void _restorePlaylist(String playlistId) {
+    if (!mounted) return;
+    setState(() {
+      _removedPlaylistIds.remove(playlistId);
+      _restoredPlaylistIds.add(playlistId);
+    });
+  }
+
+  /// Swiped left and confirmed: hidden now, deleted for real only once the
+  /// Undo window closes.
+  void _deletePlaylist(String playlistId) {
+    _hidePlaylist(playlistId);
+    var undone = false;
+    // shortcut: if the app is closed during the Undo window the playlist
+    // isn't deleted; move deletion server-side if that matters.
+    showAppSnackBar(
+      context,
+      'Playlist deleted',
+      icon: Icons.delete_outline,
+      onUndo: () {
+        undone = true;
+        _restorePlaylist(playlistId);
+      },
+    ).closed.then((_) async {
+      if (undone) return;
+      try {
+        await _archiveService.deletePlaylist(playlistId);
+        if (mounted) unawaited(_refreshActiveEvent());
+      } catch (error) {
+        debugPrint('Deleting playlist failed: $error');
+        _restorePlaylist(playlistId);
+        if (mounted) _showMessage(_archiveError(error));
+      }
+    });
+  }
+
+  String _archiveError(Object error) =>
+      error is ArchiveServiceException ? error.message : userFacingError(error);
 
   @override
   Widget build(BuildContext context) {
@@ -663,139 +698,130 @@ class _HomePageState extends State<HomePage> {
                         String formattedDate = DateFormat("d MMMM")
                             .format(playlistDate);
 
-                        return AnimatedSize(
+                        final colors = Theme.of(context).colorScheme;
+                        return AppearTransition(
                           key: ValueKey(playlistId),
-                          alignment: Alignment.topCenter,
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeInOut,
-                          child: _collapsingPlaylistIds.contains(playlistId)
-                              ? const SizedBox.shrink()
-                              : Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (index > 0)
-                                      Divider(
-                                        thickness: 1,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .outlineVariant,
-                                      ),
-                                    Builder(
-                                      builder: (context) {
-                                        final playlistTimeRange =
-                                            (visiblePlaylists[index]['time_range']
-                                                as Map<String, DateTime?>?) ??
-                                            const <String, DateTime?>{};
-                                        final earliestStart =
-                                            playlistTimeRange["earliest_start_time"];
-                                        final latestEnd =
-                                            playlistTimeRange["latest_end_time"];
+                          animate: _restoredPlaylistIds.contains(playlistId),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (index > 0)
+                                Divider(
+                                  thickness: 1,
+                                  color: colors.outlineVariant,
+                                ),
+                              // Swipe left to delete: the destructive
+                              // action on the trailing edge, as on iOS.
+                              SwipeActionTile(
+                                key: ValueKey('swipe-$playlistId'),
+                                left: SwipeAction(
+                                  icon: Icons.delete_outline,
+                                  label: 'Delete',
+                                  color: colors.error,
+                                  confirm: () => confirmPlaylistDelete(context),
+                                  onSwiped: () => _deletePlaylist(playlistId),
+                                ),
+                                child: Builder(
+                                  builder: (context) {
+                                    final playlistTimeRange =
+                                        (visiblePlaylists[index]['time_range']
+                                            as Map<String, DateTime?>?) ??
+                                        const <String, DateTime?>{};
+                                    final earliestStart =
+                                        playlistTimeRange["earliest_start_time"];
+                                    final latestEnd =
+                                        playlistTimeRange["latest_end_time"];
 
-                                        return Padding(
-                                          padding: const EdgeInsets.all(10),
-                                          child: ListTile(
-                                            // Subtitle is name + time range; a
-                                            // two-line tile is too short and the
-                                            // AnimatedSize above clips the rest.
-                                            isThreeLine: true,
-                                            trailing: SizedBox(
-                                              width: 48,
-                                              height: 48,
-                                              child: IconButton(
-                                                onPressed: () =>
-                                                    _deletePlaylist(playlistId),
-                                                icon: AppIcon(
-                                                  Icons.delete,
-                                                  size: 30,
-                                                  color: Color(0xffff3b30),
-                                                ),
-                                              ),
-                                            ),
-                                            onTap: () async {
-                                              await _openPlaylist(playlistId);
-                                              if (mounted) _refreshPlaylists();
-                                            },
-                                            title: Text(
-                                              formattedDate,
+                                    return Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: ListTile(
+                                        // Subtitle is name + time range; a
+                                        // two-line tile is too short and the
+                                        // AnimatedSize above clips the rest.
+                                        isThreeLine: true,
+                                        onTap: () async {
+                                          await _openPlaylist(playlistId);
+                                          if (mounted) _refreshPlaylists();
+                                        },
+                                        title: Text(
+                                          formattedDate,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .displaySmall!
+                                              .apply(fontWeightDelta: 1),
+                                        ),
+                                        leading: Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            0,
+                                            8,
+                                            8,
+                                            8,
+                                          ),
+                                          child: AppIcon(
+                                            Icons.calendar_month,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
+                                            size: 30,
+                                          ),
+                                        ),
+                                        subtitle: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            SizedBox(height: 10),
+                                            Text(
+                                              visiblePlaylists[index]["playlist_name"],
                                               style: Theme.of(context)
                                                   .textTheme
-                                                  .displaySmall!
-                                                  .apply(fontWeightDelta: 1),
+                                                  .bodyMedium,
+                                              textAlign: TextAlign.left,
                                             ),
-                                            leading: Padding(
-                                              padding:
-                                                  const EdgeInsets.fromLTRB(
-                                                    0,
-                                                    8,
-                                                    8,
-                                                    8,
-                                                  ),
-                                              child: AppIcon(
-                                                Icons.calendar_month,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                                size: 30,
-                                              ),
-                                            ),
-                                            subtitle: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
+                                            SizedBox(height: 4),
+                                            Row(
                                               children: [
-                                                SizedBox(height: 10),
                                                 Text(
-                                                  visiblePlaylists[index]["playlist_name"],
+                                                  earliestStart == null
+                                                      ? "--"
+                                                      : DateFormat(
+                                                          "HHmm",
+                                                        ).format(earliestStart),
                                                   style: Theme.of(context)
                                                       .textTheme
                                                       .bodyMedium,
-                                                  textAlign: TextAlign.left,
                                                 ),
-                                                SizedBox(height: 4),
-                                                Row(
-                                                  children: [
-                                                    Text(
-                                                      earliestStart == null
-                                                          ? "--"
-                                                          : DateFormat("HHmm")
-                                                                .format(
-                                                                  earliestStart,
-                                                                ),
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .bodyMedium,
-                                                    ),
-                                                    SizedBox(width: 6),
-                                                    SizedBox(
-                                                      width: 10,
-                                                      child: Divider(
-                                                        color: Theme.of(context)
-                                                            .colorScheme
-                                                            .onSurface,
-                                                        thickness: 1,
-                                                      ),
-                                                    ),
-                                                    SizedBox(width: 6),
-                                                    Text(
-                                                      latestEnd == null
-                                                          ? "--"
-                                                          : DateFormat(
-                                                              "HHmm",
-                                                            ).format(latestEnd),
-                                                      style: Theme.of(context)
-                                                          .textTheme
-                                                          .bodyMedium,
-                                                    ),
-                                                  ],
+                                                SizedBox(width: 6),
+                                                SizedBox(
+                                                  width: 10,
+                                                  child: Divider(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurface,
+                                                    thickness: 1,
+                                                  ),
+                                                ),
+                                                SizedBox(width: 6),
+                                                Text(
+                                                  latestEnd == null
+                                                      ? "--"
+                                                      : DateFormat("HHmm")
+                                                            .format(latestEnd),
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodyMedium,
                                                 ),
                                               ],
                                             ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ],
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
+                              ),
+                            ],
+                          ),
                         );
                       }),
                     );

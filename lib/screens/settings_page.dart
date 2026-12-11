@@ -1,3 +1,4 @@
+import 'package:daylist/components/app_snack_bar.dart';
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/profile_avatar.dart';
@@ -60,12 +61,9 @@ class SettingsPage extends StatelessWidget {
                         'Saving the dark mode preference failed: $error',
                       );
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Could not save your appearance setting.',
-                          ),
-                        ),
+                      showAppSnackBar(
+                        context,
+                        'Could not save your appearance setting.',
                       );
                     }
                   },

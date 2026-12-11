@@ -1,3 +1,4 @@
+import 'package:daylist/components/app_snack_bar.dart';
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/profile_avatar.dart';
@@ -87,26 +88,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
     }
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-          ),
-          content: Text(
-            message,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-          ),
-        ),
-      );
-  }
+  void _showMessage(String message) => showAppSnackBar(context, message);
 
   List<String> _dateSummary(BlendConnection invitation) {
     if (invitation.selectedDates.isEmpty) return ['No dates specified'];

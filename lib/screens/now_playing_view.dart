@@ -1,3 +1,4 @@
+import 'package:daylist/components/app_snack_bar.dart';
 import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/utils/icons_list.dart';
@@ -199,11 +200,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     if (_isSaving) return;
     final eventName = eventNameController.text.trim();
     if (eventName.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Event title cannot be empty.')),
-        );
+      showAppSnackBar(context, 'Event title cannot be empty.');
       return;
     }
 
@@ -218,11 +215,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     final startTime = at(_editingStartTime);
     final endTime = at(_editingEndTime);
     if (!startTime.isBefore(endTime)) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('End time must be after start time.')),
-        );
+      showAppSnackBar(context, 'End time must be after start time.');
       return;
     }
 
@@ -249,21 +242,14 @@ class _NowPlayingViewState extends State<NowPlayingView> {
         _currentEvent['end_time'] = endTime.toIso8601String();
         _isEditing = false;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Event details saved.')));
+      showAppSnackBar(context, 'Event details saved.');
     } catch (error) {
       debugPrint('Saving event details failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not save event details. ${userFacingError(error)}',
-            ),
-          ),
-        );
+      showAppSnackBar(
+        context,
+        'Could not save event details. ${userFacingError(error)}',
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -362,10 +348,8 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     return Hero(
       tag: tag,
       flightShuttleBuilder: listColor == null
-          ? (_, _, _, _, _) => GlassLens(
-              style: cardStyle,
-              child: const SizedBox.expand(),
-            )
+          ? (_, _, _, _, _) =>
+                GlassLens(style: cardStyle, child: const SizedBox.expand())
           : cardHeroShuttle(
               listColor: listColor,
               detailColor: detailCardColor(context),

@@ -1,5 +1,7 @@
+import 'package:daylist/components/app_snack_bar.dart';
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:daylist/components/glass.dart';
+
 import 'dart:async';
 
 import 'package:daylist/components/app_icon.dart';
@@ -161,9 +163,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showInfo(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showAppSnackBar(context, message);
   }
 
   Future<void> _editAvatar(Profile profile) async {
@@ -213,12 +213,9 @@ class _ProfilePageState extends State<ProfilePage> {
     } catch (error) {
       debugPrint('Saving profile icon failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not save your profile icon. ${userFacingError(error)}',
-          ),
-        ),
+      showAppSnackBar(
+        context,
+        'Could not save your profile icon. ${userFacingError(error)}',
       );
     } finally {
       if (mounted) setState(() => _isSavingAvatar = false);
@@ -583,8 +580,7 @@ class _ProfilePageState extends State<ProfilePage> {
     } on AuthException catch (error) {
       debugPrint('Sign out failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(userFacingError(error))));
+      showAppSnackBar(context, userFacingError(error));
     }
   }
 
@@ -617,31 +613,7 @@ class _ProfilePageState extends State<ProfilePage> {
         'Supabase Edge Function logs.';
   }
 
-  void _showAccountMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          elevation: 8,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-          ),
-          content: Row(
-            children: [
-              const AppIcon(Icons.error_outline, color: Colors.redAccent),
-              const SizedBox(width: 12),
-              Expanded(child: Text(message)),
-            ],
-          ),
-        ),
-      );
-  }
+  void _showAccountMessage(String message) => showAppSnackBar(context, message);
 
   Future<void> _confirmDeleteAccount() async {
     final confirmed = await showDialog<bool>(

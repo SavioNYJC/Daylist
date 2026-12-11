@@ -1,3 +1,4 @@
+import 'package:daylist/components/app_snack_bar.dart';
 import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/event_icon_picker.dart';
@@ -205,9 +206,11 @@ class _NewEventSheetState extends State<_NewEventSheet> {
       final message = error is EventTimeOverlapException
           ? 'This event overlaps with another event in this playlist.'
           : userFacingError(error);
-      _scaffoldMessengerKey.currentState!
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+      showAppSnackBar(
+        context,
+        message,
+        messenger: _scaffoldMessengerKey.currentState,
+      );
     }
   }
 

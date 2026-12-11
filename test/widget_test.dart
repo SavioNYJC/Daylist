@@ -1053,13 +1053,49 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Delete playlist permanently'));
+    // Past playlists: swipe left to delete, confirm, then the Undo window.
+    await tester.drag(find.text('Yesterday'), const Offset(-500, 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete permanently'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
 
-    expect(archiveService.deletedPlaylistId, 'past-playlist');
+    expect(find.text('Playlist deleted'), findsOneWidget);
     expect(find.text('No archived playlists.'), findsOneWidget);
+    expect(archiveService.deletedPlaylistId, isNull);
+
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(archiveService.deletedPlaylistId, 'past-playlist');
+  });
+
+  testWidgets('undoing an archived playlist deletion keeps it', (
+    WidgetTester tester,
+  ) async {
+    final archiveService = _TestArchiveService(
+      playlists: [
+        {
+          'id': 'past-playlist',
+          'date': '2026-12-01',
+          'playlist_name': 'Yesterday',
+        },
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: ArchivedPlaylistsPage(archiveService: archiveService)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.text('Yesterday'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(archiveService.deletedPlaylistId, isNull);
   });
 
   testWidgets('archived blends can be deleted from only this account', (
