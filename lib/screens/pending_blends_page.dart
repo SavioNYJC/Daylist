@@ -1,4 +1,5 @@
 import 'package:daylist/components/profile_avatar.dart';
+import 'package:daylist/components/centered_refresh_indicator.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/themes.dart';
@@ -166,7 +167,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
 
               final data = snapshot.data ?? const BlendHomeData();
               if (data.incoming.isEmpty && data.outgoing.isEmpty) {
-                return RefreshIndicator(
+                return CenteredRefreshIndicator(
                   onRefresh: _refreshPending,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -209,7 +210,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                 );
               }
 
-              return RefreshIndicator(
+              return CenteredRefreshIndicator(
                 onRefresh: _refreshPending,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
