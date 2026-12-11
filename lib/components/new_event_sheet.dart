@@ -206,11 +206,7 @@ class _NewEventSheetState extends State<_NewEventSheet> {
       final message = error is EventTimeOverlapException
           ? 'This event overlaps with another event in this playlist.'
           : userFacingError(error);
-      showAppSnackBar(
-        context,
-        message,
-        messenger: _scaffoldMessengerKey.currentState,
-      );
+      showAppSnackBar(context, message);
     }
   }
 

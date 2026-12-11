@@ -161,6 +161,11 @@ class MyApp extends StatelessWidget {
       title: 'Daylist',
       navigatorKey: _appNavigatorKey,
       navigatorObservers: [_routeTransitionObserver],
+      // Android's stretch overscroll moves scrolling content into its own
+      // layer, where glass can't see behind it and renders black.
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        overscroll: false,
+      ),
       theme: appTheme,
       builder: (context, child) => ValueListenableBuilder<bool>(
         valueListenable: isDarkModeEnabled,

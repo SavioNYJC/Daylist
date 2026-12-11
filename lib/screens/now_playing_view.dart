@@ -621,6 +621,8 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                   child: _isEditing
                                       ? SizedBox.shrink()
                                       : GlassLens(
+                                          flat:
+                                              true, // sits on the card's glass
                                           style: isDarkMode
                                               ? glassButtonStyle.copyWith(
                                                   color: const Color(
@@ -647,6 +649,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                     : SizedBox.shrink(),
                                 Expanded(
                                   child: GlassButton(
+                                    flat: true, // sits on the card's glass
                                     style: glassButtonStyle,
                                     onPressed: _isSavingCompletion
                                         ? null
@@ -699,6 +702,8 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                   child: _isEditing
                                       ? SizedBox.shrink()
                                       : GlassLens(
+                                          flat:
+                                              true, // sits on the card's glass
                                           style: isDarkMode
                                               ? glassButtonStyle.copyWith(
                                                   color: const Color(
@@ -736,6 +741,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                           children: [
                                             Expanded(
                                               child: GlassButton(
+                                                flat: true, // sits on the card's glass
                                                 style: glassButtonStyle,
                                                 onPressed: _isSaving
                                                     ? null

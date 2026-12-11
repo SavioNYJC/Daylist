@@ -948,22 +948,25 @@ class _HomePageState extends State<HomePage> {
           children: [
             SizedBox(
               height: 160,
-              child: ListView.separated(
-                itemCount: upcomingBlends.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final connection = upcomingBlends[index];
-                  return AcceptedBlendCard(
-                    connection: connection,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        CupertinoPageRoute<void>(
-                          builder: (_) => BlendPage(connection: connection),
-                        ),
-                      );
-                    },
-                  );
-                },
+              // The blend cards share one screen copy.
+              child: GlassGroup(
+                child: ListView.separated(
+                  itemCount: upcomingBlends.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final connection = upcomingBlends[index];
+                    return AcceptedBlendCard(
+                      connection: connection,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          CupertinoPageRoute<void>(
+                            builder: (_) => BlendPage(connection: connection),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
               ),
             ),
             SizedBox(height: 40),

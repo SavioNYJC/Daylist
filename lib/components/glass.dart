@@ -10,26 +10,43 @@ import 'package:material_ui/material_ui.dart';
 /// on both pages does a full-screen pass per frame, which is what made
 /// transitions stutter. At opacity 0 the lens skips that pass entirely,
 /// and the widget tree never changes, so children (heroes, ink) keep state.
+///
+/// Cost when it is live: each lens copies the whole screen behind it every
+/// frame, and its blur doubles that. So every lens shares a copy:
+/// neighbouring lenses through a [GlassGroup], a lone one through a batch of
+/// its own (which still folds the blur into the single pass). A lens on top
+/// of another lens stays flat: glass on glass would need its own copies and
+/// is barely visible through the tint below.
 class GlassLens extends StatelessWidget {
   const GlassLens({
     super.key,
     this.style = const LiquidGlassStyle(),
     this.child,
+    this.flat = false,
   });
 
   final LiquidGlassStyle style;
   final Widget? child;
 
+  /// Always draw the flat tint. For glass laid over other glass (but not
+  /// inside it, which is detected automatically).
+  final bool flat;
+
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
+    final nested =
+        flat ||
+        context.dependOnInheritedWidgetOfExactType<_InsideGlass>() != null;
+    final lens = ValueListenableBuilder<bool>(
       valueListenable: routeTransitionActive,
       builder: (context, transitioning, _) {
         // Also flat under a sheet or dialog: the glass is behind the
         // barrier there, and the keyboard animating in the sheet would
         // otherwise make every lens below re-read the screen each frame.
         final paused =
-            transitioning || !(ModalRoute.isCurrentOf(context) ?? true);
+            nested ||
+            transitioning ||
+            !(ModalRoute.isCurrentOf(context) ?? true);
         return TweenAnimationBuilder<double>(
           tween: Tween(end: paused ? 0 : 1),
           // Off instantly when a transition starts; fade back in afterwards.
@@ -54,7 +71,7 @@ class GlassLens extends StatelessWidget {
                       color: tint.withValues(alpha: tint.a * (1 - glass)),
                     ),
                   ),
-                  child ?? const SizedBox.shrink(),
+                  _InsideGlass(child: child ?? const SizedBox.shrink()),
                 ],
               ),
             );
@@ -62,12 +79,40 @@ class GlassLens extends StatelessWidget {
         );
       },
     );
+    if (nested || LiquidGlassBatch.backdropIdOf(context) != null) return lens;
+    return GlassGroup(child: lens);
   }
 
   static Color _defaultTint(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
       ? const Color(0x33FFFFFF)
       : const Color(0x55FFFFFF);
+}
+
+/// Lets every [GlassLens] below share one copy of the screen per frame
+/// instead of taking one each.
+///
+/// Only for lenses that sit side by side: a member can't see glass or
+/// anything else painted after the first member, so don't put lenses that
+/// overlap other painted layers (like an app bar over a list) in one group.
+class GlassGroup extends StatelessWidget {
+  const GlassGroup({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LiquidGlassBatch(
+    // Blur rides inside the shader pass, so the group costs one read.
+    mode: LiquidGlassBatchMode.singlePass,
+    child: child,
+  );
+}
+
+class _InsideGlass extends InheritedWidget {
+  const _InsideGlass({required super.child});
+
+  @override
+  bool updateShouldNotify(_InsideGlass oldWidget) => false;
 }
 
 /// [LiquidGlassButton] built on [GlassLens], so it also goes flat during
@@ -80,7 +125,11 @@ class GlassButton extends StatelessWidget {
     this.width,
     this.height = 48,
     this.style,
+    this.flat = false,
   });
+
+  /// See [GlassLens.flat].
+  final bool flat;
 
   final VoidCallback? onPressed;
   final Widget child;
@@ -98,6 +147,7 @@ class GlassButton extends StatelessWidget {
       width: width,
       height: height,
       child: GlassLens(
+        flat: flat,
         style: resolved.copyWith(shape: shape),
         child: Material(
           color: Colors.transparent,

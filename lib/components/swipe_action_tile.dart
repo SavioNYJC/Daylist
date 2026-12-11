@@ -87,7 +87,11 @@ class _SwipeActionTileState extends State<SwipeActionTile> {
       confirmDismiss: (direction) async =>
           await _actionFor(direction)?.confirm?.call() ?? true,
       onDismissed: (direction) => _actionFor(direction)?.onSwiped(),
-      background: _background(right ?? left!, Alignment.centerLeft),
+      // The icon sits on the side the row uncovers, so it shows as soon as
+      // the swipe starts: right-swipe actions on the left, left on the right.
+      background: right != null
+          ? _background(right, Alignment.centerLeft)
+          : _background(left!, Alignment.centerRight),
       secondaryBackground: right != null && left != null
           ? _background(left, Alignment.centerRight)
           : null,
@@ -110,10 +114,11 @@ class _SwipeActionTileState extends State<SwipeActionTile> {
           alignment: alignment,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            color: action.color.withValues(alpha: reached ? 1 : 0.55),
+            color: action.color.withValues(alpha: reached ? 1 : 0.8),
           ),
           child: AnimatedScale(
-            scale: reached ? 1.15 : 0.75 + 0.25 * progress,
+            // Full size from the first pixel; pops once letting go acts.
+            scale: reached ? 1.15 : 0.9 + 0.1 * progress,
             duration: const Duration(milliseconds: 180),
             curve: reached ? Curves.easeOutBack : Curves.easeOut,
             child: Row(

@@ -702,74 +702,80 @@ class _PlaylistState extends State<Playlist> {
             : const Offset(0, 0.6),
         duration: const Duration(milliseconds: 380),
         curve: Curves.easeOutCubic,
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 20),
-                child: GlassButton(
-                  height: 72,
-                  // Same glass as the Now playing card below it.
-                  style: glassCardStyleFor(context),
-                  onPressed: _createEvent,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 20,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppIcon(Icons.add, size: 30),
-                        const SizedBox(width: 10),
-                        Text(
-                          'New',
-                          style: Theme.of(context).textTheme.displayMedium,
-                        ),
-                      ],
+        // New button + Now playing card share one screen copy.
+        child: GlassGroup(
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 20),
+                  child: GlassButton(
+                    height: 72,
+                    // Same glass as the Now playing card below it.
+                    style: glassCardStyleFor(context),
+                    onPressed: _createEvent,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 20,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AppIcon(Icons.add, size: 30),
+                          const SizedBox(width: 10),
+                          Text(
+                            'New',
+                            style: Theme.of(context).textTheme.displayMedium,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            NowPlayingCard(
-              heroTag: nowPlayingId == null
-                  ? null
-                  : 'now-playing-card-$nowPlayingId',
-              eventNameHeroTag: nowPlayingId == null
-                  ? null
-                  : 'now-playing-card-event-name-$nowPlayingId',
-              eventIconHeroTag: nowPlayingId == null
-                  ? null
-                  : 'now-playing-card-icon-$nowPlayingId',
-              eventName: nowPlaying?['event_name'] as String?,
-              eventIcon: nowPlaying == null
-                  ? null
-                  : eventIconForCodepoint(nowPlaying['icon_codepoint'] as int?),
-              startTime: nowPlaying == null ? null : eventStart(nowPlaying),
-              endTime: nowPlaying == null ? null : eventEnd(nowPlaying),
-              onPrevious: visibleEvents.length > 1
-                  ? () => _stepNowPlaying(-1)
-                  : null,
-              onNext: visibleEvents.length > 1
-                  ? () => _stepNowPlaying(1)
-                  : null,
-              onOpenEvent: nowPlayingId == null
-                  ? null
-                  : () => _scrollToEvent(nowPlayingId),
-              onTap: nowPlaying == null
-                  ? null
-                  : () => _openNowPlaying(
-                      nowPlaying!,
-                      isEditing: false,
-                      heroTag: 'now-playing-card-$nowPlayingId',
-                      nameHeroTag: 'now-playing-card-event-name-$nowPlayingId',
-                      iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
-                    ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              NowPlayingCard(
+                heroTag: nowPlayingId == null
+                    ? null
+                    : 'now-playing-card-$nowPlayingId',
+                eventNameHeroTag: nowPlayingId == null
+                    ? null
+                    : 'now-playing-card-event-name-$nowPlayingId',
+                eventIconHeroTag: nowPlayingId == null
+                    ? null
+                    : 'now-playing-card-icon-$nowPlayingId',
+                eventName: nowPlaying?['event_name'] as String?,
+                eventIcon: nowPlaying == null
+                    ? null
+                    : eventIconForCodepoint(
+                        nowPlaying['icon_codepoint'] as int?,
+                      ),
+                startTime: nowPlaying == null ? null : eventStart(nowPlaying),
+                endTime: nowPlaying == null ? null : eventEnd(nowPlaying),
+                onPrevious: visibleEvents.length > 1
+                    ? () => _stepNowPlaying(-1)
+                    : null,
+                onNext: visibleEvents.length > 1
+                    ? () => _stepNowPlaying(1)
+                    : null,
+                onOpenEvent: nowPlayingId == null
+                    ? null
+                    : () => _scrollToEvent(nowPlayingId),
+                onTap: nowPlaying == null
+                    ? null
+                    : () => _openNowPlaying(
+                        nowPlaying!,
+                        isEditing: false,
+                        heroTag: 'now-playing-card-$nowPlayingId',
+                        nameHeroTag:
+                            'now-playing-card-event-name-$nowPlayingId',
+                        iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

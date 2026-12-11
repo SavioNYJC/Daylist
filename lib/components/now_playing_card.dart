@@ -125,6 +125,7 @@ class NowPlayingCard extends StatelessWidget {
                 Row(
                   children: [
                     GlassLens(
+                      flat: true, // sits on the card's glass
                       style: isDarkMode
                           ? glassButtonStyle.copyWith(
                               color: const Color(0xFF34323D),
@@ -138,6 +139,7 @@ class NowPlayingCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     GlassLens(
+                      flat: true, // sits on the card's glass
                       style: isDarkMode
                           ? glassButtonStyle.copyWith(
                               color: const Color(0xFF34323D),

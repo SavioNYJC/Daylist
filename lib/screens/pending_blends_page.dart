@@ -200,42 +200,47 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
 
               return CenteredRefreshIndicator(
                 onRefresh: _refreshPending,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                  children: [
-                    const Text(
-                      'Review the blend requests you have received and sent.',
-                      style: TextStyle(fontSize: AppFontSize.body),
-                    ),
-                    const SizedBox(height: 22),
-                    if (data.incoming.isNotEmpty) ...[
-                      _SectionHeading(
-                        title: 'Received',
-                        count: data.incoming.length,
+                // The invitation cards share one screen copy.
+                child: GlassGroup(
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                    children: [
+                      const Text(
+                        'Review the blend requests you have received and sent.',
+                        style: TextStyle(fontSize: AppFontSize.body),
                       ),
-                      for (final invitation in data.incoming)
-                        _IncomingInvitationCard(
-                          invitation: invitation,
-                          isResponding: _isResponding,
-                          dateSummary: _dateSummary(invitation),
-                          onAccept: () => _respond(invitation, accept: true),
-                          onDecline: () => _respond(invitation, accept: false),
+                      const SizedBox(height: 22),
+                      if (data.incoming.isNotEmpty) ...[
+                        _SectionHeading(
+                          title: 'Received',
+                          count: data.incoming.length,
                         ),
-                    ],
-                    if (data.outgoing.isNotEmpty) ...[
-                      if (data.incoming.isNotEmpty) const SizedBox(height: 14),
-                      _SectionHeading(
-                        title: 'Sent',
-                        count: data.outgoing.length,
-                      ),
-                      for (final invitation in data.outgoing)
-                        _OutgoingInvitationCard(
-                          invitation: invitation,
-                          dates: _dateSummary(invitation),
+                        for (final invitation in data.incoming)
+                          _IncomingInvitationCard(
+                            invitation: invitation,
+                            isResponding: _isResponding,
+                            dateSummary: _dateSummary(invitation),
+                            onAccept: () => _respond(invitation, accept: true),
+                            onDecline: () =>
+                                _respond(invitation, accept: false),
+                          ),
+                      ],
+                      if (data.outgoing.isNotEmpty) ...[
+                        if (data.incoming.isNotEmpty)
+                          const SizedBox(height: 14),
+                        _SectionHeading(
+                          title: 'Sent',
+                          count: data.outgoing.length,
                         ),
+                        for (final invitation in data.outgoing)
+                          _OutgoingInvitationCard(
+                            invitation: invitation,
+                            dates: _dateSummary(invitation),
+                          ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               );
             },
