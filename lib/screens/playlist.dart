@@ -1,3 +1,5 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
+import 'package:daylist/components/glass.dart';
 import 'dart:async';
 
 import 'package:daylist/components/app_icon.dart';
@@ -15,7 +17,6 @@ import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:intl/intl.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
 export 'package:daylist/services/playlist_event_service.dart'
@@ -99,7 +100,7 @@ class _PlaylistState extends State<Playlist> {
     ).wait;
     // Building the list mid-slide makes the page transition stutter, so the
     // data is applied once the route has finished animating in.
-    await _routeTransitionDone();
+    await routeTransitionsSettled();
     if (!mounted) return;
     setState(() {
       _playlistDate = date;
@@ -110,21 +111,6 @@ class _PlaylistState extends State<Playlist> {
       _nowPlayingEventId = _eventIdForNow();
     });
     _scheduleNowPlayingUpdate();
-  }
-
-  Future<void> _routeTransitionDone() async {
-    if (!mounted) return;
-    final animation = ModalRoute.of(context)?.animation;
-    if (animation == null || !animation.isAnimating) return;
-    final done = Completer<void>();
-    void listener(AnimationStatus status) {
-      if (status.isAnimating) return;
-      animation.removeStatusListener(listener);
-      done.complete();
-    }
-
-    animation.addStatusListener(listener);
-    await done.future;
   }
 
   void _refreshEvents() {
@@ -460,7 +446,7 @@ class _PlaylistState extends State<Playlist> {
               ? null
               : DateFormat('dd MMMM').format(_playlistDate!),
           translucent: true,
-          action: LiquidGlassLens(child: _buildOrderButton(context)),
+          action: GlassLens(child: _buildOrderButton(context)),
         ),
         body: FutureBuilder(
           future: _eventsFuture,
@@ -735,7 +721,7 @@ class _PlaylistState extends State<Playlist> {
                 alignment: Alignment.centerRight,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 20),
-                  child: LiquidGlassButton(
+                  child: GlassButton(
                     height: 72,
                     style: glassButtonStyle,
                     onPressed: _createEvent,

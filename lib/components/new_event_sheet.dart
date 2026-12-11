@@ -1,3 +1,4 @@
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/event_icon_picker.dart';
 import 'package:daylist/components/event_location_picker.dart';
@@ -6,7 +7,6 @@ import 'package:daylist/utils/add_content.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
 import 'package:intl/intl.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shows the "Create new event" sheet. Completes with true once an event
@@ -301,7 +301,7 @@ class _NewEventSheetState extends State<_NewEventSheet> {
                   decoration: _decoration('Add notes...'),
                 ),
                 const SizedBox(height: 20),
-                LiquidGlassButton(
+                GlassButton(
                   height: 64,
                   width: MediaQuery.sizeOf(context).width - 40,
                   style: glassButtonStyle,

@@ -1,3 +1,5 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
+import 'package:daylist/components/glass.dart';
 import 'dart:async';
 
 import 'package:daylist/components/accepted_blend_card.dart';
@@ -15,7 +17,6 @@ import 'package:daylist/utils/calendar_date.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -458,7 +459,7 @@ class _HomePageState extends State<HomePage> {
                 ),
                 SizedBox(height: 20),
 
-                LiquidGlassButton(
+                GlassButton(
                   height: 64,
                   width: MediaQuery.of(context).size.width - 40,
                   style: glassButtonStyle,
@@ -515,7 +516,9 @@ class _HomePageState extends State<HomePage> {
         builder: (_) => PendingBlendsPage(blendLoader: widget.blendLoader),
       ),
     );
-    // Invitations may have been accepted or declined there.
+    // Invitations may have been accepted or declined there. Refresh once
+    // the slide back has finished so the rebuild doesn't land mid-slide.
+    await routeTransitionsSettled();
     if (mounted) _refreshBlends();
   }
 
@@ -806,35 +809,28 @@ class _HomePageState extends State<HomePage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        AnimatedSize(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.bottomLeft,
-          child: _isActionMenuOpen
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    QuickActionButton(
-                      key: const ValueKey('new-playlist-action'),
-                      label: 'New playlist',
-                      icon: Icons.playlist_add,
-                      onTap: _openNewPlaylist,
-                    ),
-                    QuickActionButton(
-                      key: const ValueKey('pending-blends-action'),
-                      label: 'Pending blends',
-                      icon: Icons.notifications_none,
-                      onTap: _openPendingBlends,
-                    ),
-                    QuickActionButton(
-                      key: const ValueKey('new-blend-action'),
-                      label: 'New blend',
-                      icon: Icons.add,
-                      onTap: _isInviting ? null : _inviteBlend,
-                    ),
-                  ],
-                )
-              : const SizedBox(width: 1, height: 0),
+        QuickActionMenu(
+          open: _isActionMenuOpen,
+          children: [
+            QuickActionButton(
+              key: const ValueKey('new-playlist-action'),
+              label: 'New playlist',
+              icon: Icons.playlist_add,
+              onTap: _openNewPlaylist,
+            ),
+            QuickActionButton(
+              key: const ValueKey('pending-blends-action'),
+              label: 'Pending blends',
+              icon: Icons.notifications_none,
+              onTap: _openPendingBlends,
+            ),
+            QuickActionButton(
+              key: const ValueKey('new-blend-action'),
+              label: 'New blend',
+              icon: Icons.add,
+              onTap: _isInviting ? null : _inviteBlend,
+            ),
+          ],
         ),
         const SizedBox(height: 10),
         FloatingActionButton(

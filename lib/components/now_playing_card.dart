@@ -1,6 +1,6 @@
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/transitions/hero_shuttles.dart';
@@ -55,7 +55,7 @@ class NowPlayingCard extends StatelessWidget {
           Positioned.fill(
             child: withHero(
               heroTag,
-              LiquidGlassLens(
+              GlassLens(
                 style: glassCardStyleFor(context),
                 child: const SizedBox.expand(),
               ),
@@ -124,7 +124,7 @@ class NowPlayingCard extends StatelessWidget {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    LiquidGlassLens(
+                    GlassLens(
                       style: isDarkMode
                           ? glassButtonStyle.copyWith(
                               color: const Color(0xFF34323D),
@@ -137,7 +137,7 @@ class NowPlayingCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    LiquidGlassLens(
+                    GlassLens(
                       style: isDarkMode
                           ? glassButtonStyle.copyWith(
                               color: const Color(0xFF34323D),

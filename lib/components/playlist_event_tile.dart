@@ -1,3 +1,4 @@
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/event_completion_icon.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
@@ -6,7 +7,6 @@ import 'package:daylist/transitions/hero_shuttles.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the event in the now playing view. The tags name this row's
@@ -76,7 +76,7 @@ class PlaylistEventTile extends StatelessWidget {
           Positioned.fill(
             child: Hero(
               tag: 'floating-playlist-event-$_id',
-              child: LiquidGlassLens(
+              child: GlassLens(
                 style: opaqueCardStyleFor(context),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 350),
@@ -236,7 +236,7 @@ class PlaylistEventTile extends StatelessWidget {
 
   Widget _buildMenu(BuildContext context) {
     final description = event['description'] as String?;
-    return LiquidGlassLens(
+    return GlassLens(
       style: opaqueCardStyleFor(context),
       child: Padding(
         padding: const EdgeInsets.all(16),

@@ -1,10 +1,11 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/components/centered_refresh_indicator.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:daylist/components/app_icon.dart';
@@ -26,7 +27,9 @@ class PendingBlendsPage extends StatefulWidget {
 }
 
 class _PendingBlendsPageState extends State<PendingBlendsPage> {
-  late Future<BlendHomeData> _pendingFuture = _loadPending();
+  late Future<BlendHomeData> _pendingFuture = afterRouteTransitions(
+    _loadPending(),
+  );
   bool _isResponding = false;
 
   BlendService get _blendService => BlendService(Supabase.instance.client);
@@ -317,7 +320,7 @@ class _IncomingInvitationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: LiquidGlassLens(
+      child: GlassLens(
         style: Theme.of(context).brightness == Brightness.dark
             ? opaqueCardStyleFor(context)
             : glassCardStyle,
@@ -415,7 +418,7 @@ class _OutgoingInvitationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: LiquidGlassLens(
+      child: GlassLens(
         style: Theme.of(context).brightness == Brightness.dark
             ? glassButtonStyle.copyWith(color: const Color(0xFF34323D))
             : glassButtonStyle,

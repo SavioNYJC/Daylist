@@ -1,7 +1,7 @@
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/app_icon.dart';
 
@@ -56,7 +56,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
               child: Row(
                 children: [
                   const Spacer(),
-                  LiquidGlassLens(
+                  GlassLens(
                     child: IconButton(
                       onPressed: () {
                         Navigator.of(context).push(
@@ -91,7 +91,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                     Expanded(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 120),
-                        child: LiquidGlassLens(
+                        child: GlassLens(
                           style: isDarkMode
                               ? glassCardStyle.copyWith(
                                   color: const Color(0xEE202027),

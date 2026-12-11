@@ -50,3 +50,89 @@ class QuickActionButton extends StatelessWidget {
     );
   }
 }
+
+/// The quick actions above the + button. Opening staggers them up from the
+/// button; closing plays the same animation backwards. Only opacity and
+/// transforms animate, so nothing around the menu re-lays out.
+class QuickActionMenu extends StatefulWidget {
+  const QuickActionMenu({
+    super.key,
+    required this.open,
+    required this.children,
+  });
+
+  final bool open;
+
+  /// Top to bottom; the bottom one is nearest the + button.
+  final List<Widget> children;
+
+  @override
+  State<QuickActionMenu> createState() => _QuickActionMenuState();
+}
+
+class _QuickActionMenuState extends State<QuickActionMenu>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+    value: widget.open ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(QuickActionMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.open != oldWidget.open) {
+      widget.open ? _controller.forward() : _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.children.length;
+    return IgnorePointer(
+      ignoring: !widget.open,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < count; i++)
+            _item(widget.children[i], fromButton: count - 1 - i, count: count),
+        ],
+      ),
+    );
+  }
+
+  Widget _item(Widget child, {required int fromButton, required int count}) {
+    // Nearest the button moves first on open (and so last on close).
+    const step = 0.18;
+    final start = fromButton * step;
+    final animation = CurvedAnimation(
+      parent: _controller,
+      curve: Interval(
+        start,
+        start + (1 - step * (count - 1)),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.4),
+          end: Offset.zero,
+        ).animate(animation),
+        child: ScaleTransition(
+          scale: Tween(begin: 0.85, end: 1.0).animate(animation),
+          alignment: Alignment.centerRight,
+          child: child,
+        ),
+      ),
+    );
+  }
+}

@@ -1,3 +1,4 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
@@ -125,6 +126,8 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
+final _routeTransitionObserver = RouteTransitionObserver();
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key, this.home});
 
@@ -135,6 +138,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Daylist',
       navigatorKey: _appNavigatorKey,
+      navigatorObservers: [_routeTransitionObserver],
       theme: appTheme,
       builder: (context, child) => ValueListenableBuilder<bool>(
         valueListenable: isDarkModeEnabled,

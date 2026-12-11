@@ -1,3 +1,4 @@
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
@@ -361,7 +362,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     return Hero(
       tag: tag,
       flightShuttleBuilder: listColor == null
-          ? (_, _, _, _, _) => LiquidGlassLens(
+          ? (_, _, _, _, _) => GlassLens(
               style: cardStyle,
               child: const SizedBox.expand(),
             )
@@ -406,7 +407,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: CustomAppbar(
         title: "Now Playing",
-        action: LiquidGlassLens(
+        action: GlassLens(
           child: IconButton(
             tooltip: _isEditing ? 'Save event details' : 'Edit event details',
             onPressed: _isSaving
@@ -438,7 +439,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                     children: [
                       Positioned.fill(
                         child: _withHero(
-                          LiquidGlassLens(
+                          GlassLens(
                             style: cardStyle,
                             child: const SizedBox.expand(),
                           ),
@@ -635,7 +636,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                   transitionBuilder: _leftSkipTransitionBuilder,
                                   child: _isEditing
                                       ? SizedBox.shrink()
-                                      : LiquidGlassLens(
+                                      : GlassLens(
                                           style: isDarkMode
                                               ? glassButtonStyle.copyWith(
                                                   color: const Color(
@@ -661,7 +662,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                     ? const SizedBox(width: 16)
                                     : SizedBox.shrink(),
                                 Expanded(
-                                  child: LiquidGlassButton(
+                                  child: GlassButton(
                                     style: glassButtonStyle,
                                     onPressed: _isSavingCompletion
                                         ? null
@@ -713,7 +714,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                       _rightSkipTransitionBuilder,
                                   child: _isEditing
                                       ? SizedBox.shrink()
-                                      : LiquidGlassLens(
+                                      : GlassLens(
                                           style: isDarkMode
                                               ? glassButtonStyle.copyWith(
                                                   color: const Color(
@@ -750,7 +751,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                         Row(
                                           children: [
                                             Expanded(
-                                              child: LiquidGlassButton(
+                                              child: GlassButton(
                                                 style: glassButtonStyle,
                                                 onPressed: _isSaving
                                                     ? null
@@ -784,7 +785,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                   duration: _editAnimationDuration,
                   curve: Curves.easeInOut,
                   alignment: Alignment.topCenter,
-                  child: LiquidGlassLens(
+                  child: GlassLens(
                     style: cardStyle,
                     child: Padding(
                       padding: const EdgeInsets.all(20),

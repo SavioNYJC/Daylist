@@ -1,3 +1,4 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/custom_app_bar.dart';
@@ -24,7 +25,9 @@ class _ArchivedPlaylistsPageState extends State<ArchivedPlaylistsPage> {
   @override
   void initState() {
     super.initState();
-    _playlistsFuture = widget.archiveService.loadArchivedPlaylists();
+    _playlistsFuture = afterRouteTransitions(
+      widget.archiveService.loadArchivedPlaylists(),
+    );
   }
 
   Future<void> _deletePlaylist(Map<String, dynamic> playlist) async {

@@ -1,3 +1,4 @@
+import 'package:daylist/components/glass.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -6,7 +7,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/app_icon.dart';
 
@@ -451,7 +451,7 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  LiquidGlassButton(
+                  GlassButton(
                     height: 56,
                     width: 56,
                     style: glassButtonStyle,
@@ -470,7 +470,7 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              LiquidGlassButton(
+              GlassButton(
                 height: 64,
                 width: MediaQuery.sizeOf(context).width - 32,
                 style: glassButtonStyle,

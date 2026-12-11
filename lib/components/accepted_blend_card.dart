@@ -1,7 +1,7 @@
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/themes.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/app_icon.dart';
 
@@ -24,7 +24,7 @@ class AcceptedBlendCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final isDarkMode = theme.brightness == Brightness.dark;
 
-    return LiquidGlassLens(
+    return GlassLens(
       style: isDarkMode ? opaqueCardStyleFor(context) : glassCardStyle,
       child: InkWell(
         onTap: onTap,

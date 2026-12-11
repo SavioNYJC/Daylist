@@ -1,3 +1,4 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/screens/archive_page.dart';
@@ -101,7 +102,7 @@ class _AccountTile extends StatefulWidget {
 }
 
 class _AccountTileState extends State<_AccountTile> {
-  late Future<Profile?> _profile = _load();
+  late Future<Profile?> _profile = afterRouteTransitions(_load());
 
   Future<Profile?> _load() => (widget.profileLoader ?? loadCurrentProfile)();
 
@@ -130,7 +131,9 @@ class _AccountTileState extends State<_AccountTile> {
             builder: (_) => ProfilePage(profileLoader: widget.profileLoader),
           ),
         );
-        // Pick up a profile icon changed on the profile page.
+        // Pick up a profile icon changed on the profile page, once the
+        // slide back has finished.
+        await routeTransitionsSettled();
         if (!mounted) return;
         if (widget.profileLoader == null &&
             Supabase.instance.client.auth.currentUser == null) {

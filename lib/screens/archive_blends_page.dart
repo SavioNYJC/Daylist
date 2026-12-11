@@ -1,3 +1,4 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/custom_app_bar.dart';
@@ -26,7 +27,9 @@ class _ArchivedBlendsPageState extends State<ArchivedBlendsPage> {
   @override
   void initState() {
     super.initState();
-    _blendsFuture = widget.archiveService.loadArchivedBlends();
+    _blendsFuture = afterRouteTransitions(
+      widget.archiveService.loadArchivedBlends(),
+    );
   }
 
   String _blendKey(BlendConnection connection) =>

@@ -1,3 +1,5 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
+import 'package:daylist/components/glass.dart';
 import 'dart:async';
 
 import 'package:daylist/components/app_icon.dart';
@@ -8,7 +10,6 @@ import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/utils/auth_redirect.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -96,7 +97,7 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  late Future<Profile?> _profile = _loadProfile();
+  late Future<Profile?> _profile = afterRouteTransitions(_loadProfile());
   StreamSubscription<AuthState>? _authSubscription;
   bool _isDeletingAccount = false;
 
@@ -478,7 +479,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         const SizedBox(height: 16),
-        LiquidGlassLens(
+        GlassLens(
           style: glassCardStyleFor(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
@@ -525,7 +526,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         SizedBox(height: 16),
-        LiquidGlassButton(
+        GlassButton(
           height: 64,
           style: glassButtonStyle,
           onPressed: _signOut,
@@ -542,7 +543,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         SizedBox(height: 12),
-        LiquidGlassButton(
+        GlassButton(
           height: 64,
           style: glassButtonStyle,
           onPressed: _isDeletingAccount ? null : _confirmDeleteAccount,

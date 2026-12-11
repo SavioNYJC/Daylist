@@ -1,9 +1,10 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:daylist/components/app_icon.dart';
@@ -34,7 +35,7 @@ class _BlendPageState extends State<BlendPage> {
     final selectedDates = widget.connection.selectedDates;
     _availableDays = selectedDates.isEmpty ? [DateTime.now()] : selectedDates;
     _selectedDay = _availableDays.first;
-    _day = _loadDay(_selectedDay);
+    _day = afterRouteTransitions(_loadDay(_selectedDay));
   }
 
   Future<BlendDayData> _loadDay(DateTime day) =>
@@ -313,7 +314,7 @@ class _ScheduleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final titleColor = muted ? colors.onSurfaceVariant : colors.onSurface;
-    return LiquidGlassLens(
+    return GlassLens(
       style: Theme.of(context).brightness == Brightness.dark
           ? opaqueCardStyleFor(context)
           : glassCardStyle,
