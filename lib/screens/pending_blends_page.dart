@@ -1,4 +1,5 @@
 import 'package:daylist/components/profile_avatar.dart';
+import 'package:daylist/components/centered_refresh_indicator.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/themes.dart';
@@ -104,8 +105,8 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
       );
   }
 
-  String _dateSummary(BlendConnection invitation) {
-    if (invitation.selectedDates.isEmpty) return 'No dates specified';
+  List<String> _dateSummary(BlendConnection invitation) {
+    if (invitation.selectedDates.isEmpty) return ['No dates specified'];
     const months = [
       'Jan',
       'Feb',
@@ -122,7 +123,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
     ];
     final dates = invitation.selectedDates
         .map((date) => '${date.day} ${months[date.month - 1]}')
-        .join(' · ');
+        .toList();
     return dates;
   }
 
@@ -166,7 +167,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
 
               final data = snapshot.data ?? const BlendHomeData();
               if (data.incoming.isEmpty && data.outgoing.isEmpty) {
-                return RefreshIndicator(
+                return CenteredRefreshIndicator(
                   onRefresh: _refreshPending,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -209,7 +210,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                 );
               }
 
-              return RefreshIndicator(
+              return CenteredRefreshIndicator(
                 onRefresh: _refreshPending,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -243,7 +244,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                       for (final invitation in data.outgoing)
                         _OutgoingInvitationCard(
                           invitation: invitation,
-                          dateSummary: _dateSummary(invitation),
+                          dates: _dateSummary(invitation),
                         ),
                     ],
                   ],
@@ -308,7 +309,7 @@ class _IncomingInvitationCard extends StatelessWidget {
 
   final BlendConnection invitation;
   final bool isResponding;
-  final String dateSummary;
+  final List<String> dateSummary;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
 
@@ -355,7 +356,7 @@ class _IncomingInvitationCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              _InvitationDateDetails(summary: dateSummary),
+              _InvitationDateDetails(dates: dateSummary),
               if (invitation.description?.isNotEmpty == true) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -404,11 +405,11 @@ class _IncomingInvitationCard extends StatelessWidget {
 class _OutgoingInvitationCard extends StatelessWidget {
   const _OutgoingInvitationCard({
     required this.invitation,
-    required this.dateSummary,
+    required this.dates,
   });
 
   final BlendConnection invitation;
-  final String dateSummary;
+  final List dates;
 
   @override
   Widget build(BuildContext context) {
@@ -419,7 +420,7 @@ class _OutgoingInvitationCard extends StatelessWidget {
             ? glassButtonStyle.copyWith(color: const Color(0xFF34323D))
             : glassButtonStyle,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -456,9 +457,7 @@ class _OutgoingInvitationCard extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
+                      color: Theme.of(context).colorScheme.tertiaryContainer,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Text(
@@ -472,7 +471,7 @@ class _OutgoingInvitationCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              _InvitationDateDetails(summary: dateSummary),
+              _InvitationDateDetails(dates: dates),
               if (invitation.description?.isNotEmpty == true) ...[
                 const SizedBox(height: 10),
                 Text(
@@ -489,9 +488,9 @@ class _OutgoingInvitationCard extends StatelessWidget {
 }
 
 class _InvitationDateDetails extends StatelessWidget {
-  const _InvitationDateDetails({required this.summary});
+  const _InvitationDateDetails({required this.dates});
 
-  final String summary;
+  final List dates;
 
   @override
   Widget build(BuildContext context) {
@@ -501,20 +500,18 @@ class _InvitationDateDetails extends StatelessWidget {
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
-        children: [
-          AppIcon(Icons.calendar_today_outlined, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              summary,
-              style: const TextStyle(
-                fontSize: AppFontSize.small,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
+
+      child: ListView.separated(
+        itemBuilder: (context, index) => Row(
+          children: [
+            AppIcon(Icons.calendar_today_outlined, size: 18),
+            SizedBox(width: 10),
+            Text(dates[index], style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+        separatorBuilder: (context, index) => SizedBox(height: 10),
+        itemCount: dates.length,
+        shrinkWrap: true,
       ),
     );
   }

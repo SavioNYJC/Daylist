@@ -116,7 +116,8 @@ class _ArchivedPlaylistsPageState extends State<ArchivedPlaylistsPage> {
               itemBuilder: (context, index) {
                 final playlist = playlists[index];
                 final playlistId = playlist['id'] as String;
-                final date = DateTime.parse(playlist['date'] as String);
+                final date = DateTime.parse(playlist['date'] as String)
+                    .toLocal();
                 return ListTile(
                   key: ValueKey(playlistId),
                   leading: const AppIcon(Icons.calendar_month),

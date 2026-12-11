@@ -1,6 +1,7 @@
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/event_icon_picker.dart';
 import 'package:daylist/components/event_location_picker.dart';
+import 'package:daylist/utils/event_time_overlap.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
@@ -45,6 +46,7 @@ class _NewEventSheet extends StatefulWidget {
 }
 
 class _NewEventSheetState extends State<_NewEventSheet> {
+  final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
   final _name = TextEditingController();
   final _date = TextEditingController();
   final _startTimeText = TextEditingController();
@@ -158,6 +160,22 @@ class _NewEventSheetState extends State<_NewEventSheet> {
       );
       return;
     }
+    if (end!.hour * 60 + end.minute <= start!.hour * 60 + start.minute) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Invalid event time'),
+          content: const Text('End time must be after start time.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
 
     DateTime at(TimeOfDay time) => DateTime(
       date!.year,
@@ -173,8 +191,8 @@ class _NewEventSheetState extends State<_NewEventSheet> {
         eventName: _name.text.trim(),
         description: _trimmedOrNull(_notes),
         location: _trimmedOrNull(_location),
-        startTime: at(start!),
-        endTime: at(end!),
+        startTime: at(start),
+        endTime: at(end),
         iconCodepoint: _icon.codePoint,
         playlistId: widget.playlistId,
         position: widget.position,
@@ -184,116 +202,137 @@ class _NewEventSheetState extends State<_NewEventSheet> {
       debugPrint('Creating event failed: $error');
       if (!mounted) return;
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context)
+      final message = error is EventTimeOverlapException
+          ? 'This event overlaps with another event in this playlist.'
+          : userFacingError(error);
+      _scaffoldMessengerKey.currentState!
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(userFacingError(error))));
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 10);
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 200),
-      padding: EdgeInsets.fromLTRB(
-        10,
-        10,
-        10,
-        MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'Create new event',
-                style: Theme.of(context).textTheme.headlineMedium,
+    return Stack(
+      children: [
+        AnimatedPadding(
+          duration: const Duration(milliseconds: 200),
+          padding: EdgeInsets.fromLTRB(
+            10,
+            10,
+            10,
+            MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    'Create new event',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ),
+                gap,
+                Row(
+                  children: [
+                    EventIconPickerButton(
+                      icon: _icon,
+                      onChanged: (icon) => setState(() => _icon = icon),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _name,
+                        decoration: _decoration('Name'),
+                      ),
+                    ),
+                  ],
+                ),
+                gap,
+                TextField(
+                  controller: _date,
+                  readOnly: true,
+                  onTap: _pickDate,
+                  decoration: _decoration('Date', Icons.calendar_today),
+                ),
+                gap,
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _startTimeText,
+                        readOnly: true,
+                        onTap: () async => _startTime = await _pickTime(
+                          _startTime,
+                          _startTimeText,
+                        ),
+                        decoration: _decoration(
+                          'Start Time',
+                          Icons.access_time,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: TextField(
+                        controller: _endTimeText,
+                        readOnly: true,
+                        onTap: () async =>
+                            _endTime = await _pickTime(_endTime, _endTimeText),
+                        decoration: _decoration('End Time', Icons.access_time),
+                      ),
+                    ),
+                  ],
+                ),
+                gap,
+                TextField(
+                  controller: _location,
+                  readOnly: true,
+                  onTap: _pickLocation,
+                  decoration: _decoration('Location', Icons.location_on),
+                ),
+                gap,
+                TextField(
+                  controller: _notes,
+                  maxLines: 6,
+                  minLines: 3,
+                  decoration: _decoration('Add notes...'),
+                ),
+                const SizedBox(height: 20),
+                LiquidGlassButton(
+                  height: 64,
+                  width: MediaQuery.sizeOf(context).width - 40,
+                  style: glassButtonStyle,
+                  onPressed: _isSaving ? null : _create,
+                  child: _isSaving
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          'Create',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                ),
+                const SizedBox(height: 60),
+              ],
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ScaffoldMessenger(
+              key: _scaffoldMessengerKey,
+              child: const Scaffold(
+                backgroundColor: Colors.transparent,
+                body: SizedBox.expand(),
               ),
             ),
-            gap,
-            Row(
-              children: [
-                EventIconPickerButton(
-                  icon: _icon,
-                  onChanged: (icon) => setState(() => _icon = icon),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _name,
-                    decoration: _decoration('Name'),
-                  ),
-                ),
-              ],
-            ),
-            gap,
-            TextField(
-              controller: _date,
-              readOnly: true,
-              onTap: _pickDate,
-              decoration: _decoration('Date', Icons.calendar_today),
-            ),
-            gap,
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _startTimeText,
-                    readOnly: true,
-                    onTap: () async => _startTime = await _pickTime(
-                      _startTime,
-                      _startTimeText,
-                    ),
-                    decoration: _decoration('Start Time', Icons.access_time),
-                  ),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: TextField(
-                    controller: _endTimeText,
-                    readOnly: true,
-                    onTap: () async =>
-                        _endTime = await _pickTime(_endTime, _endTimeText),
-                    decoration: _decoration('End Time', Icons.access_time),
-                  ),
-                ),
-              ],
-            ),
-            gap,
-            TextField(
-              controller: _location,
-              readOnly: true,
-              onTap: _pickLocation,
-              decoration: _decoration('Location', Icons.location_on),
-            ),
-            gap,
-            TextField(
-              controller: _notes,
-              maxLines: 6,
-              minLines: 3,
-              decoration: _decoration('Add notes...'),
-            ),
-            const SizedBox(height: 20),
-            LiquidGlassButton(
-              height: 64,
-              width: MediaQuery.sizeOf(context).width - 40,
-              style: glassButtonStyle,
-              onPressed: _isSaving ? null : _create,
-              child: _isSaving
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      'Create',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-            ),
-            const SizedBox(height: 60),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

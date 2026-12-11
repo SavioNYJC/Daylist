@@ -6,7 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/utils/user_facing_error.dart';
 import 'package:daylist/components/app_icon.dart';
+import 'package:daylist/components/event_icon_picker.dart';
+import 'package:daylist/components/event_location_picker.dart';
 import 'package:daylist/transitions/hero_shuttles.dart';
+import 'package:intl/intl.dart';
 
 class NowPlayingView extends StatefulWidget {
   const NowPlayingView({
@@ -32,9 +35,13 @@ class NowPlayingView extends StatefulWidget {
   final Future<bool> Function(String eventId) onToggleCompletion;
   final Future<void> Function(
     String eventId,
-    String eventName,
-    String? description,
-  )
+    String eventName, {
+    required String? description,
+    required String? location,
+    required int iconCodepoint,
+    required DateTime startTime,
+    required DateTime endTime,
+  })
   onSaveEventDetails;
   final ValueChanged<String>? onEventSelected;
   final DateTime startTime;
@@ -67,6 +74,14 @@ class _NowPlayingViewState extends State<NowPlayingView> {
 
   final TextEditingController eventNameController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
+  final TextEditingController _locationController = TextEditingController();
+  final TextEditingController _dateController = TextEditingController();
+  final TextEditingController _startTimeController = TextEditingController();
+  final TextEditingController _endTimeController = TextEditingController();
+  late DateTime _editingDate;
+  late TimeOfDay _editingStartTime;
+  late TimeOfDay _editingEndTime;
+  late IconData _editingIcon;
 
   int _initialEventIndex() {
     final index = widget.events.indexWhere(
@@ -103,12 +118,36 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   void dispose() {
     eventNameController.dispose();
     notesController.dispose();
+    _locationController.dispose();
+    _dateController.dispose();
+    _startTimeController.dispose();
+    _endTimeController.dispose();
     super.dispose();
   }
+
+  DateTime _eventTime(String field, DateTime fallback) {
+    final value = _currentEvent[field];
+    return value is String ? DateTime.parse(value).toLocal() : fallback;
+  }
+
+  String _formatTime(TimeOfDay time) =>
+      DateFormat.jm().format(DateTime(2000, 1, 1, time.hour, time.minute));
 
   void _resetEditors() {
     eventNameController.text = _currentEvent['event_name'] as String;
     notesController.text = _currentEvent['description'] as String? ?? '';
+    final startTime = _eventTime('start_time', widget.startTime);
+    final endTime = _eventTime('end_time', widget.endTime);
+    _editingDate = DateTime(startTime.year, startTime.month, startTime.day);
+    _editingStartTime = TimeOfDay.fromDateTime(startTime);
+    _editingEndTime = TimeOfDay.fromDateTime(endTime);
+    _editingIcon = eventIconForCodepoint(
+      _currentEvent['icon_codepoint'] as int?,
+    );
+    _locationController.text = _currentEvent['location'] as String? ?? '';
+    _dateController.text = DateFormat.yMMMd().format(_editingDate);
+    _startTimeController.text = _formatTime(_editingStartTime);
+    _endTimeController.text = _formatTime(_editingEndTime);
   }
 
   void _startEditing() {
@@ -119,6 +158,40 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   void _cancelEditing() {
     _resetEditors();
     setState(() => _isEditing = false);
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _editingDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _editingDate = DateTime(picked.year, picked.month, picked.day);
+      _dateController.text = DateFormat.yMMMd().format(_editingDate);
+    });
+  }
+
+  Future<void> _pickTime({
+    required TimeOfDay current,
+    required TextEditingController controller,
+    required ValueChanged<TimeOfDay> onPicked,
+  }) async {
+    final picked = await showTimePicker(context: context, initialTime: current);
+    if (picked == null || !mounted) return;
+    setState(() {
+      onPicked(picked);
+      controller.text = _formatTime(picked);
+    });
+  }
+
+  Future<void> _pickLocation() async {
+    final location = await showEventLocationPicker(context);
+    if (mounted && location != null) {
+      setState(() => _locationController.text = location);
+    }
   }
 
   Future<void> _saveEventDetails() async {
@@ -133,14 +206,46 @@ class _NowPlayingViewState extends State<NowPlayingView> {
       return;
     }
 
+    DateTime at(TimeOfDay time) => DateTime(
+      _editingDate.year,
+      _editingDate.month,
+      _editingDate.day,
+      time.hour,
+      time.minute,
+    ).toUtc();
+
+    final startTime = at(_editingStartTime);
+    final endTime = at(_editingEndTime);
+    if (!startTime.isBefore(endTime)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('End time must be after start time.')),
+        );
+      return;
+    }
+
     final eventId = _currentEvent['id'] as String;
     setState(() => _isSaving = true);
     try {
-      await widget.onSaveEventDetails(eventId, eventName, notesController.text);
+      final location = _locationController.text.trim();
+      await widget.onSaveEventDetails(
+        eventId,
+        eventName,
+        description: notesController.text,
+        location: location.isEmpty ? null : location,
+        iconCodepoint: _editingIcon.codePoint,
+        startTime: startTime,
+        endTime: endTime,
+      );
       if (!mounted) return;
       setState(() {
         _currentEvent['event_name'] = eventName;
         _currentEvent['description'] = notesController.text;
+        _currentEvent['location'] = location.isEmpty ? null : location;
+        _currentEvent['icon_codepoint'] = _editingIcon.codePoint;
+        _currentEvent['start_time'] = startTime.toIso8601String();
+        _currentEvent['end_time'] = endTime.toIso8601String();
         _isEditing = false;
       });
       ScaffoldMessenger.of(context)
@@ -204,6 +309,17 @@ class _NowPlayingViewState extends State<NowPlayingView> {
       child: SlideTransition(position: offsetAnimation, child: child),
     );
   }
+
+  InputDecoration _editFieldDecoration(String label, IconData icon) =>
+      InputDecoration(
+        labelText: label,
+        suffixIcon: AppIcon(icon),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary),
+        ),
+      );
 
   Widget _rightSkipTransitionBuilder(
     Widget child,
@@ -283,6 +399,8 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     final cardStyle = isDarkMode ? opaqueCardStyleFor(context) : glassCardStyle;
     final eventLocation = _currentEvent['location'] as String?;
     final notesText = _currentEvent['description'] as String?;
+    final currentStartTime = _eventTime('start_time', widget.startTime);
+    final currentEndTime = _eventTime('end_time', widget.endTime);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -377,7 +495,78 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                               ),
                             ),
                             SizedBox(height: 12),
-                            if (eventLocation != null) ...[
+                            if (_isEditing) ...[
+                              TextField(
+                                key: const ValueKey('event-date-field'),
+                                controller: _dateController,
+                                readOnly: true,
+                                enabled: !_isSaving,
+                                onTap: _pickDate,
+                                decoration: _editFieldDecoration(
+                                  'Date',
+                                  Icons.calendar_today,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      key: const ValueKey(
+                                        'event-start-time-field',
+                                      ),
+                                      controller: _startTimeController,
+                                      readOnly: true,
+                                      enabled: !_isSaving,
+                                      onTap: () => _pickTime(
+                                        current: _editingStartTime,
+                                        controller: _startTimeController,
+                                        onPicked: (value) =>
+                                            _editingStartTime = value,
+                                      ),
+                                      decoration: _editFieldDecoration(
+                                        'Start Time',
+                                        Icons.access_time,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: TextField(
+                                      key: const ValueKey(
+                                        'event-end-time-field',
+                                      ),
+                                      controller: _endTimeController,
+                                      readOnly: true,
+                                      enabled: !_isSaving,
+                                      onTap: () => _pickTime(
+                                        current: _editingEndTime,
+                                        controller: _endTimeController,
+                                        onPicked: (value) =>
+                                            _editingEndTime = value,
+                                      ),
+                                      decoration: _editFieldDecoration(
+                                        'End Time',
+                                        Icons.access_time,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              TextField(
+                                key: const ValueKey('event-location-field'),
+                                controller: _locationController,
+                                readOnly: true,
+                                enabled: !_isSaving,
+                                onTap: _pickLocation,
+                                decoration: _editFieldDecoration(
+                                  'Location',
+                                  Icons.location_on,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ] else if (eventLocation != null) ...[
                               Row(
                                 children: [
                                   AppIcon(Icons.location_pin, size: 24),
@@ -407,15 +596,22 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                 children: [
                                   Padding(
                                     padding: const EdgeInsets.all(30),
-                                    child: _withEventIconHero(
-                                      AppIcon(
-                                        eventIconForCodepoint(
-                                          _currentEvent['icon_codepoint']
-                                              as int?,
-                                        ),
-                                        size: 80,
-                                      ),
-                                    ),
+                                    child: _isEditing
+                                        ? EventIconPickerButton(
+                                            icon: _editingIcon,
+                                            onChanged: (icon) => setState(
+                                              () => _editingIcon = icon,
+                                            ),
+                                          )
+                                        : _withEventIconHero(
+                                            AppIcon(
+                                              eventIconForCodepoint(
+                                                _currentEvent['icon_codepoint']
+                                                    as int?,
+                                              ),
+                                              size: 80,
+                                            ),
+                                          ),
                                   ),
                                 ],
                               ),
@@ -424,8 +620,8 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                             Padding(
                               padding: EdgeInsets.symmetric(horizontal: 10),
                               child: EventProgressIndicator(
-                                startTime: widget.startTime,
-                                endTime: widget.endTime,
+                                startTime: currentStartTime,
+                                endTime: currentEndTime,
                               ),
                             ),
                             SizedBox(height: 10),

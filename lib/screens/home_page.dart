@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:daylist/components/accepted_blend_card.dart';
+import 'package:daylist/components/centered_refresh_indicator.dart';
 import 'package:daylist/components/home_quick_action_button.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -42,6 +43,33 @@ class HomeActiveEvent {
   final String playlistId;
   final int? iconCodepoint;
   final bool isCompleted;
+}
+
+HomeActiveEvent? homeActiveEventFromRow(Map<String, dynamic> row) {
+  final startValue = row['start_time'];
+  final playlistItems = row['playlist_items'];
+  if (startValue is! String || playlistItems is! List) return null;
+
+  final startTime = DateTime.parse(startValue).toLocal();
+  for (final item in playlistItems) {
+    if (item is! Map || item['playlists'] is! Map) continue;
+    final playlist = item['playlists'] as Map;
+    final date = playlist['date'];
+    final playlistId = playlist['id'];
+    if (date is! String ||
+        playlistId is! String ||
+        !isSameCalendarDay(DateTime.parse(date).toLocal(), startTime)) {
+      continue;
+    }
+
+    return HomeActiveEvent(
+      name: row['event_name'] as String,
+      playlistId: playlistId,
+      iconCodepoint: row['icon_codepoint'] as int?,
+      isCompleted: row['completed_at'] != null,
+    );
+  }
+  return null;
 }
 
 class HomePage extends StatefulWidget {
@@ -129,7 +157,7 @@ class _HomePageState extends State<HomePage> {
   bool _hasPlaylistForToday(List<dynamic> playlists) {
     final today = DateTime.now();
     return playlists.any((playlist) {
-      final date = DateTime.parse(playlist['date'] as String);
+      final date = DateTime.parse(playlist['date'] as String).toLocal();
       return isSameCalendarDay(date, today);
     });
   }
@@ -137,30 +165,32 @@ class _HomePageState extends State<HomePage> {
   Future<HomeActiveEvent?> _loadActiveEvent() async {
     if (widget.activeEventLoader case final loader?) return loader();
 
+    final userId = supabase.auth.currentUser?.id;
+    if (userId == null) return null;
+
     final now = DateTime.now();
     final nowUtc = now.toUtc().toIso8601String();
     final rows = await supabase
         .from('events')
         .select(
           'event_name, icon_codepoint, completed_at, start_time, end_time, '
-          'playlist_items!inner(playlist_id)',
+          'playlist_items!inner(playlist_id, '
+          'playlists!inner(id, user_id, date))',
         )
+        .eq('user_id', userId)
+        .eq('playlist_items.playlists.user_id', userId)
         .lte('start_time', nowUtc)
         .gt('end_time', nowUtc)
-        .order('start_time', ascending: false)
-        .limit(1);
+        .order('start_time', ascending: false);
 
-    if (rows.isEmpty) return null;
-    final row = rows.first;
-    final playlistItems = row['playlist_items'] as List<dynamic>;
-    if (playlistItems.isEmpty) return null;
+    for (final row in rows) {
+      final activeEvent = homeActiveEventFromRow(
+        Map<String, dynamic>.from(row),
+      );
+      if (activeEvent != null) return activeEvent;
+    }
 
-    return HomeActiveEvent(
-      name: row['event_name'] as String,
-      playlistId: playlistItems.first['playlist_id'] as String,
-      iconCodepoint: row['icon_codepoint'] as int?,
-      isCompleted: row['completed_at'] != null,
-    );
+    return null;
   }
 
   Future<void> _openPlaylist(String playlistId) async {
@@ -569,7 +599,7 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: ScrollConfiguration(
           behavior: const MaterialScrollBehavior().copyWith(overscroll: false),
-          child: RefreshIndicator(
+          child: CenteredRefreshIndicator(
             onRefresh: _refreshAll,
             child: ListView(
               // Always scrollable so pull-to-refresh works on short content.
@@ -597,7 +627,8 @@ class _HomePageState extends State<HomePage> {
 
                     final playlists = snapshot.data ?? ["Error"];
                     final visiblePlaylists = playlists.where((playlist) {
-                      final date = DateTime.parse(playlist['date'] as String);
+                      final date = DateTime.parse(playlist['date'] as String)
+                          .toLocal();
                       return !_removedPlaylistIds.contains(playlist['id']) &&
                           !isCalendarDayBefore(date);
                     }).toList();
@@ -619,7 +650,7 @@ class _HomePageState extends State<HomePage> {
                             visiblePlaylists[index]["id"] as String;
                         var playlistDate = DateTime.parse(
                           visiblePlaylists[index]["date"],
-                        );
+                        ).toLocal();
 
                         String formattedDate = DateFormat("d MMMM")
                             .format(playlistDate);

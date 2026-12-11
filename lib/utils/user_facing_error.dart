@@ -1,6 +1,11 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:daylist/utils/event_time_overlap.dart';
 
 String userFacingError(Object? error) {
+  if (error is EventTimeOverlapException) {
+    return 'This event overlaps with another event in this playlist.';
+  }
+
   if (error is AuthException) {
     final message = error.message.toLowerCase();
 
@@ -51,6 +56,9 @@ String userFacingError(Object? error) {
         '${error.message} ${error.details ?? ''} ${error.hint ?? ''}'
             .toLowerCase();
 
+    if (error.code == '23P01') {
+      return 'This event overlaps with another event in this playlist.';
+    }
     if (details.contains('archived_blend_deletions')) {
       return 'The archive database update is missing. Run the latest Supabase '
           'migration, then try again.';

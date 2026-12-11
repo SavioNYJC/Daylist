@@ -105,9 +105,9 @@ List<Color> authGradientColors(BuildContext context) =>
 // Liquid glass themes
 var glassCardStyle = LiquidGlassStyle(
   shape: LiquidGlassShape.continuousRoundedRectangle(cornerRadius: 28),
-  refractionIndex: 2.5,
-  refractionWidth: 32,
-  blur: 3,
+  refractionIndex: 6,
+  refractionWidth: 28,
+  blur: 2,
   shadow: LiquidGlassShadow(
     blur: 10,
     opacity: 0.25,
@@ -128,7 +128,14 @@ var opaqueCardStyle = glassCardStyle.copyWith(
 LiquidGlassStyle opaqueCardStyleFor(BuildContext context) =>
     opaqueCardStyle.copyWith(
       color: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xEE202027)
+          ? const Color(0xBB202027)
+          : const Color(0xCCFFFFFF),
+    );
+
+LiquidGlassStyle glassCardStyleFor(BuildContext context) =>
+    glassCardStyle.copyWith(
+      color: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xBB202027)
           : const Color(0xCCFFFFFF),
     );
 
@@ -145,7 +152,7 @@ var glassButtonStyle = LiquidGlassStyle(
     offset: Offset(0, 5),
   ),
   specular: LiquidGlassLight.specular(
-    thickness: 4,
+    thickness: 2,
     sharpness: 0.8,
     intensity: 1,
     spread: 1.0,

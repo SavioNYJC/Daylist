@@ -6,7 +6,9 @@ import 'package:daylist/components/editable_detail_tile.dart';
 import 'package:daylist/components/email_verification_panel.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/utils/auth_redirect.dart';
+import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -475,74 +477,99 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        EditableDetailTile(
-          label: 'Username',
-          value: profile.username,
-          icon: Icons.person_outline,
-          autofillHints: const [AutofillHints.username],
-          onSave: (value) => _saveUsername(profile, value),
-        ),
-        const Divider(height: 1),
-        EditableDetailTile(
-          label: 'Email',
-          value: profile.email,
-          icon: Icons.email,
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          helperText: 'We will email a confirmation link to the new address.',
-          onSave: (value) => _saveEmail(profile, value),
-        ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 320),
-            child: pendingEmail == null
-                ? const SizedBox(width: double.infinity)
-                : EmailVerificationPanel(
-                    key: ValueKey(pendingEmail),
-                    pendingEmail: pendingEmail,
-                    onCheck: () => _checkEmailChange(pendingEmail),
-                    onResend: () => _resendEmailChange(pendingEmail),
-                    onDismiss: () => _keepCurrentEmail(profile, pendingEmail),
+        const SizedBox(height: 16),
+        LiquidGlassLens(
+          style: glassCardStyleFor(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+            child: Column(
+              children: [
+                EditableDetailTile(
+                  label: 'Username',
+                  value: profile.username,
+                  icon: Icons.person_outline,
+                  autofillHints: const [AutofillHints.username],
+                  onSave: (value) => _saveUsername(profile, value),
+                ),
+                const Divider(height: 1),
+                EditableDetailTile(
+                  label: 'Email',
+                  value: profile.email,
+                  icon: Icons.email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  helperText:
+                      'We will email a confirmation link to the new address.',
+                  onSave: (value) => _saveEmail(profile, value),
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 320),
+                    child: pendingEmail == null
+                        ? const SizedBox(width: double.infinity)
+                        : EmailVerificationPanel(
+                            key: ValueKey(pendingEmail),
+                            pendingEmail: pendingEmail,
+                            onCheck: () => _checkEmailChange(pendingEmail),
+                            onResend: () => _resendEmailChange(pendingEmail),
+                            onDismiss: () =>
+                                _keepCurrentEmail(profile, pendingEmail),
+                          ),
                   ),
+                ),
+              ],
+            ),
           ),
         ),
-        const Divider(height: 1),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const AppIcon(Icons.logout, color: Colors.redAccent),
-          title: const Text(
-            'Sign out',
-            style: TextStyle(color: Colors.redAccent),
+        SizedBox(height: 16),
+        LiquidGlassButton(
+          height: 64,
+          style: glassButtonStyle,
+          onPressed: _signOut,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const AppIcon(Icons.logout, color: Colors.redAccent),
+              title: const Text(
+                'Sign out',
+                style: TextStyle(color: Colors.redAccent),
+              ),
+            ),
           ),
-          onTap: _signOut,
         ),
-        const Divider(height: 1),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const AppIcon(
-            Icons.delete_forever_outlined,
-            color: Colors.redAccent,
+        SizedBox(height: 12),
+        LiquidGlassButton(
+          height: 64,
+          style: glassButtonStyle,
+          onPressed: _isDeletingAccount ? null : _confirmDeleteAccount,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const AppIcon(
+                Icons.delete_forever_outlined,
+                color: Colors.redAccent,
+              ),
+              title: const Text(
+                'Delete account',
+                style: TextStyle(color: Colors.redAccent),
+              ),
+              trailing: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _isDeletingAccount
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
           ),
-          title: const Text(
-            'Delete account',
-            style: TextStyle(color: Colors.redAccent),
-          ),
-          trailing: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: _isDeletingAccount
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const SizedBox.shrink(),
-          ),
-          onTap: _isDeletingAccount ? null : _confirmDeleteAccount,
         ),
-        const Divider(height: 1),
       ],
     );
   }

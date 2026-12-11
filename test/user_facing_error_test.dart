@@ -17,6 +17,18 @@ void main() {
     );
   });
 
+  test('shows a friendly message for an overlapping playlist event', () {
+    const error = PostgrestException(
+      message: 'This event overlaps with another event in this playlist.',
+      code: '23P01',
+    );
+
+    expect(
+      userFacingError(error),
+      'This event overlaps with another event in this playlist.',
+    );
+  });
+
   test('explains when the username availability function is missing', () {
     const error = PostgrestException(
       message: 'Could not find the function public.is_username_available',
