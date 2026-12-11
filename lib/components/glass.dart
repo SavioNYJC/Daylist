@@ -2,6 +2,15 @@ import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Live liquid glass (true) or the frosted card look (false).
+///
+/// Profiling on a Galaxy A55 showed the GPU, not the app's code, was the
+/// bottleneck: the glass shader, its screen copies, blur and shaped clips
+/// averaged 23 ms a frame (budget 16 ms) with 124 ms spikes when a page
+/// with glass first appeared. The frosted card draws the same tint, rim and
+/// shadow with none of that. Flip this to compare.
+const bool kUseLiquidGlass = false;
+
 /// [LiquidGlassLens] that turns into a flat tinted card while a route is
 /// animating, then fades the glass back in.
 ///
@@ -34,6 +43,7 @@ class GlassLens extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!kUseLiquidGlass) return _FrostedCard(style: style, child: child);
     final nested =
         flat ||
         context.dependOnInheritedWidgetOfExactType<_InsideGlass>() != null;
@@ -106,6 +116,60 @@ class GlassGroup extends StatelessWidget {
     mode: LiquidGlassBatchMode.singlePass,
     child: child,
   );
+}
+
+/// The cheap stand-in for glass: a translucent tint with a light rim, a
+/// soft highlight from the top and the style's shadow. No backdrop reads,
+/// no shader, and a plain rounded-rectangle clip.
+class _FrostedCard extends StatelessWidget {
+  const _FrostedCard({required this.style, required this.child});
+
+  final LiquidGlassStyle style;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tint = style.color.a > 0
+        ? style.color
+        : isDark
+        ? const Color(0x2EFFFFFF)
+        : const Color(0x99FFFFFF);
+    final radius = BorderRadius.circular(style.shape?.cornerRadius ?? 50);
+    final shadow = style.shadow;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: isDark ? 0.10 : 0.55),
+        ),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.alphaBlend(
+              Colors.white.withValues(alpha: isDark ? 0.06 : 0.25),
+              tint,
+            ),
+            tint,
+          ],
+        ),
+        boxShadow: shadow == null
+            ? null
+            : [
+                BoxShadow(
+                  color: shadow.color.withValues(alpha: shadow.opacity),
+                  blurRadius: shadow.blur,
+                  offset: shadow.offset ?? Offset(0, shadow.blur / 2),
+                ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: child ?? const SizedBox.shrink(),
+      ),
+    );
+  }
 }
 
 class _InsideGlass extends InheritedWidget {
