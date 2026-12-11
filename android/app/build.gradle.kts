@@ -58,6 +58,12 @@ android {
                 ?: signingConfigs.getByName("debug")
         }
     }
+
+    // Lint on every release/profile build adds a minute or more and has
+    // crashed in CI; run `gradlew lint` on its own when wanted.
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
