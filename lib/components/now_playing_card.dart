@@ -38,11 +38,19 @@ class NowPlayingCard extends StatelessWidget {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
     Widget withHero(Object? tag, Widget child) =>
-        tag == null ? child : Hero(tag: tag, child: child);
+        tag == null
+        ? child
+        : Hero(
+            createRectTween: linearRectTween,
+            flightShuttleBuilder: cardHeroShuttle(),
+            tag: tag,
+            child: child,
+          );
     Widget withScalingHero(Object? tag, Widget child, Alignment alignment) =>
         tag == null
         ? child
         : Hero(
+            createRectTween: linearRectTween,
             tag: tag,
             flightShuttleBuilder: scalingHeroShuttle(alignment: alignment),
             child: child,

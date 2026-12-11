@@ -10,14 +10,12 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the event in the now playing view. The tags name this row's
-/// Heroes (card, title, icon); [cardColor] is the row's card colour so the
-/// card flight can blend from it (null for the glass floating card).
+/// Heroes (card, title, icon).
 typedef OpenEventCallback = void Function({
   required bool isEditing,
   required String heroTag,
   required String nameHeroTag,
   required String iconHeroTag,
-  Color? cardColor,
 });
 
 /// One event in a playlist. Long-press floats it and shows a menu
@@ -75,7 +73,9 @@ class PlaylistEventTile extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Hero(
+              createRectTween: linearRectTween,
               tag: 'floating-playlist-event-$_id',
+              flightShuttleBuilder: cardHeroShuttle(),
               child: GlassLens(
                 style: opaqueCardStyleFor(context),
                 child: AnimatedContainer(
@@ -94,6 +94,7 @@ class PlaylistEventTile extends StatelessWidget {
                 title: Row(
                   children: [
                     Hero(
+                      createRectTween: linearRectTween,
                       tag: 'floating-playlist-event-icon-$_id',
                       flightShuttleBuilder: scalingHeroShuttle(),
                       child: AppIcon(icon, size: 26),
@@ -104,6 +105,7 @@ class PlaylistEventTile extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Hero(
+                            createRectTween: linearRectTween,
                             tag: 'floating-playlist-event-name-$_id',
                             flightShuttleBuilder: scalingHeroShuttle(
                               alignment: Alignment.centerLeft,
@@ -146,11 +148,9 @@ class PlaylistEventTile extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Hero(
+              createRectTween: linearRectTween,
               tag: 'playlist-event-$_id',
-              flightShuttleBuilder: cardHeroShuttle(
-                listColor: statusColor,
-                detailColor: detailCardColor(context),
-              ),
+              flightShuttleBuilder: cardHeroShuttle(),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 350),
                 curve: Curves.easeOut,
@@ -173,9 +173,9 @@ class PlaylistEventTile extends StatelessWidget {
                         heroTag: 'playlist-event-$_id',
                         nameHeroTag: 'playlist-event-name-$_id',
                         iconHeroTag: 'playlist-event-icon-$_id',
-                        cardColor: statusColor,
                       ),
                 title: Hero(
+                  createRectTween: linearRectTween,
                   tag: 'playlist-event-name-$_id',
                   flightShuttleBuilder: scalingHeroShuttle(
                     alignment: Alignment.centerLeft,
@@ -183,6 +183,7 @@ class PlaylistEventTile extends StatelessWidget {
                   child: Text(_name, style: nameStyle),
                 ),
                 leading: Hero(
+                  createRectTween: linearRectTween,
                   tag: 'playlist-event-icon-$_id',
                   flightShuttleBuilder: scalingHeroShuttle(),
                   child: EventCompletionIcon(

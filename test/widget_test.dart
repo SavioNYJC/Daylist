@@ -241,11 +241,11 @@ void main() {
     expect(find.text('Mark as done'), findsOneWidget);
     await tester.tap(find.text('Mark as done'));
     await tester.pumpAndSettle();
-    expect(find.text('Undo completion'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
     expect(toggledEventId, 'study');
     expect(completedEventIds, contains('study'));
 
-    await tester.tap(find.text('Undo completion'));
+    await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(find.text('Mark as done'), findsOneWidget);
     expect(toggledEventId, 'study');

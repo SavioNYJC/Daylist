@@ -3,7 +3,6 @@ import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/utils/user_facing_error.dart';
@@ -28,7 +27,6 @@ class NowPlayingView extends StatefulWidget {
     this.heroTag,
     this.eventNameHeroTag,
     this.eventIconHeroTag,
-    this.heroCardColor,
   });
 
   final List<Map<String, dynamic>> events;
@@ -53,10 +51,6 @@ class NowPlayingView extends StatefulWidget {
   final Object? heroTag;
   final Object? eventNameHeroTag;
   final Object? eventIconHeroTag;
-
-  /// The colour of the list card this page opened from; the card flight
-  /// blends from it. Null keeps the glass card for the whole flight.
-  final Color? heroCardColor;
 
   @override
   State<NowPlayingView> createState() => _NowPlayingViewState();
@@ -340,20 +334,13 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   // row, so the page then just slides away.
   bool get _showsInitialEvent => _currentEvent['id'] == widget.initialEventId;
 
-  Widget _withHero(Widget child, LiquidGlassStyle cardStyle) {
+  Widget _withHero(Widget child) {
     final tag = widget.heroTag;
     if (tag == null || !_showsInitialEvent) return child;
-
-    final listColor = widget.heroCardColor;
     return Hero(
+      createRectTween: linearRectTween,
       tag: tag,
-      flightShuttleBuilder: listColor == null
-          ? (_, _, _, _, _) =>
-                GlassLens(style: cardStyle, child: const SizedBox.expand())
-          : cardHeroShuttle(
-              listColor: listColor,
-              detailColor: detailCardColor(context),
-            ),
+      flightShuttleBuilder: cardHeroShuttle(),
       child: child,
     );
   }
@@ -362,6 +349,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     final tag = widget.eventNameHeroTag;
     if (tag == null || !_showsInitialEvent) return child;
     return Hero(
+      createRectTween: linearRectTween,
       tag: tag,
       flightShuttleBuilder: scalingHeroShuttle(alignment: Alignment.centerLeft),
       child: child,
@@ -372,6 +360,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     final tag = widget.eventIconHeroTag;
     if (tag == null || !_showsInitialEvent) return child;
     return Hero(
+      createRectTween: linearRectTween,
       tag: tag,
       flightShuttleBuilder: scalingHeroShuttle(),
       child: child,
@@ -427,7 +416,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                             style: cardStyle,
                             child: const SizedBox.expand(),
                           ),
-                          cardStyle,
                         ),
                       ),
                       Padding(
@@ -676,14 +664,22 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                                     .onSurface,
                                               ),
                                         SizedBox(width: 12),
-                                        Text(
-                                          _isCompleted
-                                              ? "Undo completion"
-                                              : "Mark as done",
-                                          style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface,
+                                        // Shrinks rather than clipping on
+                                        // narrow screens or large text.
+                                        Flexible(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              _isCompleted
+                                                  ? "Undo"
+                                                  : "Mark as done",
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ],

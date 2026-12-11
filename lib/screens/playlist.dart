@@ -383,7 +383,6 @@ class _PlaylistState extends State<Playlist> {
     required String heroTag,
     required String nameHeroTag,
     required String iconHeroTag,
-    Color? cardColor,
   }) {
     Navigator.of(context).push(
       slideUpRoute(
@@ -400,7 +399,6 @@ class _PlaylistState extends State<Playlist> {
           heroTag: heroTag,
           eventNameHeroTag: nameHeroTag,
           eventIconHeroTag: iconHeroTag,
-          heroCardColor: cardColor,
         ),
       ),
     );
@@ -567,14 +565,12 @@ class _PlaylistState extends State<Playlist> {
                   required heroTag,
                   required nameHeroTag,
                   required iconHeroTag,
-                  cardColor,
                 }) => _openNowPlaying(
                   event,
                   isEditing: isEditing,
                   heroTag: heroTag,
                   nameHeroTag: nameHeroTag,
                   iconHeroTag: iconHeroTag,
-                  cardColor: cardColor,
                 ),
             onDelete: () => _deleteEvent(eventId),
             onFloatingChanged: (isFloating) =>
