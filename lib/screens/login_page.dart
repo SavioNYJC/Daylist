@@ -1,4 +1,6 @@
+import 'package:daylist/screens/reset_password_page.dart';
 import 'package:daylist/utils/auth_redirect.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
@@ -150,13 +152,7 @@ class _LoginPageState extends State<LoginPage> {
                   onPressed: _login,
                   child: const Text('Log in'),
                 ),
-                if (_message != null) SizedBox(height: 20),
-                if (_message != null)
-                  Text(
-                    _message!,
-                    style: Theme.of(context).textTheme.bodyMedium!
-                        .apply(color: Colors.redAccent),
-                  ),
+
                 SizedBox(height: 20),
                 TextButton(
                   onPressed: _isRequestingPasswordReset
@@ -172,6 +168,29 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
+                if (_message != null) SizedBox(height: 20),
+                if (_message != null)
+                  Text(
+                    _message!,
+                    style: Theme.of(context).textTheme.bodyMedium!
+                        .apply(color: Colors.redAccent),
+                  ),
+                // SizedBox(height: 10),
+                // TextButton(
+                //   onPressed: () {
+                //     var navigator = Navigator.of(context);
+                //     navigator.push(
+                //       CupertinoPageRoute(
+                //         builder: (context) => ResetPasswordPage(
+                //           onBackToLogin: () {
+                //             navigator.pop(context);
+                //           },
+                //         ),
+                //       ),
+                //     );
+                //   },
+                //   child: Text("Test forgot password page"),
+                // ),
               ],
             ),
           ),

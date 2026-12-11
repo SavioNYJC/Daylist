@@ -116,7 +116,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 const SizedBox(height: 8),
                 Text(
                   'Choose a new password for your account.',
-                  style: Theme.of(context).textTheme.bodyMedium!
+                  style: Theme.of(context).textTheme.bodyLarge!
                       .apply(color: Colors.white70),
                 ),
                 const SizedBox(height: 40),
