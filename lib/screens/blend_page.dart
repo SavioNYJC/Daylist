@@ -52,6 +52,9 @@ class _BlendPageState extends State<BlendPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // No text fields here: don't re-lay out the page while a sheet's
+      // keyboard slides in over it.
+      resizeToAvoidBottomInset: false,
       appBar: CustomAppbar(
         title: 'You + ${widget.connection.otherUsername}',
         caption: widget.connection.description?.trim().isNotEmpty == true

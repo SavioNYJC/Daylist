@@ -24,6 +24,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   bool _isSaving = false;
 
   Future<void> _savePassword() async {
+    FocusScope.of(context).unfocus();
     if (_newPassword.text.isEmpty) {
       setState(() {
         _message = 'Enter a new password.';

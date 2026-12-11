@@ -1,5 +1,6 @@
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:daylist/components/glass.dart';
+
 import 'dart:async';
 
 import 'package:daylist/components/accepted_blend_card.dart';
@@ -378,8 +379,9 @@ class _HomePageState extends State<HomePage> {
       context: context,
       isScrollControlled: true,
       builder: (context) {
-        return AnimatedPadding(
-          duration: const Duration(milliseconds: 200),
+        // Follows the keyboard frame by frame; an animated padding would
+        // restart its tween every frame and lag behind it.
+        return Padding(
           padding: EdgeInsets.fromLTRB(
             10,
             10,
@@ -548,6 +550,9 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // No text fields here: don't re-lay out the page while a sheet's
+      // keyboard slides in over it.
+      resizeToAvoidBottomInset: false,
       appBar: HomeAppBar(
         title: 'My Mix',
         titleSize: 'large',

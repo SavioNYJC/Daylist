@@ -33,6 +33,7 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   Future<void> _signUp() async {
+    FocusScope.of(context).unfocus();
     final username = _username.text.trim();
     if (username.isEmpty) {
       setState(() => _message = 'Please enter a username.');
@@ -67,7 +68,8 @@ class _SignUpPageState extends State<SignUpPage> {
 
       if (!mounted) return;
       if (response.session == null) {
-        Navigator.of(context).push(
+        // Replace, so going back from login can't reopen the filled-in form.
+        Navigator.of(context).pushReplacement(
           CupertinoPageRoute<void>(
             builder: (_) => LoginPage(
               notice:

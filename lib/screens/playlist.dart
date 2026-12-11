@@ -1,5 +1,6 @@
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:daylist/components/glass.dart';
+
 import 'dart:async';
 
 import 'package:daylist/components/app_icon.dart';
@@ -438,6 +439,9 @@ class _PlaylistState extends State<Playlist> {
         if (!didPop && !_isSavingOrder) _confirmDiscardOrder();
       },
       child: Scaffold(
+        // No text fields here: don't re-lay out the page while a sheet's
+        // keyboard slides in over it.
+        resizeToAvoidBottomInset: false,
         extendBodyBehindAppBar: true,
         backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: CustomAppbar(
@@ -448,48 +452,37 @@ class _PlaylistState extends State<Playlist> {
           translucent: true,
           action: GlassLens(child: _buildOrderButton(context)),
         ),
-        body: FutureBuilder(
-          future: _eventsFuture,
-          builder: (context, snapshot) => AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            child: _buildBody(context, snapshot),
-          ),
-        ),
+        body: FutureBuilder(future: _eventsFuture, builder: _buildBody),
       ),
     );
   }
 
+  /// The bottom controls are part of the page from the first frame, so they
+  /// slide in with it instead of appearing (or fading) afterwards. Nothing
+  /// here fades the whole page: glass inside a fading layer renders black.
   Widget _buildBody(BuildContext context, AsyncSnapshot<void> snapshot) {
-    if (snapshot.connectionState == ConnectionState.waiting &&
-        _loadedEvents.isEmpty) {
-      return const Center(
-        key: ValueKey('loading'),
-        child: CircularProgressIndicator(),
-      );
-    }
-    if (snapshot.hasError) {
-      return Center(
-        key: const ValueKey('error'),
-        child: Text('Error: ${userFacingError(snapshot.error!)}'),
-      );
-    }
-
     // Already includes the app bar height (extendBodyBehindAppBar).
     final topInset = MediaQuery.paddingOf(context).top + 10;
     final visibleEvents = _visibleEvents;
+    final Widget content;
+    if (snapshot.connectionState == ConnectionState.waiting &&
+        _loadedEvents.isEmpty) {
+      content = const Center(child: CircularProgressIndicator());
+    } else if (snapshot.hasError) {
+      content = Center(
+        child: Text('Error: ${userFacingError(snapshot.error!)}'),
+      );
+    } else {
+      content = Row(
+        children: [
+          Expanded(child: _buildEventList(context, topInset)),
+          _buildProgressBar(visibleEvents, topInset),
+        ],
+      );
+    }
     return Stack(
-      key: const ValueKey('events'),
       children: [
-        Positioned.fill(
-          child: Row(
-            children: [
-              Expanded(child: _buildEventList(context, topInset)),
-              _buildProgressBar(visibleEvents, topInset),
-            ],
-          ),
-        ),
+        Positioned.fill(child: content),
         Positioned(
           left: 0,
           right: 0,
@@ -702,90 +695,86 @@ class _PlaylistState extends State<Playlist> {
     final nowPlayingId = nowPlaying?['id'] as String?;
 
     final hidden = _isEditingOrder;
+    // Slides fully off screen to hide. No fade: glass in a fading layer
+    // can't see what's behind it and flashes black.
     return IgnorePointer(
       ignoring: hidden,
-      child: AnimatedOpacity(
-        opacity: hidden ? 0 : 1,
-        duration: const Duration(milliseconds: 250),
-        child: AnimatedSlide(
-          offset: hidden
-              ? const Offset(0, 1.1)
-              : _floatingEventId == null
-              ? Offset.zero
-              : const Offset(0, 0.6),
-          duration: const Duration(milliseconds: 380),
-          curve: Curves.easeOutCubic,
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 20),
-                  child: GlassButton(
-                    height: 72,
-                    style: glassButtonStyle,
-                    onPressed: _createEvent,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 20,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppIcon(Icons.add, size: 30),
-                          const SizedBox(width: 10),
-                          Text(
-                            'New',
-                            style: Theme.of(context).textTheme.displayMedium,
-                          ),
-                        ],
-                      ),
+      child: AnimatedSlide(
+        offset: hidden
+            ? const Offset(0, 1.1)
+            : _floatingEventId == null
+            ? Offset.zero
+            : const Offset(0, 0.6),
+        duration: const Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+        child: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 20),
+                child: GlassButton(
+                  height: 72,
+                  // Same glass as the Now playing card below it.
+                  style: glassCardStyleFor(context),
+                  onPressed: _createEvent,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 20,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppIcon(Icons.add, size: 30),
+                        const SizedBox(width: 10),
+                        Text(
+                          'New',
+                          style: Theme.of(context).textTheme.displayMedium,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              NowPlayingCard(
-                heroTag: nowPlayingId == null
-                    ? null
-                    : 'now-playing-card-$nowPlayingId',
-                eventNameHeroTag: nowPlayingId == null
-                    ? null
-                    : 'now-playing-card-event-name-$nowPlayingId',
-                eventIconHeroTag: nowPlayingId == null
-                    ? null
-                    : 'now-playing-card-icon-$nowPlayingId',
-                eventName: nowPlaying?['event_name'] as String?,
-                eventIcon: nowPlaying == null
-                    ? null
-                    : eventIconForCodepoint(
-                        nowPlaying['icon_codepoint'] as int?,
-                      ),
-                startTime: nowPlaying == null ? null : eventStart(nowPlaying),
-                endTime: nowPlaying == null ? null : eventEnd(nowPlaying),
-                onPrevious: visibleEvents.length > 1
-                    ? () => _stepNowPlaying(-1)
-                    : null,
-                onNext: visibleEvents.length > 1
-                    ? () => _stepNowPlaying(1)
-                    : null,
-                onOpenEvent: nowPlayingId == null
-                    ? null
-                    : () => _scrollToEvent(nowPlayingId),
-                onTap: nowPlaying == null
-                    ? null
-                    : () => _openNowPlaying(
-                        nowPlaying!,
-                        isEditing: false,
-                        heroTag: 'now-playing-card-$nowPlayingId',
-                        nameHeroTag:
-                            'now-playing-card-event-name-$nowPlayingId',
-                        iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
-                      ),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 10),
+            NowPlayingCard(
+              heroTag: nowPlayingId == null
+                  ? null
+                  : 'now-playing-card-$nowPlayingId',
+              eventNameHeroTag: nowPlayingId == null
+                  ? null
+                  : 'now-playing-card-event-name-$nowPlayingId',
+              eventIconHeroTag: nowPlayingId == null
+                  ? null
+                  : 'now-playing-card-icon-$nowPlayingId',
+              eventName: nowPlaying?['event_name'] as String?,
+              eventIcon: nowPlaying == null
+                  ? null
+                  : eventIconForCodepoint(nowPlaying['icon_codepoint'] as int?),
+              startTime: nowPlaying == null ? null : eventStart(nowPlaying),
+              endTime: nowPlaying == null ? null : eventEnd(nowPlaying),
+              onPrevious: visibleEvents.length > 1
+                  ? () => _stepNowPlaying(-1)
+                  : null,
+              onNext: visibleEvents.length > 1
+                  ? () => _stepNowPlaying(1)
+                  : null,
+              onOpenEvent: nowPlayingId == null
+                  ? null
+                  : () => _scrollToEvent(nowPlayingId),
+              onTap: nowPlaying == null
+                  ? null
+                  : () => _openNowPlaying(
+                      nowPlaying!,
+                      isEditing: false,
+                      heroTag: 'now-playing-card-$nowPlayingId',
+                      nameHeroTag: 'now-playing-card-event-name-$nowPlayingId',
+                      iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
+                    ),
+            ),
+          ],
         ),
       ),
     );

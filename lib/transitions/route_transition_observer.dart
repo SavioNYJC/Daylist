@@ -18,6 +18,9 @@ class RouteTransitionObserver extends NavigatorObserver {
 
   void _track(Route<dynamic>? route) {
     if (route is! TransitionRoute) return;
+    // An open keyboard closing mid-slide resizes both pages every frame;
+    // close it as the page change starts instead.
+    if (route is PageRoute) FocusManager.instance.primaryFocus?.unfocus();
     final animation = route.animation;
     if (animation == null) return;
     void onStatus(AnimationStatus status) {

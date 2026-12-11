@@ -81,7 +81,11 @@ Future<void> _handleAuthCallbackLink(Uri uri) async {
       _navigateToPasswordRecoveryPage();
     } else {
       _passwordRecoveryReceived.value = false;
-      _emailConfirmationReceived.value = !wasSignedIn;
+      // The link normally signs the new user straight in, and the auth
+      // listener in main() then shows the home page. The "confirmed, now log
+      // in" page is only for when no session came back.
+      _emailConfirmationReceived.value =
+          !wasSignedIn && Supabase.instance.client.auth.currentSession == null;
     }
     _authCallbackError.value = null;
   } on AuthException catch (error) {
@@ -121,6 +125,24 @@ Future<void> main() async {
       await _handleAuthCallbackLink(initialLink);
     }
   }
+
+  // Signing in or out swaps the root page between welcome and home. Close
+  // whatever was stacked on top (sign-up, login, settings…) so it can't
+  // reappear afterwards.
+  final auth = Supabase.instance.client.auth;
+  var hadSession = auth.currentSession != null;
+  auth.onAuthStateChange.listen((state) {
+    final hasSession = state.session != null;
+    if (hasSession != hadSession) {
+      _appNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+    }
+    if (hasSession && !hadSession) {
+      // These replace the root page; signed in, it should be home.
+      _authCallbackError.value = null;
+      _emailConfirmationReceived.value = false;
+    }
+    hadSession = hasSession;
+  });
 
   await loadAppThemePreference();
   runApp(const MyApp());

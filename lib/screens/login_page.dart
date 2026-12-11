@@ -32,14 +32,13 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _login() async {
+    FocusScope.of(context).unfocus();
     try {
       await Supabase.instance.client.auth.signInWithPassword(
         email: _email.text.trim(),
         password: _password.text,
       );
-
-      if (!mounted) return;
-      Navigator.of(context).pop();
+      // Signing in closes this page and shows home (auth listener in main).
     } on AuthException catch (error) {
       debugPrint('Login failed: $error');
       if (!mounted) return;

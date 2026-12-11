@@ -21,6 +21,9 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // No text fields here: don't re-lay out the page while a sheet's
+      // keyboard slides in over it.
+      resizeToAvoidBottomInset: false,
       appBar: const CustomAppbar(
         title: 'App settings',
         useLiquidGlassBackButton: false,

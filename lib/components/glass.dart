@@ -24,25 +24,43 @@ class GlassLens extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: routeTransitionActive,
-      builder: (context, paused, _) => TweenAnimationBuilder<double>(
-        tween: Tween(end: paused ? 0 : 1),
-        // Off instantly when a transition starts; fade back in afterwards.
-        duration: paused ? Duration.zero : const Duration(milliseconds: 180),
-        builder: (context, glass, _) {
-          // Untinted glass still reads as a frosted pane; approximate that.
-          final tint = style.color.a > 0 ? style.color : _defaultTint(context);
-          return LiquidGlassLens(
-            style: style,
-            opacity: glass,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: tint.withValues(alpha: tint.a * (1 - glass)),
+      builder: (context, transitioning, _) {
+        // Also flat under a sheet or dialog: the glass is behind the
+        // barrier there, and the keyboard animating in the sheet would
+        // otherwise make every lens below re-read the screen each frame.
+        final paused =
+            transitioning || !(ModalRoute.isCurrentOf(context) ?? true);
+        return TweenAnimationBuilder<double>(
+          tween: Tween(end: paused ? 0 : 1),
+          // Off instantly when a transition starts; fade back in afterwards.
+          duration: paused ? Duration.zero : const Duration(milliseconds: 180),
+          builder: (context, glass, _) {
+            // Untinted glass still reads as a frosted pane; approximate that.
+            final tint = style.color.a > 0
+                ? style.color
+                : _defaultTint(context);
+            return LiquidGlassLens(
+              style: style,
+              opacity: glass,
+              // Tint behind the content, not around it, so ink ripples of
+              // tiles inside still show.
+              child: Stack(
+                // Passes the lens's constraints straight to the content,
+                // so it sizes exactly as it did without the tint layer.
+                fit: StackFit.passthrough,
+                children: [
+                  Positioned.fill(
+                    child: ColoredBox(
+                      color: tint.withValues(alpha: tint.a * (1 - glass)),
+                    ),
+                  ),
+                  child ?? const SizedBox.shrink(),
+                ],
               ),
-              child: child,
-            ),
-          );
-        },
-      ),
+            );
+          },
+        );
+      },
     );
   }
 
