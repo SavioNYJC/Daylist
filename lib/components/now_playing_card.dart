@@ -56,9 +56,7 @@ class NowPlayingCard extends StatelessWidget {
             child: withHero(
               heroTag,
               LiquidGlassLens(
-                style: isDarkMode
-                    ? opaqueCardStyleFor(context)
-                    : glassCardStyle,
+                style: glassCardStyleFor(context),
                 child: const SizedBox.expand(),
               ),
             ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:daylist/components/accepted_blend_card.dart';
+import 'package:daylist/components/centered_refresh_indicator.dart';
 import 'package:daylist/components/home_quick_action_button.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -598,7 +599,7 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: ScrollConfiguration(
           behavior: const MaterialScrollBehavior().copyWith(overscroll: false),
-          child: RefreshIndicator(
+          child: CenteredRefreshIndicator(
             onRefresh: _refreshAll,
             child: ListView(
               // Always scrollable so pull-to-refresh works on short content.
