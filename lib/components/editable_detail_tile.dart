@@ -1,4 +1,6 @@
 import 'package:daylist/components/app_icon.dart';
+import 'package:daylist/components/glass.dart';
+import 'package:daylist/utils/themes.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// An account detail (label + value) that edits in place: tapping it opens a
@@ -129,28 +131,31 @@ class _EditableDetailTileState extends State<EditableDetailTile> {
       // Tells people the row is editable before they tap it.
       trailing: Semantics(
         label: 'Edit ${widget.label.toLowerCase()}',
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.secondaryContainer,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppIcon(
-                  Icons.edit_outlined,
-                  size: 16,
-                  color: colors.onSecondaryContainer,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Edit',
-                  style: Theme.of(context).textTheme.labelLarge
-                      ?.copyWith(color: colors.onSecondaryContainer),
-                ),
-              ],
+        child: GlassLens(
+          style: glassCardStyleFor(context),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              // color: colors.secondaryContainer,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppIcon(
+                    Icons.edit_outlined,
+                    size: 16,
+                    color: colors.onSecondaryContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Edit',
+                    style: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(color: colors.onSecondaryContainer),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

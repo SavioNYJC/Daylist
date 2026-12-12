@@ -433,7 +433,7 @@ class _ProfilePageState extends State<ProfilePage> {
       key: const ValueKey('details'),
       padding: const EdgeInsets.symmetric(horizontal: 20),
       children: [
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         Center(
           child: Semantics(
             button: true,
@@ -480,57 +480,54 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        GlassLens(
-          style: glassCardStyleFor(context),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-            child: Column(
-              children: [
-                EditableDetailTile(
-                  label: 'Username',
-                  value: profile.username,
-                  icon: Icons.person_outline,
-                  autofillHints: const [AutofillHints.username],
-                  onSave: (value) => _saveUsername(profile, value),
-                ),
-                const Divider(height: 1),
-                EditableDetailTile(
-                  label: 'Email',
-                  value: profile.email,
-                  icon: Icons.email,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  helperText:
-                      'We will email a confirmation link to the new address.',
-                  onSave: (value) => _saveEmail(profile, value),
-                ),
-                AnimatedSize(
+        const SizedBox(height: 24),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+          child: Column(
+            children: [
+              EditableDetailTile(
+                label: 'Username',
+                value: profile.username,
+                icon: Icons.person_outline,
+                autofillHints: const [AutofillHints.username],
+                onSave: (value) => _saveUsername(profile, value),
+              ),
+              const Divider(height: 1),
+              EditableDetailTile(
+                label: 'Email',
+                value: profile.email,
+                icon: Icons.email,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                helperText:
+                    'We will email a confirmation link to the new address.',
+                onSave: (value) => _saveEmail(profile, value),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 320),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 320),
-                    child: pendingEmail == null
-                        ? const SizedBox(width: double.infinity)
-                        : EmailVerificationPanel(
-                            key: ValueKey(pendingEmail),
-                            pendingEmail: pendingEmail,
-                            onCheck: () => _checkEmailChange(pendingEmail),
-                            onResend: () => _resendEmailChange(pendingEmail),
-                            onDismiss: () =>
-                                _keepCurrentEmail(profile, pendingEmail),
-                          ),
-                  ),
+                  child: pendingEmail == null
+                      ? const SizedBox(width: double.infinity)
+                      : EmailVerificationPanel(
+                          key: ValueKey(pendingEmail),
+                          pendingEmail: pendingEmail,
+                          onCheck: () => _checkEmailChange(pendingEmail),
+                          onResend: () => _resendEmailChange(pendingEmail),
+                          onDismiss: () =>
+                              _keepCurrentEmail(profile, pendingEmail),
+                        ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         SizedBox(height: 16),
         GlassButton(
           height: 64,
-          style: glassButtonStyle,
+          style: glassCardStyleFor(context),
           onPressed: _signOut,
           child: Padding(
             padding: const EdgeInsets.all(4),
@@ -547,7 +544,7 @@ class _ProfilePageState extends State<ProfilePage> {
         SizedBox(height: 12),
         GlassButton(
           height: 64,
-          style: glassButtonStyle,
+          style: glassCardStyleFor(context),
           onPressed: _isDeletingAccount ? null : _confirmDeleteAccount,
           child: Padding(
             padding: const EdgeInsets.all(4),
