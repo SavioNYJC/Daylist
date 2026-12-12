@@ -1,10 +1,12 @@
+import 'package:daylist/components/glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:daylist/utils/auth_redirect.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import 'help_page.dart' show privacyPolicyUrl;
 import 'login_page.dart';
 import '../utils/user_facing_error.dart';
 
@@ -33,6 +35,7 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   Future<void> _signUp() async {
+    FocusScope.of(context).unfocus();
     final username = _username.text.trim();
     if (username.isEmpty) {
       setState(() => _message = 'Please enter a username.');
@@ -67,7 +70,8 @@ class _SignUpPageState extends State<SignUpPage> {
 
       if (!mounted) return;
       if (response.session == null) {
-        Navigator.of(context).push(
+        // Replace, so going back from login can't reopen the filled-in form.
+        Navigator.of(context).pushReplacement(
           CupertinoPageRoute<void>(
             builder: (_) => LoginPage(
               notice:
@@ -183,16 +187,43 @@ class _SignUpPageState extends State<SignUpPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  LiquidGlassButton(
+                  GlassButton(
                     onPressed: _signUp,
-                    label: "Create account",
                     child: Text(
                       'Create account',
                       style: Theme.of(context).textTheme.titleMedium!
                           .apply(color: Colors.white),
                     ),
                   ),
-                  SizedBox(height: 32),
+                  const SizedBox(height: 8),
+                  // Tells people what happens to their data where it's
+                  // collected; no checkbox, as nothing here is optional.
+                  TextButton(
+                    onPressed: () => launchUrl(
+                      privacyPolicyUrl,
+                      mode: LaunchMode.externalApplication,
+                    ).catchError((Object _) => false),
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'By creating an account, you agree to our ',
+                        children: const [
+                          TextSpan(
+                            text: 'Privacy Policy',
+                            style: TextStyle(
+                              decoration: TextDecoration.underline,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          TextSpan(text: '.'),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall!.apply(
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 24),
                   Center(
                     child: Text(
                       "Already have an account?",
@@ -200,7 +231,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     ),
                   ),
                   SizedBox(height: 20),
-                  LiquidGlassButton(
+                  GlassButton(
                     onPressed: () {
                       Navigator.of(context).push(
                         CupertinoPageRoute(builder: (_) => const LoginPage()),

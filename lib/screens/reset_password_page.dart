@@ -1,6 +1,6 @@
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/utils/themes.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -24,6 +24,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   bool _isSaving = false;
 
   Future<void> _savePassword() async {
+    FocusScope.of(context).unfocus();
     if (_newPassword.text.isEmpty) {
       setState(() {
         _message = 'Enter a new password.';
@@ -141,7 +142,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                LiquidGlassButton(
+                GlassButton(
                   onPressed: _isSaving ? null : _savePassword,
                   child: Text(_isSaving ? 'Saving...' : 'Save password'),
                 ),

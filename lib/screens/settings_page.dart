@@ -1,6 +1,9 @@
+import 'package:daylist/components/app_snack_bar.dart';
+import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/screens/archive_page.dart';
+import 'package:daylist/screens/help_page.dart';
 import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/services/archive_service.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
@@ -20,6 +23,9 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // No text fields here: don't re-lay out the page while a sheet's
+      // keyboard slides in over it.
+      resizeToAvoidBottomInset: false,
       appBar: const CustomAppbar(
         title: 'App settings',
         useLiquidGlassBackButton: false,
@@ -56,12 +62,9 @@ class SettingsPage extends StatelessWidget {
                         'Saving the dark mode preference failed: $error',
                       );
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Could not save your appearance setting.',
-                          ),
-                        ),
+                      showAppSnackBar(
+                        context,
+                        'Could not save your appearance setting.',
                       );
                     }
                   },
@@ -83,6 +86,21 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 24),
+              const _SectionHeader('Support'),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const AppIcon(Icons.help_outline),
+                title: const Text('Help & FAQ'),
+                subtitle: Text(
+                  'How Daylist works and answers to common questions',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                trailing: const AppIcon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  CupertinoPageRoute<void>(builder: (_) => const HelpPage()),
+                ),
+              ),
             ],
           ),
         ),
@@ -101,7 +119,7 @@ class _AccountTile extends StatefulWidget {
 }
 
 class _AccountTileState extends State<_AccountTile> {
-  late Future<Profile?> _profile = _load();
+  late Future<Profile?> _profile = afterRouteTransitions(_load());
 
   Future<Profile?> _load() => (widget.profileLoader ?? loadCurrentProfile)();
 
@@ -130,7 +148,9 @@ class _AccountTileState extends State<_AccountTile> {
             builder: (_) => ProfilePage(profileLoader: widget.profileLoader),
           ),
         );
-        // Pick up a profile icon changed on the profile page.
+        // Pick up a profile icon changed on the profile page, once the
+        // slide back has finished.
+        await routeTransitionsSettled();
         if (!mounted) return;
         if (widget.profileLoader == null &&
             Supabase.instance.client.auth.currentUser == null) {

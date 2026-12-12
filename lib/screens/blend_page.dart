@@ -1,9 +1,10 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:daylist/components/app_icon.dart';
@@ -34,7 +35,7 @@ class _BlendPageState extends State<BlendPage> {
     final selectedDates = widget.connection.selectedDates;
     _availableDays = selectedDates.isEmpty ? [DateTime.now()] : selectedDates;
     _selectedDay = _availableDays.first;
-    _day = _loadDay(_selectedDay);
+    _day = afterRouteTransitions(_loadDay(_selectedDay));
   }
 
   Future<BlendDayData> _loadDay(DateTime day) =>
@@ -51,6 +52,9 @@ class _BlendPageState extends State<BlendPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // No text fields here: don't re-lay out the page while a sheet's
+      // keyboard slides in over it.
+      resizeToAvoidBottomInset: false,
       appBar: CustomAppbar(
         title: 'You + ${widget.connection.otherUsername}',
         caption: widget.connection.description?.trim().isNotEmpty == true
@@ -257,7 +261,7 @@ class _ScheduleColumn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
+          padding: const EdgeInsets.only(left: 4, bottom: 12),
           child: Text(
             title,
             maxLines: 1,
@@ -313,14 +317,14 @@ class _ScheduleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final titleColor = muted ? colors.onSurfaceVariant : colors.onSurface;
-    return LiquidGlassLens(
+    return GlassLens(
       style: Theme.of(context).brightness == Brightness.dark
           ? opaqueCardStyleFor(context)
           : glassCardStyle,
       child: SizedBox(
         height: 112,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

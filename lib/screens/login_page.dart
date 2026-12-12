@@ -1,7 +1,7 @@
 // import 'package:daylist/screens/reset_password_page.dart';
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/utils/auth_redirect.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -32,14 +32,13 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> _login() async {
+    FocusScope.of(context).unfocus();
     try {
       await Supabase.instance.client.auth.signInWithPassword(
         email: _email.text.trim(),
         password: _password.text,
       );
-
-      if (!mounted) return;
-      Navigator.of(context).pop();
+      // Signing in closes this page and shows home (auth listener in main).
     } on AuthException catch (error) {
       debugPrint('Login failed: $error');
       if (!mounted) return;
@@ -147,7 +146,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                LiquidGlassButton(
+                GlassButton(
                   onPressed: _login,
                   child: const Text('Log in'),
                 ),
@@ -174,7 +173,7 @@ class _LoginPageState extends State<LoginPage> {
                     style: Theme.of(context).textTheme.bodyMedium!
                         .apply(color: Colors.redAccent),
                   ),
-                // SizedBox(height: 10),
+                // SizedBox(height: 8),
                 // TextButton(
                 //   onPressed: () {
                 //     var navigator = Navigator.of(context);

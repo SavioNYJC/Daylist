@@ -1,3 +1,4 @@
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/event_completion_icon.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
@@ -6,18 +7,14 @@ import 'package:daylist/transitions/hero_shuttles.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the event in the now playing view. The tags name this row's
-/// Heroes (card, title, icon); [cardColor] is the row's card colour so the
-/// card flight can blend from it (null for the glass floating card).
+/// Heroes (card, title, icon).
 typedef OpenEventCallback = void Function({
   required bool isEditing,
-  required String heroTag,
   required String nameHeroTag,
   required String iconHeroTag,
-  Color? cardColor,
 });
 
 /// One event in a playlist. Long-press floats it and shows a menu
@@ -74,26 +71,24 @@ class PlaylistEventTile extends StatelessWidget {
       floatingChild: Stack(
         children: [
           Positioned.fill(
-            child: Hero(
-              tag: 'floating-playlist-event-$_id',
-              child: LiquidGlassLens(
-                style: opaqueCardStyleFor(context),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 350),
-                  color: statusColor,
-                  child: const SizedBox.expand(),
-                ),
+            child: GlassLens(
+              style: opaqueCardStyleFor(context),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 350),
+                color: statusColor,
+                child: const SizedBox.expand(),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             child: Material(
               color: Colors.transparent,
               child: ListTile(
                 title: Row(
                   children: [
                     Hero(
+                      createRectTween: linearRectTween,
                       tag: 'floating-playlist-event-icon-$_id',
                       flightShuttleBuilder: scalingHeroShuttle(),
                       child: AppIcon(icon, size: 26),
@@ -104,6 +99,7 @@ class PlaylistEventTile extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Hero(
+                            createRectTween: linearRectTween,
                             tag: 'floating-playlist-event-name-$_id',
                             flightShuttleBuilder: scalingHeroShuttle(
                               alignment: Alignment.centerLeft,
@@ -126,7 +122,7 @@ class PlaylistEventTile extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 8),
                           ],
                         ],
                       ),
@@ -145,24 +141,17 @@ class PlaylistEventTile extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: Hero(
-              tag: 'playlist-event-$_id',
-              flightShuttleBuilder: cardHeroShuttle(
-                listColor: statusColor,
-                detailColor: detailCardColor(context),
-              ),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeOut,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  color: statusColor,
-                ),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOut,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: statusColor,
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             child: Material(
               color: Colors.transparent,
               child: ListTile(
@@ -170,12 +159,11 @@ class PlaylistEventTile extends StatelessWidget {
                     ? null
                     : () => onOpen(
                         isEditing: false,
-                        heroTag: 'playlist-event-$_id',
                         nameHeroTag: 'playlist-event-name-$_id',
                         iconHeroTag: 'playlist-event-icon-$_id',
-                        cardColor: statusColor,
                       ),
                 title: Hero(
+                  createRectTween: linearRectTween,
                   tag: 'playlist-event-name-$_id',
                   flightShuttleBuilder: scalingHeroShuttle(
                     alignment: Alignment.centerLeft,
@@ -183,6 +171,7 @@ class PlaylistEventTile extends StatelessWidget {
                   child: Text(_name, style: nameStyle),
                 ),
                 leading: Hero(
+                  createRectTween: linearRectTween,
                   tag: 'playlist-event-icon-$_id',
                   flightShuttleBuilder: scalingHeroShuttle(),
                   child: EventCompletionIcon(
@@ -204,18 +193,18 @@ class PlaylistEventTile extends StatelessWidget {
                 subtitle: Row(
                   children: [
                     _AnimatedTime(DateFormat('HHmm').format(startTime)),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     SizedBox(
                       width: 10,
                       child: Divider(color: colors.outline, thickness: 1),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     _AnimatedTime(DateFormat('HHmm').format(endTime)),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 250),
                       child: isOverdue
                           ? Padding(
-                              padding: const EdgeInsets.only(left: 10),
+                              padding: const EdgeInsets.only(left: 12),
                               child: Text(
                                 'Overdue',
                                 style: Theme.of(context).textTheme.labelMedium
@@ -236,7 +225,7 @@ class PlaylistEventTile extends StatelessWidget {
 
   Widget _buildMenu(BuildContext context) {
     final description = event['description'] as String?;
-    return LiquidGlassLens(
+    return GlassLens(
       style: opaqueCardStyleFor(context),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -261,7 +250,6 @@ class PlaylistEventTile extends StatelessWidget {
                       floatingItemKey.currentState?.fadeOut();
                       onOpen(
                         isEditing: true,
-                        heroTag: 'floating-playlist-event-$_id',
                         nameHeroTag: 'floating-playlist-event-name-$_id',
                         iconHeroTag: 'floating-playlist-event-icon-$_id',
                       );
@@ -280,13 +268,13 @@ class PlaylistEventTile extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Divider(
                 thickness: 1,
                 color: Theme.of(context).colorScheme.outlineVariant,
               ),
               if (description != null) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     maxWidth: MediaQuery.sizeOf(context).width * 0.5,

@@ -1,3 +1,6 @@
+import 'package:daylist/components/swipe_action_tile.dart';
+import 'package:daylist/components/app_snack_bar.dart';
+import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/custom_app_bar.dart';
@@ -18,57 +21,54 @@ class ArchivedPlaylistsPage extends StatefulWidget {
 
 class _ArchivedPlaylistsPageState extends State<ArchivedPlaylistsPage> {
   late Future<List<Map<String, dynamic>>> _playlistsFuture;
-  final Set<String> _deletingPlaylistIds = {};
-  final Set<String> _deletedPlaylistIds = {};
+  final Set<String> _hiddenPlaylistIds = {};
+  // Brought back by Undo; these grow back in instead of popping in.
+  final Set<String> _restoredPlaylistIds = {};
 
   @override
   void initState() {
     super.initState();
-    _playlistsFuture = widget.archiveService.loadArchivedPlaylists();
+    _playlistsFuture = afterRouteTransitions(
+      widget.archiveService.loadArchivedPlaylists(),
+    );
   }
 
-  Future<void> _deletePlaylist(Map<String, dynamic> playlist) async {
-    final playlistId = playlist['id'] as String;
-    if (_deletingPlaylistIds.contains(playlistId)) return;
+  void _hide(String playlistId) =>
+      setState(() => _hiddenPlaylistIds.add(playlistId));
 
-    final shouldDelete = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete playlist permanently?'),
-        content: const Text(
-          'This playlist and its events will be permanently deleted.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete permanently'),
-          ),
-        ],
-      ),
-    );
-    if (shouldDelete != true || !mounted) return;
+  void _restore(String playlistId) {
+    if (!mounted) return;
+    setState(() {
+      _hiddenPlaylistIds.remove(playlistId);
+      _restoredPlaylistIds.add(playlistId);
+    });
+  }
 
-    setState(() => _deletingPlaylistIds.add(playlistId));
-    try {
-      await widget.archiveService.deletePlaylist(playlistId);
-      if (!mounted) return;
-      setState(() => _deletedPlaylistIds.add(playlistId));
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Playlist deleted.')));
-    } catch (error) {
-      debugPrint('Deleting archived playlist failed: $error');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_errorMessage(error))));
-    } finally {
-      if (mounted) {
-        setState(() => _deletingPlaylistIds.remove(playlistId));
+  /// Swiped left and confirmed: hidden now, deleted for real only once the
+  /// Undo window closes.
+  void _delete(String playlistId) {
+    _hide(playlistId);
+    var undone = false;
+    // shortcut: if the app is closed during the Undo window the playlist
+    // isn't deleted; move deletion server-side if that matters.
+    showAppSnackBar(
+      context,
+      'Playlist deleted',
+      icon: Icons.delete_outline,
+      onUndo: () {
+        undone = true;
+        _restore(playlistId);
+      },
+    ).closed.then((_) async {
+      if (undone) return;
+      try {
+        await widget.archiveService.deletePlaylist(playlistId);
+      } catch (error) {
+        debugPrint('Deleting archived playlist failed: $error');
+        _restore(playlistId);
+        if (mounted) showAppSnackBar(context, _errorMessage(error));
       }
-    }
+    });
   }
 
   String _errorMessage(Object error) {
@@ -79,6 +79,9 @@ class _ArchivedPlaylistsPageState extends State<ArchivedPlaylistsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // No text fields here: don't re-lay out the page while a sheet's
+      // keyboard slides in over it.
+      resizeToAvoidBottomInset: false,
       appBar: const CustomAppbar(
         title: 'Archived playlists',
         useLiquidGlassBackButton: false,
@@ -102,7 +105,7 @@ class _ArchivedPlaylistsPageState extends State<ArchivedPlaylistsPage> {
             final playlists = (snapshot.data ?? const [])
                 .where(
                   (playlist) =>
-                      !_deletedPlaylistIds.contains(playlist['id'] as String),
+                      !_hiddenPlaylistIds.contains(playlist['id'] as String),
                 )
                 .toList();
             if (playlists.isEmpty) {
@@ -118,24 +121,28 @@ class _ArchivedPlaylistsPageState extends State<ArchivedPlaylistsPage> {
                 final playlistId = playlist['id'] as String;
                 final date = DateTime.parse(playlist['date'] as String)
                     .toLocal();
-                return ListTile(
+                final colors = Theme.of(context).colorScheme;
+                return AppearTransition(
                   key: ValueKey(playlistId),
-                  leading: const AppIcon(Icons.calendar_month),
-                  title: Text(DateFormat('d MMMM yyyy').format(date)),
-                  subtitle: Text(playlist['playlist_name'] as String),
-                  onTap: () => Navigator.of(context).push(
-                    CupertinoPageRoute<void>(
-                      builder: (_) => Playlist(playlistId: playlistId),
+                  animate: _restoredPlaylistIds.contains(playlistId),
+                  child: SwipeActionTile(
+                    key: ValueKey('swipe-$playlistId'),
+                    left: SwipeAction(
+                      icon: Icons.delete_outline,
+                      label: 'Delete',
+                      color: colors.error,
+                      confirm: () => confirmPlaylistDelete(context),
+                      onSwiped: () => _delete(playlistId),
                     ),
-                  ),
-                  trailing: IconButton(
-                    tooltip: 'Delete playlist permanently',
-                    onPressed: _deletingPlaylistIds.contains(playlistId)
-                        ? null
-                        : () => _deletePlaylist(playlist),
-                    icon: AppIcon(
-                      Icons.delete_forever_outlined,
-                      color: Theme.of(context).colorScheme.error,
+                    child: ListTile(
+                      leading: const AppIcon(Icons.calendar_month),
+                      title: Text(DateFormat('d MMMM yyyy').format(date)),
+                      subtitle: Text(playlist['playlist_name'] as String),
+                      onTap: () => Navigator.of(context).push(
+                        CupertinoPageRoute<void>(
+                          builder: (_) => Playlist(playlistId: playlistId),
+                        ),
+                      ),
                     ),
                   ),
                 );

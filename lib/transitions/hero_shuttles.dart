@@ -1,5 +1,3 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:daylist/components/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,11 +6,10 @@ import 'package:material_ui/material_ui.dart';
 // runs 0 (list) -> 1 (detail) in both directions, so one builder serves the
 // push and the pop. Set the same builder on both Heroes of a pair.
 
-/// The detail page's card colour, so flights can land on it exactly.
-Color detailCardColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xEE202027)
-    : const Color(0xCCFFFFFF);
+/// Heroes fly in a straight line. MaterialApp's default arcs the path,
+/// which makes a growing card swing sideways before it lands.
+RectTween linearRectTween(Rect? begin, Rect? end) =>
+    RectTween(begin: begin, end: end);
 
 /// Flies the detail page's version (icon or title) and scales it to the
 /// flight's box, so it grows and shrinks smoothly instead of re-laying out
@@ -32,27 +29,6 @@ HeroFlightShuttleBuilder scalingHeroShuttle({
     return Material(
       type: MaterialType.transparency,
       child: FittedBox(alignment: alignment, child: shown),
-    );
-  };
-}
-
-/// Blends the card from its list colour and corners into the detail card.
-HeroFlightShuttleBuilder cardHeroShuttle({
-  required Color listColor,
-  required Color detailColor,
-}) {
-  return (flightContext, animation, direction, fromContext, toContext) {
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, _) {
-        final t = animation.value;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: Color.lerp(listColor, detailColor, t),
-            borderRadius: BorderRadius.circular(lerpDouble(20, 28, t)!),
-          ),
-        );
-      },
     );
   };
 }

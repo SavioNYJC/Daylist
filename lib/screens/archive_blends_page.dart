@@ -1,3 +1,5 @@
+import 'package:daylist/components/app_snack_bar.dart';
+import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/custom_app_bar.dart';
@@ -26,7 +28,9 @@ class _ArchivedBlendsPageState extends State<ArchivedBlendsPage> {
   @override
   void initState() {
     super.initState();
-    _blendsFuture = widget.archiveService.loadArchivedBlends();
+    _blendsFuture = afterRouteTransitions(
+      widget.archiveService.loadArchivedBlends(),
+    );
   }
 
   String _blendKey(BlendConnection connection) =>
@@ -71,13 +75,11 @@ class _ArchivedBlendsPageState extends State<ArchivedBlendsPage> {
       await widget.archiveService.hideBlend(connection);
       if (!mounted) return;
       setState(() => _deletedBlendKeys.add(blendKey));
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Blend deleted.')));
+      showAppSnackBar(context, 'Blend deleted.');
     } catch (error) {
       debugPrint('Deleting archived Blend failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(_errorMessage(error))));
+      showAppSnackBar(context, _errorMessage(error));
     } finally {
       if (mounted) {
         setState(() => _deletingBlendKeys.remove(blendKey));
@@ -94,6 +96,9 @@ class _ArchivedBlendsPageState extends State<ArchivedBlendsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // No text fields here: don't re-lay out the page while a sheet's
+      // keyboard slides in over it.
+      resizeToAvoidBottomInset: false,
       appBar: const CustomAppbar(
         title: 'Archived blends',
         useLiquidGlassBackButton: false,
