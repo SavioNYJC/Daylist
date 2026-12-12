@@ -1,3 +1,4 @@
+import 'package:daylist/transitions/snapshot_fade.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens [page] by fading it in around its shared elements (card, title,
@@ -16,7 +17,7 @@ Route<T> slideUpRoute<T>(Widget page) {
         parent: animation,
         curve: const Interval(0.15, 0.85, curve: Curves.easeInOut),
       );
-      return FadeTransition(opacity: fade, child: child);
+      return SnapshotFade(opacity: fade, child: child);
     },
   );
 }

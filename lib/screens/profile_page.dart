@@ -1,3 +1,4 @@
+import 'package:daylist/transitions/snapshot_fade.dart';
 import 'package:daylist/components/app_snack_bar.dart';
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:daylist/components/glass.dart';
@@ -411,8 +412,12 @@ class _ProfilePageState extends State<ProfilePage> {
 
           return AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
+            // The spinner leaves at once: it animates, so a picture of it
+            // would have to be retaken every frame.
+            reverseDuration: Duration.zero,
             switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) =>
+                SnapshotFade(opacity: animation, child: child),
             child: child,
           );
         },
