@@ -380,9 +380,9 @@ class _HomePageState extends State<HomePage> {
         // restart its tween every frame and lag behind it.
         return Padding(
           padding: EdgeInsets.fromLTRB(
-            10,
-            10,
-            10,
+            12,
+            12,
+            12,
             MediaQuery.viewInsetsOf(context).bottom,
           ),
           child: SingleChildScrollView(
@@ -395,7 +395,7 @@ class _HomePageState extends State<HomePage> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                 ),
-                SizedBox(height: 10),
+                SizedBox(height: 8),
                 TextField(
                   controller: nameFieldController,
                   decoration: InputDecoration(
@@ -415,7 +415,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
 
-                SizedBox(height: 10),
+                SizedBox(height: 8),
                 TextField(
                   controller: dateFieldController,
                   readOnly: true,
@@ -654,7 +654,7 @@ class _HomePageState extends State<HomePage> {
                   style: Theme.of(context).textTheme.headlineSmall,
                   textAlign: TextAlign.left,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 const Divider(),
                 FutureBuilder(
                   future: _playlistsFuture,
@@ -677,7 +677,7 @@ class _HomePageState extends State<HomePage> {
                     }).toList();
                     if (visiblePlaylists.isEmpty) {
                       return Padding(
-                        padding: EdgeInsets.symmetric(vertical: 10),
+                        padding: EdgeInsets.symmetric(vertical: 12),
                         child: Text(
                           'No playlists yet. Use the + menu to create a playlist',
                         ),
@@ -733,7 +733,7 @@ class _HomePageState extends State<HomePage> {
                                         playlistTimeRange["latest_end_time"];
 
                                     return Padding(
-                                      padding: const EdgeInsets.all(10),
+                                      padding: const EdgeInsets.all(12),
                                       child: ListTile(
                                         // Subtitle is name + time range; a
                                         // two-line tile is too short and the
@@ -770,7 +770,7 @@ class _HomePageState extends State<HomePage> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            SizedBox(height: 10),
+                                            SizedBox(height: 8),
                                             Text(
                                               visiblePlaylists[index]["playlist_name"],
                                               style: Theme.of(context)
@@ -791,7 +791,7 @@ class _HomePageState extends State<HomePage> {
                                                       .textTheme
                                                       .bodyMedium,
                                                 ),
-                                                SizedBox(width: 6),
+                                                SizedBox(width: 8),
                                                 SizedBox(
                                                   width: 10,
                                                   child: Divider(
@@ -801,7 +801,7 @@ class _HomePageState extends State<HomePage> {
                                                     thickness: 1,
                                                   ),
                                                 ),
-                                                SizedBox(width: 6),
+                                                SizedBox(width: 8),
                                                 Text(
                                                   latestEnd == null
                                                       ? "--"
@@ -863,7 +863,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         FloatingActionButton(
           tooltip: _isActionMenuOpen
               ? 'Close quick actions'
@@ -952,7 +952,7 @@ class _HomePageState extends State<HomePage> {
               child: GlassGroup(
                 child: ListView.separated(
                   itemCount: upcomingBlends.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final connection = upcomingBlends[index];
                     return AcceptedBlendCard(

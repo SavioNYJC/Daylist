@@ -17,7 +17,7 @@ class QuickActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: Theme.of(context).colorScheme.surface,
         elevation: 5,
@@ -29,12 +29,12 @@ class QuickActionButton extends StatelessWidget {
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 AppIcon(icon, size: 20),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Text(
                   label,
                   style: const TextStyle(

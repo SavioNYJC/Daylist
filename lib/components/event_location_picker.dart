@@ -433,7 +433,7 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                         hintText: 'Postal code or address',
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
-                          vertical: 14,
+                          vertical: 16,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(20),

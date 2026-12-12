@@ -32,22 +32,3 @@ HeroFlightShuttleBuilder scalingHeroShuttle({
     );
   };
 }
-
-/// Cross-fades the list card into the detail card while the flight grows
-/// it, drawing each side's real card. The flight then ends on exactly the
-/// widget it hands over to, so nothing pops in when it lands.
-HeroFlightShuttleBuilder cardHeroShuttle() {
-  return (flightContext, animation, direction, fromContext, toContext) {
-    final from = (fromContext.widget as Hero).child;
-    final to = (toContext.widget as Hero).child;
-    final detail = direction == HeroFlightDirection.push ? to : from;
-    final list = direction == HeroFlightDirection.push ? from : to;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        FadeTransition(opacity: ReverseAnimation(animation), child: list),
-        FadeTransition(opacity: animation, child: detail),
-      ],
-    );
-  };
-}

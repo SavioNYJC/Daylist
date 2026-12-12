@@ -135,7 +135,7 @@ class _EditableDetailTileState extends State<EditableDetailTile> {
             borderRadius: BorderRadius.circular(20),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -144,7 +144,7 @@ class _EditableDetailTileState extends State<EditableDetailTile> {
                   size: 16,
                   color: colors.onSecondaryContainer,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Text(
                   'Edit',
                   style: Theme.of(context).textTheme.labelLarge

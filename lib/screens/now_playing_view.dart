@@ -24,7 +24,6 @@ class NowPlayingView extends StatefulWidget {
     required this.endTime,
     this.onEventSelected,
     required this.isEditing,
-    this.heroTag,
     this.eventNameHeroTag,
     this.eventIconHeroTag,
   });
@@ -48,7 +47,6 @@ class NowPlayingView extends StatefulWidget {
   final DateTime endTime;
 
   final bool isEditing;
-  final Object? heroTag;
   final Object? eventNameHeroTag;
   final Object? eventIconHeroTag;
 
@@ -334,17 +332,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   // row, so the page then just slides away.
   bool get _showsInitialEvent => _currentEvent['id'] == widget.initialEventId;
 
-  Widget _withHero(Widget child) {
-    final tag = widget.heroTag;
-    if (tag == null || !_showsInitialEvent) return child;
-    return Hero(
-      createRectTween: linearRectTween,
-      tag: tag,
-      flightShuttleBuilder: cardHeroShuttle(),
-      child: child,
-    );
-  }
-
   Widget _withEventNameHero(Widget child) {
     final tag = widget.eventNameHeroTag;
     if (tag == null || !_showsInitialEvent) return child;
@@ -370,14 +357,14 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final cardStyle = isDarkMode ? opaqueCardStyleFor(context) : glassCardStyle;
+    final cardStyle = glassCardStyleFor(context);
     final eventLocation = _currentEvent['location'] as String?;
     final notesText = _currentEvent['description'] as String?;
     final currentStartTime = _eventTime('start_time', widget.startTime);
     final currentEndTime = _eventTime('end_time', widget.endTime);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: CustomAppbar(
         title: "Now Playing",
         action: GlassLens(
@@ -411,11 +398,9 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: _withHero(
-                          GlassLens(
-                            style: cardStyle,
-                            child: const SizedBox.expand(),
-                          ),
+                        child: GlassLens(
+                          style: cardStyle,
+                          child: const SizedBox.expand(),
                         ),
                       ),
                       Padding(
@@ -543,7 +528,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                               Row(
                                 children: [
                                   AppIcon(Icons.location_pin, size: 24),
-                                  const SizedBox(width: 10),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       eventLocation,
@@ -568,7 +553,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Padding(
-                                    padding: const EdgeInsets.all(30),
+                                    padding: const EdgeInsets.all(32),
                                     child: _isEditing
                                         ? EventIconPickerButton(
                                             icon: _editingIcon,
@@ -591,13 +576,13 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                             ),
                             const SizedBox(height: 16),
                             Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 10),
+                              padding: EdgeInsets.symmetric(horizontal: 12),
                               child: EventProgressIndicator(
                                 startTime: currentStartTime,
                                 endTime: currentEndTime,
                               ),
                             ),
-                            SizedBox(height: 10),
+                            SizedBox(height: 8),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [

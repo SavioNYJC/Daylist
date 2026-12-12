@@ -164,7 +164,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                         height: MediaQuery.sizeOf(context).height * 0.52,
                         child: Center(
                           child: Padding(
-                            padding: const EdgeInsets.all(28),
+                            padding: const EdgeInsets.all(24),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -175,7 +175,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                                       .onSurfaceVariant,
                                   size: 48,
                                 ),
-                                SizedBox(height: 14),
+                                SizedBox(height: 12),
                                 Text(
                                   'No pending invitations',
                                   style: TextStyle(
@@ -183,7 +183,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                SizedBox(height: 6),
+                                SizedBox(height: 8),
                                 Text(
                                   'Blend invitations you send or receive will appear here.',
                                   textAlign: TextAlign.center,
@@ -210,7 +210,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                         'Review the blend requests you have received and sent.',
                         style: TextStyle(fontSize: AppFontSize.body),
                       ),
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 24),
                       if (data.incoming.isNotEmpty) ...[
                         _SectionHeading(
                           title: 'Received',
@@ -228,7 +228,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                       ],
                       if (data.outgoing.isNotEmpty) ...[
                         if (data.incoming.isNotEmpty)
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
                         _SectionHeading(
                           title: 'Sent',
                           count: data.outgoing.length,
@@ -260,7 +260,7 @@ class _SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
           Text(
@@ -309,7 +309,7 @@ class _IncomingInvitationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 16),
       child: GlassLens(
         style: Theme.of(context).brightness == Brightness.dark
             ? opaqueCardStyleFor(context)
@@ -348,7 +348,7 @@ class _IncomingInvitationCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _InvitationDateDetails(dates: dateSummary),
               if (invitation.description?.isNotEmpty == true) ...[
                 const SizedBox(height: 12),
@@ -446,8 +446,8 @@ class _OutgoingInvitationCard extends StatelessWidget {
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                      horizontal: 12,
+                      vertical: 8,
                     ),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.tertiaryContainer,
@@ -463,10 +463,10 @@ class _OutgoingInvitationCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _InvitationDateDetails(dates: dates),
               if (invitation.description?.isNotEmpty == true) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   invitation.description!,
                   style: const TextStyle(fontSize: AppFontSize.small),
@@ -488,7 +488,7 @@ class _InvitationDateDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
@@ -498,11 +498,11 @@ class _InvitationDateDetails extends StatelessWidget {
         itemBuilder: (context, index) => Row(
           children: [
             AppIcon(Icons.calendar_today_outlined, size: 18),
-            SizedBox(width: 10),
+            SizedBox(width: 8),
             Text(dates[index], style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
-        separatorBuilder: (context, index) => SizedBox(height: 10),
+        separatorBuilder: (context, index) => SizedBox(height: 8),
         itemCount: dates.length,
         shrinkWrap: true,
       ),

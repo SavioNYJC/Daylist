@@ -173,7 +173,7 @@ class _LoginPageState extends State<LoginPage> {
                     style: Theme.of(context).textTheme.bodyMedium!
                         .apply(color: Colors.redAccent),
                   ),
-                // SizedBox(height: 10),
+                // SizedBox(height: 8),
                 // TextButton(
                 //   onPressed: () {
                 //     var navigator = Navigator.of(context);

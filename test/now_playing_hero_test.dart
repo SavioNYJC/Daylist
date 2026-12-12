@@ -8,7 +8,6 @@ void main() {
   testWidgets('NowPlayingCard hero transitions into NowPlayingView', (
     WidgetTester tester,
   ) async {
-    const heroTag = 'now-playing-card-study';
     const eventNameHeroTag = 'now-playing-card-event-name-study';
     const eventId = 'study';
     final events = [
@@ -27,7 +26,6 @@ void main() {
           builder: (context) => Scaffold(
             body: NowPlayingCard(
               eventName: 'Study',
-              heroTag: heroTag,
               eventNameHeroTag: eventNameHeroTag,
               onTap: () {
                 Navigator.of(context).push(
@@ -49,7 +47,6 @@ void main() {
                       startTime: DateTime(2026, 12, 6, 9),
                       endTime: DateTime(2026, 12, 6, 10),
                       isEditing: false,
-                      heroTag: heroTag,
                       eventNameHeroTag: eventNameHeroTag,
                     ),
                   ),
@@ -71,12 +68,6 @@ void main() {
     expect(
       find.text(
         'A very long location name that should remain constrained during the hero transition',
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is Hero && widget.tag == heroTag,
       ),
       findsOneWidget,
     );

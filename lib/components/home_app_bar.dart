@@ -79,7 +79,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
               const SizedBox(height: 20),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 16, 22),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 16, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -105,7 +105,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                                 onTap: onActiveEventTap,
                                 borderRadius: BorderRadius.circular(28),
                                 child: Padding(
-                                  padding: const EdgeInsets.all(10),
+                                  padding: const EdgeInsets.all(12),
                                   child: ListTile(
                                     isThreeLine: true,
                                     title: FutureBuilder<bool>(
@@ -129,7 +129,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                                     ),
                                     subtitle: Padding(
                                       padding: const EdgeInsets.symmetric(
-                                        vertical: 10,
+                                        vertical: 12,
                                       ),
                                       child: Row(
                                         children: [
@@ -147,7 +147,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                                                   Icons.event_note,
                                               size: 30,
                                             ),
-                                          const SizedBox(width: 10),
+                                          const SizedBox(width: 8),
                                           Expanded(
                                             child: Text(
                                               activeEventError

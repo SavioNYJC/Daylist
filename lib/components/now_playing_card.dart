@@ -16,7 +16,6 @@ class NowPlayingCard extends StatelessWidget {
     this.onNext,
     this.onOpenEvent,
     this.onTap,
-    this.heroTag,
     this.eventNameHeroTag,
     this.eventIconHeroTag,
   });
@@ -29,7 +28,6 @@ class NowPlayingCard extends StatelessWidget {
   final VoidCallback? onNext;
   final VoidCallback? onOpenEvent;
   final VoidCallback? onTap;
-  final Object? heroTag;
   final Object? eventNameHeroTag;
   final Object? eventIconHeroTag;
 
@@ -37,15 +35,6 @@ class NowPlayingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
-    Widget withHero(Object? tag, Widget child) =>
-        tag == null
-        ? child
-        : Hero(
-            createRectTween: linearRectTween,
-            flightShuttleBuilder: cardHeroShuttle(),
-            tag: tag,
-            child: child,
-          );
     Widget withScalingHero(Object? tag, Widget child, Alignment alignment) =>
         tag == null
         ? child
@@ -61,16 +50,13 @@ class NowPlayingCard extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: withHero(
-              heroTag,
-              GlassLens(
-                style: glassCardStyleFor(context),
-                child: const SizedBox.expand(),
-              ),
+            child: GlassLens(
+              style: glassCardStyleFor(context),
+              child: const SizedBox.expand(),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(22, 16, 16, 40),
+            padding: const EdgeInsets.fromLTRB(24, 16, 16, 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -145,7 +131,7 @@ class NowPlayingCard extends StatelessWidget {
                         icon: AppIcon(Icons.skip_previous, size: 30),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     GlassLens(
                       flat: true, // sits on the card's glass
                       style: isDarkMode

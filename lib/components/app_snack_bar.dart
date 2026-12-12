@@ -154,10 +154,10 @@ class _NoticeViewState extends State<_NoticeView>
                   ),
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                      18,
-                      onUndo == null ? 14 : 6,
-                      onUndo == null ? 18 : 8,
-                      onUndo == null ? 14 : 6,
+                      16,
+                      onUndo == null ? 16 : 8,
+                      onUndo == null ? 16 : 8,
+                      onUndo == null ? 16 : 8,
                     ),
                     child: Row(
                       children: [

@@ -124,7 +124,7 @@ class FloatingListItemState extends State<FloatingListItem>
                         ),
                         if (widget.bottomMenu != null)
                           Padding(
-                            padding: const EdgeInsets.all(10),
+                            padding: const EdgeInsets.all(12),
                             child: Material(
                               color: Colors.transparent,
                               elevation: 16,

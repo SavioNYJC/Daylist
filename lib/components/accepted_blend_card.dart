@@ -53,7 +53,7 @@ class AcceptedBlendCard extends StatelessWidget {
                   AppIcon(Icons.chevron_right),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

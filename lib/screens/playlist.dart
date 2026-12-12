@@ -380,7 +380,6 @@ class _PlaylistState extends State<Playlist> {
   void _openNowPlaying(
     EventRow event, {
     required bool isEditing,
-    required String heroTag,
     required String nameHeroTag,
     required String iconHeroTag,
   }) {
@@ -396,7 +395,6 @@ class _PlaylistState extends State<Playlist> {
           startTime: eventStart(event),
           endTime: eventEnd(event),
           isEditing: isEditing,
-          heroTag: heroTag,
           eventNameHeroTag: nameHeroTag,
           eventIconHeroTag: iconHeroTag,
         ),
@@ -537,7 +535,7 @@ class _PlaylistState extends State<Playlist> {
       ),
       child: ReorderableListView.builder(
         scrollController: _eventScrollController,
-        padding: EdgeInsets.only(top: topInset, bottom: _bottomBarHeight + 10),
+        padding: EdgeInsets.only(top: topInset, bottom: _bottomBarHeight + 12),
         buildDefaultDragHandles: false,
         onReorderItem: _reorderEvent,
         proxyDecorator: _liftedProxy,
@@ -562,13 +560,11 @@ class _PlaylistState extends State<Playlist> {
             onOpen:
                 ({
                   required isEditing,
-                  required heroTag,
                   required nameHeroTag,
                   required iconHeroTag,
                 }) => _openNowPlaying(
                   event,
                   isEditing: isEditing,
-                  heroTag: heroTag,
                   nameHeroTag: nameHeroTag,
                   iconHeroTag: iconHeroTag,
                 ),
@@ -594,7 +590,7 @@ class _PlaylistState extends State<Playlist> {
                     child: isCollapsing
                         ? const SizedBox(width: double.infinity)
                         : Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.only(bottom: 8),
                             child: tile,
                           ),
                   ),
@@ -619,7 +615,7 @@ class _PlaylistState extends State<Playlist> {
         // Inset before scaling so the enlarged card and its border stay
         // inside the screen.
         return Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14 * t),
+          padding: EdgeInsets.symmetric(horizontal: 16 * t),
           child: Transform.scale(
             scale: 1 + 0.04 * t,
             child: Material(
@@ -713,14 +709,14 @@ class _PlaylistState extends State<Playlist> {
                     onPressed: _createEvent,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
+                        horizontal: 12,
                         vertical: 20,
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AppIcon(Icons.add, size: 30),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           Text(
                             'New',
                             style: Theme.of(context).textTheme.displayMedium,
@@ -731,11 +727,8 @@ class _PlaylistState extends State<Playlist> {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               NowPlayingCard(
-                heroTag: nowPlayingId == null
-                    ? null
-                    : 'now-playing-card-$nowPlayingId',
                 eventNameHeroTag: nowPlayingId == null
                     ? null
                     : 'now-playing-card-event-name-$nowPlayingId',
@@ -764,7 +757,6 @@ class _PlaylistState extends State<Playlist> {
                     : () => _openNowPlaying(
                         nowPlaying!,
                         isEditing: false,
-                        heroTag: 'now-playing-card-$nowPlayingId',
                         nameHeroTag:
                             'now-playing-card-event-name-$nowPlayingId',
                         iconHeroTag: 'now-playing-card-icon-$nowPlayingId',

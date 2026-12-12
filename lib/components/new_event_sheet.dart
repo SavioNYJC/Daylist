@@ -212,16 +212,16 @@ class _NewEventSheetState extends State<_NewEventSheet> {
 
   @override
   Widget build(BuildContext context) {
-    const gap = SizedBox(height: 10);
+    const gap = SizedBox(height: 8);
     return Stack(
       children: [
         // Follows the keyboard frame by frame; an animated padding would
         // restart its tween every frame and lag behind it.
         Padding(
           padding: EdgeInsets.fromLTRB(
-            10,
-            10,
-            10,
+            12,
+            12,
+            12,
             MediaQuery.viewInsetsOf(context).bottom,
           ),
           child: SingleChildScrollView(
@@ -241,7 +241,7 @@ class _NewEventSheetState extends State<_NewEventSheet> {
                       icon: _icon,
                       onChanged: (icon) => setState(() => _icon = icon),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: _name,

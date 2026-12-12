@@ -261,7 +261,7 @@ class _ScheduleColumn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
+          padding: const EdgeInsets.only(left: 4, bottom: 12),
           child: Text(
             title,
             maxLines: 1,
@@ -324,7 +324,7 @@ class _ScheduleCard extends StatelessWidget {
       child: SizedBox(
         height: 112,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
