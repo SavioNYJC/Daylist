@@ -6,6 +6,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 const supportEmail = 'sidharta.savio@gmail.com';
 
+/// Served by GitHub Pages from docs/privacy.md on main.
+final privacyPolicyUrl = Uri.parse(
+  'https://savionyjc.github.io/Daylist/privacy',
+);
+
 /// The Help & FAQ text. Fill in an answer to show its question; entries with
 /// an empty answer are hidden, so unfinished ones never reach users.
 /// Sections show in this order; a section with no answered entries is hidden.
@@ -178,6 +183,16 @@ class _HelpPageState extends State<HelpPage> {
     }
   }
 
+  Future<void> _openPrivacyPolicy() async {
+    final opened = await launchUrl(
+      privacyPolicyUrl,
+      mode: LaunchMode.externalApplication,
+    ).catchError((Object _) => false);
+    if (!opened && mounted) {
+      showAppSnackBar(context, 'Could not open the privacy policy.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -243,6 +258,17 @@ class _HelpPageState extends State<HelpPage> {
               ),
               trailing: const AppIcon(Icons.chevron_right),
               onTap: _contactUs,
+            ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: const AppIcon(Icons.privacy_tip_outlined),
+              title: const Text('Privacy policy'),
+              subtitle: Text(
+                'What Daylist stores and who can see it',
+                style: theme.textTheme.bodyMedium,
+              ),
+              trailing: const AppIcon(Icons.open_in_new),
+              onTap: _openPrivacyPolicy,
             ),
           ],
         ),
