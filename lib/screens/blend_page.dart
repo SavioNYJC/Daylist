@@ -1,9 +1,11 @@
+import 'package:daylist/components/app_snack_bar.dart';
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
+import 'package:daylist/utils/user_facing_error.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -28,6 +30,7 @@ class _BlendPageState extends State<BlendPage> {
   late final List<DateTime> _availableDays;
   late DateTime _selectedDay;
   late Future<BlendDayData> _day;
+  bool _isDeleting = false;
 
   @override
   void initState() {
@@ -49,6 +52,54 @@ class _BlendPageState extends State<BlendPage> {
     });
   }
 
+  Future<void> _confirmDeleteBlend() async {
+    if (_isDeleting) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Blend?'),
+        content: Text(
+          'This will permanently delete your Blend with '
+          '${widget.connection.otherUsername}. Neither of you will be able '
+          'to view the shared schedule after deletion.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete Blend'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isDeleting = true);
+    try {
+      await BlendService(Supabase.instance.client)
+          .deleteBlend(widget.connection);
+      if (!mounted) return;
+      showAppSnackBar(context, 'Blend deleted.');
+      Navigator.of(context).pop();
+    } on BlendServiceException catch (error) {
+      if (mounted) showAppSnackBar(context, error.message);
+    } on PostgrestException catch (error) {
+      debugPrint('Deleting Blend failed: $error');
+      if (mounted) showAppSnackBar(context, userFacingError(error));
+    } catch (error) {
+      debugPrint('Deleting Blend failed: $error');
+      if (mounted) showAppSnackBar(context, userFacingError(error));
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -61,6 +112,21 @@ class _BlendPageState extends State<BlendPage> {
             ? widget.connection.description!.trim()
             : null,
         useLiquidGlassBackButton: false,
+        action: GlassLens(
+          child: IconButton(
+            tooltip: 'Delete Blend',
+            onPressed: _isDeleting ? null : _confirmDeleteBlend,
+            icon: _isDeleting
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : AppIcon(
+                    Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+          ),
+        ),
       ),
       body: SafeArea(
         child: ScrollConfiguration(

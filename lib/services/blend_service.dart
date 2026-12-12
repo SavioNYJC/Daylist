@@ -254,6 +254,32 @@ class BlendService {
     }, onConflict: 'user_id,user1_id,user2_id');
   }
 
+  Future<void> deleteBlend(BlendConnection connection) async {
+    final currentUserId = _currentUserId;
+    if (connection.status != 'accepted') {
+      throw const BlendServiceException('Only accepted blends can be deleted.');
+    }
+    if (connection.user1Id != currentUserId &&
+        connection.user2Id != currentUserId) {
+      throw const BlendServiceException(
+        'This blend does not belong to your account.',
+      );
+    }
+
+    final deleted = await _client
+        .from('blends')
+        .delete()
+        .eq('user1_id', connection.user1Id)
+        .eq('user2_id', connection.user2Id)
+        .eq('status', 'accepted')
+        .select('user1_id');
+    if (deleted.isEmpty) {
+      throw const BlendServiceException(
+        'This blend could not be found or deleted.',
+      );
+    }
+  }
+
   Future<List<UsernameSuggestion>> searchUsernames(String query) async {
     final trimmed = query.trim();
     if (trimmed.length < 2) return const [];

@@ -1,6 +1,7 @@
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/components/multi_date_picker.dart';
 import 'package:daylist/components/profile_avatar.dart';
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/app_icon.dart';
@@ -207,21 +208,10 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
             children: [
               Text(
                 'Create new blend',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: AppFontSize.subheadline,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 20),
-              Text(
-                'Username',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: AppFontSize.body,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              Text('Username', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 8),
               RawAutocomplete<UsernameSuggestion>(
                 textEditingController: _usernameController,
@@ -235,23 +225,20 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                       controller: controller,
                       focusNode: focusNode,
                       textInputAction: TextInputAction.next,
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: AppFontSize.body,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: colorScheme.onSurface),
                       decoration: InputDecoration(
                         hintText: 'Enter their username',
-                        hintStyle: TextStyle(
-                          color: colorScheme.onSurfaceVariant,
-                          fontSize: AppFontSize.body,
-                        ),
+                        hintStyle: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: colorScheme.onSurfaceVariant),
                         errorText: _usernameError,
-                        errorStyle: TextStyle(
-                          color: colorScheme.error,
-                          fontSize: AppFontSize.body,
-                          fontWeight: FontWeight.w600,
-                          height: 1.2,
-                        ),
+                        errorStyle: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(
+                              fontSize: AppFontSize.body,
+                              color: colorScheme.error,
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
+                            ),
                         filled: true,
                         fillColor: colorScheme.surface,
                         contentPadding: const EdgeInsets.symmetric(
@@ -259,15 +246,15 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                           vertical: 16,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(20),
                           borderSide: BorderSide(color: colorScheme.outline),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(20),
                           borderSide: BorderSide(color: colorScheme.outline),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(20),
                           borderSide: BorderSide(
                             color: colorScheme.primary,
                             width: 1.5,
@@ -281,159 +268,131 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                       },
                     ),
               ),
-              const SizedBox(height: 16),
-              Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: colorScheme.outlineVariant),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Blend dates',
-                                style: TextStyle(
-                                  color: colorScheme.onSurface,
-                                  fontSize: AppFontSize.body,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Choose up to 7 days to compare',
-                                style: TextStyle(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontSize: AppFontSize.small,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: _pickDates,
-                          icon: const AppIcon(
-                            Icons.calendar_month_outlined,
-                            size: 21,
-                          ),
-                          label: const Text(
-                            'Choose dates',
-                            style: TextStyle(
-                              fontSize: AppFontSize.body,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: TextButton.styleFrom(
-                            foregroundColor: colorScheme.primary,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_selectedDates.isEmpty)
-                      Padding(
-                        padding: EdgeInsets.only(top: 12),
-                        child: Text(
-                          'No dates selected yet',
-                          style: TextStyle(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: AppFontSize.body,
-                          ),
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+              const SizedBox(height: 24),
+              const Divider(height: 1),
+              SizedBox(height: 24),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final date
-                                in (_selectedDates.toList()..sort()))
-                              Chip(
-                                label: Text(_formatDate(date)),
-                                labelStyle: TextStyle(
-                                  color: colorScheme.onSurface,
-                                  fontSize: AppFontSize.body,
-                                ),
-                                backgroundColor:
-                                    colorScheme.surfaceContainerHighest,
-                                side: BorderSide.none,
-                                deleteIconColor: colorScheme.primary,
-                                onDeleted: () => setState(() {
-                                  _selectedDates.remove(date);
-                                }),
-                                visualDensity: VisualDensity.compact,
-                              ),
+                            Text(
+                              'Blend dates',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Choose up to 7 days to compare',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
                           ],
                         ),
                       ),
-                    if (_datesError != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          _datesError!,
-                          style: TextStyle(
-                            color: colorScheme.error,
-                            fontSize: AppFontSize.body,
-                            fontWeight: FontWeight.w600,
+                      TextButton.icon(
+                        onPressed: _pickDates,
+                        icon: const AppIcon(
+                          Icons.calendar_month_outlined,
+                          size: 21,
+                        ),
+                        label: const Text('Choose dates'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: colorScheme.primary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
                           ),
                         ),
                       ),
-                  ],
-                ),
+                    ],
+                  ),
+                  if (_selectedDates.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        'No dates selected yet',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: colorScheme.onSurfaceVariant),
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final date in (_selectedDates.toList()..sort()))
+                            Chip(
+                              label: Text(_formatDate(date)),
+                              labelStyle: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium,
+                              backgroundColor:
+                                  colorScheme.surfaceContainerHighest,
+                              side: BorderSide.none,
+                              deleteIconColor: colorScheme.primary,
+                              onDeleted: () => setState(() {
+                                _selectedDates.remove(date);
+                              }),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (_datesError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _datesError!,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.error,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
+              const Divider(height: 1),
+              const SizedBox(height: 24),
               Text(
                 'Description (optional)',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: AppFontSize.body,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _descriptionController,
                 maxLines: 3,
                 maxLength: 300,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontSize: AppFontSize.body,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: colorScheme.onSurface),
                 decoration: InputDecoration(
                   hintText: 'What would you like to plan together?',
-                  hintStyle: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: AppFontSize.body,
-                  ),
-                  counterStyle: TextStyle(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: AppFontSize.small,
-                  ),
+                  hintStyle: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
+                  counterStyle: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
                   alignLabelWithHint: true,
                   filled: true,
                   fillColor: colorScheme.surface,
                   contentPadding: const EdgeInsets.all(16),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide(color: colorScheme.outline),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide(color: colorScheme.outline),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(20),
                     borderSide: BorderSide(
                       color: colorScheme.primary,
                       width: 1.5,
@@ -442,19 +401,14 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton(
+              GlassButton(
+                height: 64,
+                width: double.infinity,
+                style: glassButtonStyle,
                 onPressed: _submit,
-                style: FilledButton.styleFrom(
-                  backgroundColor: colorScheme.primary,
-                  foregroundColor: colorScheme.onPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                ),
                 child: const Text(
                   'Create',
-                  style: TextStyle(
-                    fontSize: AppFontSize.body,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
             ],

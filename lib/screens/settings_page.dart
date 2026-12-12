@@ -9,19 +9,54 @@ import 'package:daylist/services/archive_service.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../components/custom_app_bar.dart';
 
 import 'package:daylist/components/app_icon.dart';
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, this.profileLoader, this.archiveService});
 
   final Future<Profile?> Function()? profileLoader;
   final ArchiveService? archiveService;
 
   @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  Future<void> _contactUs() async {
+    final opened = await launchUrl(
+      Uri(
+        scheme: 'mailto',
+        path: supportEmail,
+        query: 'subject=${Uri.encodeComponent('Daylist support')}',
+      ),
+    ).catchError((Object _) => false);
+    if (!opened && mounted) {
+      showAppSnackBar(
+        context,
+        'No email app found. Email us at $supportEmail.',
+        icon: Icons.mail_outline,
+      );
+    }
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    final opened = await launchUrl(
+      privacyPolicyUrl,
+      mode: LaunchMode.externalApplication,
+    ).catchError((Object _) => false);
+    if (!opened && mounted) {
+      showAppSnackBar(context, 'Could not open the privacy policy.');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
       // No text fields here: don't re-lay out the page while a sheet's
       // keyboard slides in over it.
@@ -37,7 +72,7 @@ class SettingsPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             children: [
               const _SectionHeader('Account'),
-              _AccountTile(profileLoader: profileLoader),
+              _AccountTile(profileLoader: widget.profileLoader),
               const SizedBox(height: 24),
               const _SectionHeader('Appearance'),
               ValueListenableBuilder<bool>(
@@ -70,7 +105,6 @@ class SettingsPage extends StatelessWidget {
                   },
                 ),
               ),
-              const SizedBox(height: 24),
               ListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 leading: const AppIcon(Icons.archive_outlined),
@@ -82,7 +116,8 @@ class SettingsPage extends StatelessWidget {
                 trailing: const AppIcon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   CupertinoPageRoute<void>(
-                    builder: (_) => ArchivePage(archiveService: archiveService),
+                    builder: (_) =>
+                        ArchivePage(archiveService: widget.archiveService),
                   ),
                 ),
               ),
@@ -100,6 +135,28 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(
                   CupertinoPageRoute<void>(builder: (_) => const HelpPage()),
                 ),
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const AppIcon(Icons.mail_outline),
+                title: const Text('Contact us'),
+                subtitle: Text(
+                  "Can't find an answer? Email $supportEmail",
+                  style: theme.textTheme.bodyMedium,
+                ),
+                trailing: const AppIcon(Icons.chevron_right),
+                onTap: _contactUs,
+              ),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const AppIcon(Icons.privacy_tip_outlined),
+                title: const Text('Privacy policy'),
+                subtitle: Text(
+                  'What Daylist stores and who can see it',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                trailing: const AppIcon(Icons.open_in_new),
+                onTap: _openPrivacyPolicy,
               ),
             ],
           ),

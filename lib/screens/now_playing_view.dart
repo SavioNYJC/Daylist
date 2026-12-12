@@ -149,11 +149,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     setState(() => _isEditing = true);
   }
 
-  void _cancelEditing() {
-    _resetEditors();
-    setState(() => _isEditing = false);
-  }
-
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -289,6 +284,15 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     );
   }
 
+  Widget _editFieldSwitcher({required bool isVisible, required Widget child}) =>
+      AnimatedSwitcher(
+        duration: _editAnimationDuration,
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: _editTransitionBuilder,
+        child: isVisible ? child : const SizedBox.shrink(),
+      );
+
   InputDecoration _editFieldDecoration(String label, IconData icon) =>
       InputDecoration(
         labelText: label,
@@ -397,12 +401,12 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                   alignment: Alignment.topCenter,
                   child: Stack(
                     children: [
-                      Positioned.fill(
-                        child: GlassLens(
-                          style: cardStyle,
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
+                      // Positioned.fill(
+                      //   child: GlassLens(
+                      //     style: cardStyle,
+                      //     child: const SizedBox.expand(),
+                      //   ),
+                      // ),
                       Padding(
                         padding: const EdgeInsets.all(20),
                         child: Column(
@@ -453,78 +457,100 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                               ),
                             ),
                             SizedBox(height: 12),
-                            if (_isEditing) ...[
-                              TextField(
-                                key: const ValueKey('event-date-field'),
-                                controller: _dateController,
-                                readOnly: true,
-                                enabled: !_isSaving,
-                                onTap: _pickDate,
-                                decoration: _editFieldDecoration(
-                                  'Date',
-                                  Icons.calendar_today,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
+                            AnimatedSize(
+                              duration: _editAnimationDuration,
+                              curve: Curves.easeInOut,
+                              alignment: Alignment.topCenter,
+                              child: Column(
                                 children: [
-                                  Expanded(
+                                  _editFieldSwitcher(
+                                    isVisible: _isEditing,
                                     child: TextField(
-                                      key: const ValueKey(
-                                        'event-start-time-field',
-                                      ),
-                                      controller: _startTimeController,
+                                      key: const ValueKey('event-date-field'),
+                                      controller: _dateController,
                                       readOnly: true,
                                       enabled: !_isSaving,
-                                      onTap: () => _pickTime(
-                                        current: _editingStartTime,
-                                        controller: _startTimeController,
-                                        onPicked: (value) =>
-                                            _editingStartTime = value,
-                                      ),
+                                      onTap: _pickDate,
                                       decoration: _editFieldDecoration(
-                                        'Start Time',
-                                        Icons.access_time,
+                                        'Date',
+                                        Icons.calendar_today,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
+                                  SizedBox(height: _isEditing ? 12 : 0),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _editFieldSwitcher(
+                                          isVisible: _isEditing,
+                                          child: TextField(
+                                            key: const ValueKey(
+                                              'event-start-time-field',
+                                            ),
+                                            controller: _startTimeController,
+                                            readOnly: true,
+                                            enabled: !_isSaving,
+                                            onTap: () => _pickTime(
+                                              current: _editingStartTime,
+                                              controller: _startTimeController,
+                                              onPicked: (value) =>
+                                                  _editingStartTime = value,
+                                            ),
+                                            decoration: _editFieldDecoration(
+                                              'Start Time',
+                                              Icons.access_time,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: _editFieldSwitcher(
+                                          isVisible: _isEditing,
+                                          child: TextField(
+                                            key: const ValueKey(
+                                              'event-end-time-field',
+                                            ),
+                                            controller: _endTimeController,
+                                            readOnly: true,
+                                            enabled: !_isSaving,
+                                            onTap: () => _pickTime(
+                                              current: _editingEndTime,
+                                              controller: _endTimeController,
+                                              onPicked: (value) =>
+                                                  _editingEndTime = value,
+                                            ),
+                                            decoration: _editFieldDecoration(
+                                              'End Time',
+                                              Icons.access_time,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  SizedBox(height: _isEditing ? 12 : 0),
+                                  _editFieldSwitcher(
+                                    isVisible: _isEditing,
                                     child: TextField(
                                       key: const ValueKey(
-                                        'event-end-time-field',
+                                        'event-location-field',
                                       ),
-                                      controller: _endTimeController,
+                                      controller: _locationController,
                                       readOnly: true,
                                       enabled: !_isSaving,
-                                      onTap: () => _pickTime(
-                                        current: _editingEndTime,
-                                        controller: _endTimeController,
-                                        onPicked: (value) =>
-                                            _editingEndTime = value,
-                                      ),
+                                      onTap: _pickLocation,
                                       decoration: _editFieldDecoration(
-                                        'End Time',
-                                        Icons.access_time,
+                                        'Location',
+                                        Icons.location_on,
                                       ),
                                     ),
                                   ),
+                                  SizedBox(height: _isEditing ? 12 : 0),
                                 ],
                               ),
-                              const SizedBox(height: 12),
-                              TextField(
-                                key: const ValueKey('event-location-field'),
-                                controller: _locationController,
-                                readOnly: true,
-                                enabled: !_isSaving,
-                                onTap: _pickLocation,
-                                decoration: _editFieldDecoration(
-                                  'Location',
-                                  Icons.location_on,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                            ] else if (eventLocation != null) ...[
+                            ),
+                            if (!_isEditing && eventLocation != null) ...[
                               Row(
                                 children: [
                                   AppIcon(Icons.location_pin, size: 24),
@@ -621,54 +647,69 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                     ? const SizedBox(width: 16)
                                     : SizedBox.shrink(),
                                 Expanded(
-                                  child: GlassButton(
-                                    flat: true, // sits on the card's glass
-                                    style: glassButtonStyle,
-                                    onPressed: _isSavingCompletion
-                                        ? null
-                                        : _toggleCompletion,
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        _isSavingCompletion
-                                            ? const SizedBox.square(
-                                                dimension: 18,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2,
+                                  child: AnimatedSwitcher(
+                                    duration: _editAnimationDuration,
+                                    switchInCurve: Curves.easeOut,
+                                    switchOutCurve: Curves.easeIn,
+                                    transitionBuilder: _editTransitionBuilder,
+                                    child: _isEditing
+                                        ? const SizedBox.shrink(
+                                            key: ValueKey(
+                                              'completion-action-hidden',
+                                            ),
+                                          )
+                                        : GlassButton(
+                                            key: const ValueKey(
+                                              'mark-as-done-button',
+                                            ),
+                                            flat: true, // sits on the card's glass
+                                            style: glassButtonStyle,
+                                            onPressed: _isSavingCompletion
+                                                ? null
+                                                : _toggleCompletion,
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                _isSavingCompletion
+                                                    ? const SizedBox.square(
+                                                        dimension: 18,
+                                                        child:
+                                                            CircularProgressIndicator(
+                                                              strokeWidth: 2,
+                                                            ),
+                                                      )
+                                                    : AppIcon(
+                                                        _isCompleted
+                                                            ? Icons.undo
+                                                            : Icons
+                                                                  .check_circle_outline,
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurface,
+                                                      ),
+                                                SizedBox(width: 12),
+                                                // Shrinks rather than clipping on
+                                                // narrow screens or large text.
+                                                Flexible(
+                                                  child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Text(
+                                                      _isCompleted
+                                                          ? "Undo"
+                                                          : "Mark as done",
+                                                      maxLines: 1,
+                                                      style: TextStyle(
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurface,
+                                                      ),
                                                     ),
-                                              )
-                                            : AppIcon(
-                                                _isCompleted
-                                                    ? Icons.undo
-                                                    : Icons
-                                                          .check_circle_outline,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                              ),
-                                        SizedBox(width: 12),
-                                        // Shrinks rather than clipping on
-                                        // narrow screens or large text.
-                                        Flexible(
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
-                                              _isCompleted
-                                                  ? "Undo"
-                                                  : "Mark as done",
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface,
-                                              ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
                                   ),
                                 ),
                                 !_isEditing
@@ -708,43 +749,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                 ),
                               ],
                             ),
-                            AnimatedSwitcher(
-                              duration: _editAnimationDuration,
-                              switchInCurve: Curves.easeOut,
-                              switchOutCurve: Curves.easeIn,
-                              transitionBuilder: _editTransitionBuilder,
-                              child: _isEditing
-                                  ? Column(
-                                      key: const ValueKey('edit-actions'),
-                                      children: [
-                                        SizedBox(height: 16),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: GlassButton(
-                                                flat: true, // sits on the card's glass
-                                                style: glassButtonStyle,
-                                                onPressed: _isSaving
-                                                    ? null
-                                                    : _cancelEditing,
-                                                child: Text(
-                                                  'Apply',
-                                                  style: TextStyle(
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .onSurface,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    )
-                                  : const SizedBox.shrink(
-                                      key: ValueKey('no-edit-actions'),
-                                    ),
-                            ),
                           ],
                         ),
                       ),
@@ -767,7 +771,8 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                             "Notes",
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
-                          const SizedBox(height: 20),
+                          Divider(thickness: 1),
+                          SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
                             child: AnimatedSize(

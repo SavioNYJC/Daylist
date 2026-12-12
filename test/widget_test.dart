@@ -11,6 +11,7 @@ import 'package:daylist/screens/archive_playlists_page.dart';
 import 'package:daylist/main.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/day_completion_progress_bar.dart';
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/now_playing_card.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/home_app_bar.dart';
@@ -324,7 +325,7 @@ void main() {
     expect(find.text('No events active'), findsOneWidget);
   });
 
-  testWidgets('home active card displays the scheduled active event', (
+  testWidgets('home now playing card displays the scheduled active event', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -339,11 +340,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Currently active'), findsOneWidget);
+    expect(find.text('Now playing'), findsOneWidget);
     expect(find.text('Travel to school'), findsOneWidget);
   });
 
-  testWidgets('home active card notes when no events are active', (
+  testWidgets('home now playing card notes when no events are active', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -351,8 +352,27 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No playlist for today :('), findsOneWidget);
-    expect(find.text('Nothing is scheduled right now'), findsOneWidget);
+    expect(find.text('No events active'), findsOneWidget);
+  });
+
+  testWidgets('home now playing controls are flush with the bottom edge', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
+    await tester.pumpAndSettle();
+
+    final card = tester.getRect(find.byType(NowPlayingCard));
+    final addButton = tester.getRect(
+      find.byKey(const ValueKey('quick-actions-toggle')),
+    );
+    final screen = tester.getSize(find.byType(Scaffold).first);
+
+    expect(card.left, 0);
+    expect(card.right, screen.width);
+    expect(card.bottom, screen.height);
+    expect(addButton.bottom, lessThan(card.top));
+    expect(addButton.right, card.right - 20);
+    expect(find.byType(FloatingActionButton), findsNothing);
   });
 
   testWidgets('home active card wraps the no-event message on narrow screens', (
@@ -672,7 +692,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: _testHomePage()));
     await tester.pumpAndSettle();
 
-    final initialButtonRect = tester.getRect(find.byType(FloatingActionButton));
+    final quickActionsButton = find.byKey(
+      const ValueKey('quick-actions-toggle'),
+    );
+    final initialButtonRect = tester.getRect(quickActionsButton);
     await tester.tap(find.byTooltip('Open quick actions'));
     await tester.pumpAndSettle();
 
@@ -683,10 +706,7 @@ void main() {
       tester.widget<AnimatedRotation>(find.byType(AnimatedRotation)).turns,
       0.125,
     );
-    expect(
-      tester.getRect(find.byType(FloatingActionButton)),
-      initialButtonRect,
-    );
+    expect(tester.getRect(quickActionsButton), initialButtonRect);
     expect(
       find.descendant(
         of: find.byType(AnimatedRotation),
@@ -695,10 +715,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: find.byType(FloatingActionButton),
-        matching: find.byIcon(Icons.add),
-      ),
+      find.descendant(of: quickActionsButton, matching: find.byIcon(Icons.add)),
       findsOneWidget,
     );
   });
