@@ -127,4 +127,70 @@ void main() {
     expect(find.byKey(const ValueKey('event-title-field')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('edit fields slide down and completion action hides', (
+    WidgetTester tester,
+  ) async {
+    const eventId = 'study';
+    final events = [
+      {
+        'id': eventId,
+        'event_name': 'Study',
+        'description': 'Read chapter',
+        'location': 'Library',
+        'icon_codepoint': Icons.event.codePoint,
+      },
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NowPlayingView(
+          events: events,
+          initialEventId: eventId,
+          completedEventIds: const {},
+          onToggleCompletion: (_) async => false,
+          onSaveEventDetails: (
+            _,
+            _, {
+            required description,
+            required location,
+            required iconCodepoint,
+            required startTime,
+            required endTime,
+          }) async {},
+          startTime: DateTime(2026, 12, 6, 9),
+          endTime: DateTime(2026, 12, 6, 10),
+          isEditing: false,
+        ),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('mark-as-done-button')), findsOneWidget);
+    await tester.tap(find.byTooltip('Edit event details'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+
+    for (final key in [
+      'event-title-field',
+      'event-date-field',
+      'event-start-time-field',
+      'event-end-time-field',
+      'event-location-field',
+      'event-notes-field',
+    ]) {
+      final field = find.byKey(ValueKey(key));
+      expect(field, findsOneWidget);
+      final slide = find.ancestor(
+        of: field,
+        matching: find.byType(SlideTransition),
+      );
+      expect(slide, findsWidgets);
+      final transition = tester.widget<SlideTransition>(slide.first);
+      expect(transition.position.value.dy, lessThan(0), reason: key);
+    }
+
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('mark-as-done-button')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

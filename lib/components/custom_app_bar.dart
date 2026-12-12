@@ -11,6 +11,8 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
     this.caption,
     this.action,
     this.translucent = false,
+    this.noBackButton = false,
+    this.bigTitle = false,
   });
 
   final String title;
@@ -24,6 +26,8 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   /// Slightly see-through bar for pages whose content scrolls underneath it
   /// (with `Scaffold.extendBodyBehindAppBar`).
   final bool translucent;
+  final bool noBackButton;
+  final bool bigTitle;
 
   @override
   Size get preferredSize => const Size.fromHeight(205);
@@ -33,7 +37,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     // No backdrop blur: blurring every frame made scrolling and page
     // transitions stutter. A mostly-opaque tint keeps the text readable.
-    final alpha = translucent ? 0.9 : 1.0;
+    final alpha = translucent ? 0.8 : 1.0;
     const radius = BorderRadius.vertical(bottom: Radius.circular(40));
     final bar = SizedBox(
       height: preferredSize.height,
@@ -61,7 +65,9 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Row(
                 children: [
-                  useLiquidGlassBackButton
+                  noBackButton
+                      ? SizedBox(height: 30)
+                      : useLiquidGlassBackButton
                       ? GlassLens(child: _buildBackButton(context))
                       : _buildBackButton(context),
                   const Spacer(),
@@ -90,7 +96,9 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Text(
                 title,
-                style: Theme.of(context).textTheme.headlineMedium,
+                style: bigTitle
+                    ? Theme.of(context).textTheme.headlineLarge
+                    : Theme.of(context).textTheme.headlineMedium,
                 softWrap: true,
               ),
             ),

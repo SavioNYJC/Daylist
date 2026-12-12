@@ -14,6 +14,7 @@ import 'package:daylist/components/playlist_event_tile.dart';
 import 'package:daylist/screens/now_playing_view.dart';
 import 'package:daylist/services/playlist_event_service.dart';
 import 'package:daylist/transitions/slide_up.dart';
+import 'package:daylist/transitions/hero_shuttles.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
@@ -25,9 +26,16 @@ export 'package:daylist/services/playlist_event_service.dart'
     show isEventOverdue;
 
 class Playlist extends StatefulWidget {
-  const Playlist({super.key, required this.playlistId});
+  const Playlist({
+    super.key,
+    required this.playlistId,
+    this.initialNowPlayingEvent,
+    this.enableInitialSurfaceHero = false,
+  });
 
   final String playlistId;
+  final EventRow? initialNowPlayingEvent;
+  final bool enableInitialSurfaceHero;
 
   @override
   State<Playlist> createState() => _PlaylistState();
@@ -44,6 +52,9 @@ class _PlaylistState extends State<Playlist> {
 
   // Now playing
   String? _nowPlayingEventId;
+  // Keep the surface Hero mounted for the full route lifetime so it can fly
+  // back to Home when this page is popped.
+  bool _showSurfaceHero = false;
   Timer? _nowPlayingTimer;
 
   // Reordering
@@ -69,6 +80,7 @@ class _PlaylistState extends State<Playlist> {
   @override
   void initState() {
     super.initState();
+    _showSurfaceHero = widget.enableInitialSurfaceHero;
     _eventsFuture = _loadEvents();
   }
 
@@ -432,6 +444,20 @@ class _PlaylistState extends State<Playlist> {
           translucent: true,
           action: GlassLens(child: _buildOrderButton(context)),
         ),
+        // Home reserves the system bottom inset with an empty navigation
+        // bar. Keep the playlist body above that same inset so its bottom
+        // controls, including the Hero destination, share Home's position.
+        bottomNavigationBar: Material(
+          color: Theme.of(context).colorScheme.surface,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: const [],
+            ),
+          ),
+        ),
         body: FutureBuilder(future: _eventsFuture, builder: _buildBody),
       ),
     );
@@ -668,7 +694,42 @@ class _PlaylistState extends State<Playlist> {
     for (final event in visibleEvents) {
       if (event['id'] == _nowPlayingEventId) nowPlaying = event;
     }
-    final nowPlayingId = nowPlaying?['id'] as String?;
+    final previewEvent = _loadedEvents.isEmpty
+        ? widget.initialNowPlayingEvent
+        : null;
+    final cardEvent = nowPlaying ?? previewEvent;
+    final nowPlayingId =
+        nowPlaying?['id'] as String? ?? previewEvent?['id'] as String?;
+    final surfaceHeroTag = _showSurfaceHero
+        ? 'now-playing-card-surface-${widget.playlistId}'
+        : null;
+    final card = NowPlayingCard(
+      eventKey: nowPlayingId ?? widget.playlistId,
+      eventNameHeroTag: nowPlayingId == null || _showSurfaceHero
+          ? null
+          : 'now-playing-card-event-name-$nowPlayingId',
+      eventIconHeroTag: nowPlayingId == null || _showSurfaceHero
+          ? null
+          : 'now-playing-card-icon-$nowPlayingId',
+      eventName: cardEvent?['event_name'] as String?,
+      eventIcon: cardEvent == null
+          ? null
+          : eventIconForCodepoint(cardEvent['icon_codepoint'] as int?),
+      startTime: cardEvent?['start_time'] is String
+          ? eventStart(cardEvent!)
+          : null,
+      endTime: cardEvent?['end_time'] is String ? eventEnd(cardEvent!) : null,
+      onPrevious: visibleEvents.length > 1 ? () => _stepNowPlaying(-1) : null,
+      onNext: visibleEvents.length > 1 ? () => _stepNowPlaying(1) : null,
+      onTap: nowPlaying == null
+          ? null
+          : () => _openNowPlaying(
+              nowPlaying!,
+              isEditing: false,
+              nameHeroTag: 'now-playing-card-event-name-$nowPlayingId',
+              iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
+            ),
+    );
 
     final hidden = _isEditingOrder;
     // Slides fully off screen to hide. No fade: glass in a fading layer
@@ -686,68 +747,65 @@ class _PlaylistState extends State<Playlist> {
         // New button + Now playing card share one screen copy.
         child: GlassGroup(
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 20),
-                  child: GlassButton(
-                    height: 72,
-                    // Same glass as the Now playing card below it.
-                    style: glassCardStyleFor(context),
-                    onPressed: _createEvent,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 20,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppIcon(Icons.add, size: 30),
-                          const SizedBox(width: 8),
-                          Text(
-                            'New',
-                            style: Theme.of(context).textTheme.displayMedium,
+                  padding: const EdgeInsets.only(right: 10, bottom: 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GlassButton(
+                        width: 200,
+                        // Home's collapsed quick action is 64px tall. Keep
+                        // this row the same height so the card below it has
+                        // the same bottom offset on both pages.
+                        height: 64,
+                        style: glassCardStyleFor(context),
+                        onPressed: _createEvent,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 20,
                           ),
-                        ],
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AppIcon(Icons.add, size: 30),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'New',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .displayMedium,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
               const SizedBox(height: 8),
-              NowPlayingCard(
-                eventNameHeroTag: nowPlayingId == null
-                    ? null
-                    : 'now-playing-card-event-name-$nowPlayingId',
-                eventIconHeroTag: nowPlayingId == null
-                    ? null
-                    : 'now-playing-card-icon-$nowPlayingId',
-                eventName: nowPlaying?['event_name'] as String?,
-                eventIcon: nowPlaying == null
-                    ? null
-                    : eventIconForCodepoint(
-                        nowPlaying['icon_codepoint'] as int?,
-                      ),
-                startTime: nowPlaying == null ? null : eventStart(nowPlaying),
-                endTime: nowPlaying == null ? null : eventEnd(nowPlaying),
-                onPrevious: visibleEvents.length > 1
-                    ? () => _stepNowPlaying(-1)
-                    : null,
-                onNext: visibleEvents.length > 1
-                    ? () => _stepNowPlaying(1)
-                    : null,
-                onTap: nowPlaying == null
-                    ? null
-                    : () => _openNowPlaying(
-                        nowPlaying!,
-                        isEditing: false,
-                        nameHeroTag:
-                            'now-playing-card-event-name-$nowPlayingId',
-                        iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: surfaceHeroTag == null
+                    ? card
+                    : Hero(
+                        createRectTween: linearRectTween,
+                        tag: surfaceHeroTag,
+                        child: card,
                       ),
               ),
+              const SizedBox(height: 12),
             ],
           ),
         ),

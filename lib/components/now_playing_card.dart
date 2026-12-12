@@ -15,6 +15,7 @@ class NowPlayingCard extends StatelessWidget {
     this.onPrevious,
     this.onNext,
     this.onTap,
+    this.eventKey,
     this.eventNameHeroTag,
     this.eventIconHeroTag,
   });
@@ -26,6 +27,7 @@ class NowPlayingCard extends StatelessWidget {
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final VoidCallback? onTap;
+  final Object? eventKey;
   final Object? eventNameHeroTag;
   final Object? eventIconHeroTag;
 
@@ -54,7 +56,7 @@ class NowPlayingCard extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 16, 40),
+            padding: const EdgeInsets.fromLTRB(24, 16, 16, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -73,7 +75,12 @@ class NowPlayingCard extends StatelessWidget {
                     children: [...previous, ?current],
                   ),
                   child: Row(
-                    key: ValueKey(eventNameHeroTag ?? eventName),
+                    // Keep this subtree stable when an event is renamed. The
+                    // card Hero carries the label and controls as one surface;
+                    // event text must not become its identity.
+                    key: ValueKey(
+                      eventKey ?? eventNameHeroTag ?? 'now-playing-event',
+                    ),
                     children: [
                       withScalingHero(
                         eventIconHeroTag,
