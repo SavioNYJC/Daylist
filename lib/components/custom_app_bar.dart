@@ -30,7 +30,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
   final bool bigTitle;
 
   @override
-  Size get preferredSize => const Size.fromHeight(205);
+  Size get preferredSize => const Size.fromHeight(215);
 
   @override
   Widget build(BuildContext context) {

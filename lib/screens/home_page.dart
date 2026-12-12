@@ -1,5 +1,6 @@
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/now_playing_card.dart';
+import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/services/archive_service.dart';
 import 'package:daylist/components/swipe_action_tile.dart';
 import 'package:daylist/components/app_snack_bar.dart';
@@ -919,6 +920,19 @@ class _HomePageState extends State<HomePage> {
         noBackButton: true,
         bigTitle: true,
         translucent: true,
+        action: GlassLens(
+          child: IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                CupertinoPageRoute<void>(builder: (_) => const SettingsPage()),
+              );
+            },
+            icon: AppIcon(
+              Icons.settings_outlined,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+        ),
       ),
       body: Stack(
         children: [
@@ -1189,11 +1203,15 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   const Icon(Icons.playlist_add),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'New playlist',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: AppFontSize.body,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
