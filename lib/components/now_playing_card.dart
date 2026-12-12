@@ -14,7 +14,6 @@ class NowPlayingCard extends StatelessWidget {
     this.endTime,
     this.onPrevious,
     this.onNext,
-    this.onOpenEvent,
     this.onTap,
     this.eventNameHeroTag,
     this.eventIconHeroTag,
@@ -26,7 +25,6 @@ class NowPlayingCard extends StatelessWidget {
   final DateTime? endTime;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
-  final VoidCallback? onOpenEvent;
   final VoidCallback? onTap;
   final Object? eventNameHeroTag;
   final Object? eventIconHeroTag;

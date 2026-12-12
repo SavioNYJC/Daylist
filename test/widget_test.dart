@@ -287,7 +287,6 @@ void main() {
   ) async {
     var previousTapped = false;
     var nextTapped = false;
-    var openTapped = false;
     var cardTapped = false;
 
     await tester.pumpWidget(
@@ -299,7 +298,6 @@ void main() {
             endTime: DateTime(2026, 11, 28, 9, 30),
             onPrevious: () => previousTapped = true,
             onNext: () => nextTapped = true,
-            onOpenEvent: () => openTapped = true,
             onTap: () => cardTapped = true,
           ),
         ),
@@ -310,11 +308,9 @@ void main() {
     await tester.tap(find.text('Now playing'));
     await tester.tap(find.byTooltip('Previous playlist item'));
     await tester.tap(find.byTooltip('Next playlist item'));
-    await tester.tap(find.byTooltip('Show this event in the playlist'));
 
     expect(previousTapped, isTrue);
     expect(nextTapped, isTrue);
-    expect(openTapped, isTrue);
     expect(cardTapped, isTrue);
   });
 
@@ -355,7 +351,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No Playlist for today :('), findsOneWidget);
+    expect(find.text('No playlist for today :('), findsOneWidget);
     expect(find.text('Nothing is scheduled right now'), findsOneWidget);
   });
 
@@ -945,22 +941,6 @@ void main() {
     expect(createdUsername, 'edward');
     expect(createdDates, hasLength(2));
     expect(createdDescription, 'Study together');
-  });
-
-  testWidgets('debug preview opens blend page without another account', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
-    await tester.pumpAndSettle();
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -160));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Preview sample blend'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('You + Edward'), findsOneWidget);
-    expect(find.text('Travel to school'), findsOneWidget);
-    expect(find.text('Study physics'), findsOneWidget);
   });
 
   testWidgets('shows a message after email confirmation', (

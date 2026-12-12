@@ -42,6 +42,13 @@ class ArchiveService {
   }
 
   Future<void> deletePlaylist(String playlistId) async {
+    // The events aren't deleted along with the playlist by the database, so
+    // collect them first and delete them after; otherwise they linger.
+    final items = await _client
+        .from('playlist_items')
+        .select('event_id')
+        .eq('playlist_id', playlistId);
+    final eventIds = [for (final item in items) item['event_id'] as String];
     final deleted = await _client
         .from('playlists')
         .delete()
@@ -52,6 +59,13 @@ class ArchiveService {
       throw const ArchiveServiceException(
         'This playlist could not be found or deleted.',
       );
+    }
+    if (eventIds.isNotEmpty) {
+      await _client
+          .from('events')
+          .delete()
+          .inFilter('id', eventIds)
+          .eq('user_id', _currentUserId);
     }
   }
 

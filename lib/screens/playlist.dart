@@ -366,17 +366,6 @@ class _PlaylistState extends State<Playlist> {
     }
   }
 
-  Future<void> _scrollToEvent(String eventId) async {
-    final eventContext = _eventKeys[eventId]?.currentContext;
-    if (eventContext == null || !eventContext.mounted) return;
-    await Scrollable.ensureVisible(
-      eventContext,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeInOut,
-      alignment: 0.25,
-    );
-  }
-
   void _openNowPlaying(
     EventRow event, {
     required bool isEditing,
@@ -749,9 +738,6 @@ class _PlaylistState extends State<Playlist> {
                 onNext: visibleEvents.length > 1
                     ? () => _stepNowPlaying(1)
                     : null,
-                onOpenEvent: nowPlayingId == null
-                    ? null
-                    : () => _scrollToEvent(nowPlayingId),
                 onTap: nowPlaying == null
                     ? null
                     : () => _openNowPlaying(

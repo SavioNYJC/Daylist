@@ -80,8 +80,9 @@ const helpSections = <(String, List<(String, String)>)>[
     (
       'What can the other person see?',
       'Once a Blend is accepted, they can see the name, time, icon and '
-          'done status of your events on the Blend days, and the name of '
-          'your current or next event today. Locations and notes stay '
+          'done status of your events on the days you chose for the Blend '
+          'only. On those days your current or next event also shows on '
+          'their home screen. Your other days, locations and notes stay '
           'private.',
     ),
   ]),
