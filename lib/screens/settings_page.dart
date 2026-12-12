@@ -3,6 +3,7 @@ import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/screens/archive_page.dart';
+import 'package:daylist/screens/help_page.dart';
 import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/services/archive_service.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
@@ -83,6 +84,21 @@ class SettingsPage extends StatelessWidget {
                   CupertinoPageRoute<void>(
                     builder: (_) => ArchivePage(archiveService: archiveService),
                   ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              const _SectionHeader('Support'),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                leading: const AppIcon(Icons.help_outline),
+                title: const Text('Help & FAQ'),
+                subtitle: Text(
+                  'How Daylist works and answers to common questions',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                trailing: const AppIcon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  CupertinoPageRoute<void>(builder: (_) => const HelpPage()),
                 ),
               ),
             ],

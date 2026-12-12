@@ -12,6 +12,9 @@ ThemeData _createAppTheme(Brightness brightness) {
     ),
     fontFamily: 'DM Sans',
     scaffoldBackgroundColor: isDark ? const Color(0xFF121218) : Colors.white,
+    // No spreading ripple on taps anywhere (tiles, buttons, cards); the
+    // brief soft highlight while pressed is kept as tap feedback.
+    splashFactory: NoSplash.splashFactory,
     inputDecorationTheme: InputDecorationTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
       focusedBorder: OutlineInputBorder(
