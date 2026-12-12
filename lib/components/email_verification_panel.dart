@@ -103,7 +103,7 @@ class _EmailVerificationPanelState extends State<EmailVerificationPanel> {
           Row(
             children: [
               AppIcon(Icons.mark_email_read_outlined),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Confirm your new email',
@@ -144,7 +144,7 @@ class _EmailVerificationPanelState extends State<EmailVerificationPanel> {
             child: _message == null
                 ? const SizedBox(width: double.infinity)
                 : Padding(
-                    padding: const EdgeInsets.only(top: 10),
+                    padding: const EdgeInsets.only(top: 12),
                     child: Text(
                       _message!.text,
                       style: textTheme.bodyMedium?.copyWith(
@@ -155,7 +155,7 @@ class _EmailVerificationPanelState extends State<EmailVerificationPanel> {
                     ),
                   ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           FilledButton.tonal(
             onPressed: _isBusy ? null : () => _run(widget.onCheck),
             child: AnimatedSwitcher(

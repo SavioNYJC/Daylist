@@ -1,4 +1,4 @@
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
+import 'package:daylist/components/glass.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/app_icon.dart';
 
@@ -62,7 +62,7 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
               child: Row(
                 children: [
                   useLiquidGlassBackButton
-                      ? LiquidGlassLens(child: _buildBackButton(context))
+                      ? GlassLens(child: _buildBackButton(context))
                       : _buildBackButton(context),
                   const Spacer(),
                   ?action,

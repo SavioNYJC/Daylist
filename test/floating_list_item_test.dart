@@ -220,7 +220,6 @@ void main() {
                           startTime: DateTime(2026, 12, 6, 9),
                           endTime: DateTime(2026, 12, 6, 10),
                           isEditing: true,
-                          heroTag: surfaceHeroTag,
                           eventNameHeroTag: eventNameHeroTag,
                         ),
                       ),

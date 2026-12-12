@@ -51,9 +51,12 @@ class _EventCompletionIconState extends State<EventCompletionIcon>
       button: widget.onTap != null,
       toggled: widget.isCompleted,
       label: widget.isCompleted ? 'Completed. Tap to undo' : 'Mark as done',
+      // No ripple: the check pop and ring burst are the feedback. Being an
+      // InkResponse still stops the card's own ripple sweeping across it.
       child: InkResponse(
         onTap: widget.onTap,
-        radius: box / 2 + 4,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
         child: SizedBox.square(
           dimension: box,
           child: Stack(

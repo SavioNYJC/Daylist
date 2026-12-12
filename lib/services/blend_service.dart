@@ -188,10 +188,11 @@ class BlendService {
         .toList();
     final previews = acceptedRecords.isEmpty
         ? const <String, String>{}
-        : await _loadEventPreviews(
-            currentUserId,
-            acceptedRecords.map((record) => record.otherUserId).toSet(),
-          );
+        : await _loadEventPreviews(currentUserId, {
+            for (final record in acceptedRecords)
+              if (_includesDay(record.selectedDates, DateTime.now()))
+                record.otherUserId,
+          });
 
     final accepted = <BlendConnection>[];
     final incoming = <BlendConnection>[];
@@ -375,13 +376,7 @@ class BlendService {
         'Accept the blend invitation before viewing schedules.',
       );
     }
-    if (connection.selectedDates.isNotEmpty &&
-        !connection.selectedDates.any(
-          (date) =>
-              date.year == selectedDay.year &&
-              date.month == selectedDay.month &&
-              date.day == selectedDay.day,
-        )) {
+    if (!_includesDay(connection.selectedDates, selectedDay)) {
       throw const BlendServiceException(
         'This date was not selected for the blend.',
       );
@@ -401,7 +396,7 @@ class BlendService {
 
     final results = await Future.wait([
       _loadEvents(currentUserId, startUtc, endUtc),
-      _loadEvents(connection.otherUserId, startUtc, endUtc),
+      _loadPartnerEvents(connection.otherUserId, startOfDay),
     ]);
 
     return BlendDayData(
@@ -411,31 +406,61 @@ class BlendService {
     );
   }
 
+  /// The name of each user's current or next event today: always the
+  /// current user's, and a partner's only when today is one of their blend's
+  /// days (the database refuses other days anyway).
   Future<Map<String, String>> _loadEventPreviews(
     String currentUserId,
-    Set<String> otherUserIds,
+    Set<String> partnerIds,
   ) async {
     final now = DateTime.now();
-    final startOfDay = DateTime(now.year, now.month, now.day);
-    final rows = await _client
-        .from('events')
-        .select('user_id, event_name')
-        .inFilter('user_id', {currentUserId, ...otherUserIds}.toList())
-        .gte('end_time', now.toUtc().toIso8601String())
-        .lt(
-          'start_time',
-          startOfDay.add(const Duration(days: 1)).toUtc().toIso8601String(),
-        )
-        .order('start_time');
+    final today = DateTime(now.year, now.month, now.day);
+    final nowUtc = now.toUtc();
+    final mine = await _loadEvents(
+      currentUserId,
+      nowUtc.toIso8601String(),
+      today.add(const Duration(days: 1)).toUtc().toIso8601String(),
+    );
+    final partners = await Future.wait(
+      partnerIds.map((id) => _loadPartnerEvents(id, today)),
+    );
 
-    final previews = <String, String>{};
-    for (final row in rows) {
-      previews.putIfAbsent(
-        row['user_id'] as String,
-        () => row['event_name'] as String,
-      );
+    String? firstNotEnded(List<ScheduleEvent> events) {
+      for (final event in events) {
+        if (!event.endTime.isBefore(now)) return event.name;
+      }
+      return null;
     }
-    return previews;
+
+    return {
+      currentUserId: ?firstNotEnded(mine),
+      for (final (i, id) in partnerIds.indexed) id: ?firstNotEnded(partners[i]),
+    };
+  }
+
+  bool _includesDay(List<DateTime> dates, DateTime day) => dates.any(
+    (date) =>
+        date.year == day.year && date.month == day.month && date.day == day.day,
+  );
+
+  /// A blend partner's events on [day] (local midnight), through the
+  /// database function that only answers for the blend's own days.
+  Future<List<ScheduleEvent>> _loadPartnerEvents(
+    String partnerId,
+    DateTime day,
+  ) async {
+    final rows = await _client.rpc<List<dynamic>>(
+      'blend_partner_events',
+      params: {
+        'partner': partnerId,
+        'day': _dateKey(day),
+        'day_start': day.toUtc().toIso8601String(),
+        'day_end': day.add(const Duration(days: 1)).toUtc().toIso8601String(),
+      },
+    );
+    return rows
+        .map((row) => ScheduleEvent.fromMap(Map<String, dynamic>.from(row)))
+        .toList();
   }
 
   Future<List<ScheduleEvent>> _loadEvents(

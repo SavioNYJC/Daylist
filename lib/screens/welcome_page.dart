@@ -1,6 +1,6 @@
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/screens/login_page.dart';
 import 'package:daylist/screens/sign_up_page.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/utils/themes.dart';
@@ -62,7 +62,7 @@ class _WelcomePageState extends State<WelcomePage> {
                     ),
                   ),
                   SizedBox(height: 20),
-                  LiquidGlassButton(
+                  GlassButton(
                     child: Text(
                       "Register",
                       style: Theme.of(context).textTheme.titleMedium!
@@ -85,7 +85,7 @@ class _WelcomePageState extends State<WelcomePage> {
                     style: TextStyle(color: Colors.white),
                   ),
                   SizedBox(height: 20),
-                  LiquidGlassButton(
+                  GlassButton(
                     onPressed: () {
                       Navigator.of(context).push(
                         CupertinoPageRoute<void>(

@@ -200,7 +200,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
           maxHeight: screenHeight * 0.9,
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -281,7 +281,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                       },
                     ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               Container(
                 decoration: BoxDecoration(
                   border: Border.all(color: colorScheme.outlineVariant),
@@ -332,7 +332,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                           style: TextButton.styleFrom(
                             foregroundColor: colorScheme.primary,
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
+                              horizontal: 12,
                               vertical: 8,
                             ),
                           ),
@@ -352,7 +352,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                       )
                     else
                       Padding(
-                        padding: const EdgeInsets.only(top: 14),
+                        padding: const EdgeInsets.only(top: 16),
                         child: Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -392,7 +392,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               Text(
                 'Description (optional)',
                 style: TextStyle(

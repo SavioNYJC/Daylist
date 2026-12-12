@@ -1,35 +1,23 @@
+import 'package:daylist/transitions/snapshot_fade.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Opens [page] rising a short way from below while fading in. The shared
-/// elements (card, title, icon) fly as Heroes, so the rest of the page only
-/// needs to arrive gently around them.
+/// Opens [page] by fading it in around its shared elements (card, title,
+/// icon), which fly as Heroes. The page doesn't slide: Heroes aim for where
+/// their target sits without the route's slide, so a sliding page made the
+/// card land off-target and then jump into place.
 Route<T> slideUpRoute<T>(Widget page) {
   return PageRouteBuilder<T>(
     transitionDuration: const Duration(milliseconds: 450),
     reverseTransitionDuration: const Duration(milliseconds: 350),
     pageBuilder: (context, animation, secondaryAnimation) => page,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final slide = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      );
       // Fade evenly over the middle of the transition. An ease-out fade
       // reaches ~80% opacity in the first few frames, which reads as a jolt.
       final fade = CurvedAnimation(
         parent: animation,
         curve: const Interval(0.15, 0.85, curve: Curves.easeInOut),
       );
-      return FadeTransition(
-        opacity: fade,
-        child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 0.06),
-            end: Offset.zero,
-          ).animate(slide),
-          child: child,
-        ),
-      );
+      return SnapshotFade(opacity: fade, child: child);
     },
   );
 }

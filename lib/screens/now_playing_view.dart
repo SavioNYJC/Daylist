@@ -1,7 +1,8 @@
+import 'package:daylist/components/app_snack_bar.dart';
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/utils/user_facing_error.dart';
@@ -23,10 +24,8 @@ class NowPlayingView extends StatefulWidget {
     required this.endTime,
     this.onEventSelected,
     required this.isEditing,
-    this.heroTag,
     this.eventNameHeroTag,
     this.eventIconHeroTag,
-    this.heroCardColor,
   });
 
   final List<Map<String, dynamic>> events;
@@ -48,13 +47,8 @@ class NowPlayingView extends StatefulWidget {
   final DateTime endTime;
 
   final bool isEditing;
-  final Object? heroTag;
   final Object? eventNameHeroTag;
   final Object? eventIconHeroTag;
-
-  /// The colour of the list card this page opened from; the card flight
-  /// blends from it. Null keeps the glass card for the whole flight.
-  final Color? heroCardColor;
 
   @override
   State<NowPlayingView> createState() => _NowPlayingViewState();
@@ -198,11 +192,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     if (_isSaving) return;
     final eventName = eventNameController.text.trim();
     if (eventName.isEmpty) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Event title cannot be empty.')),
-        );
+      showAppSnackBar(context, 'Event title cannot be empty.');
       return;
     }
 
@@ -217,11 +207,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     final startTime = at(_editingStartTime);
     final endTime = at(_editingEndTime);
     if (!startTime.isBefore(endTime)) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('End time must be after start time.')),
-        );
+      showAppSnackBar(context, 'End time must be after start time.');
       return;
     }
 
@@ -248,21 +234,14 @@ class _NowPlayingViewState extends State<NowPlayingView> {
         _currentEvent['end_time'] = endTime.toIso8601String();
         _isEditing = false;
       });
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Event details saved.')));
+      showAppSnackBar(context, 'Event details saved.');
     } catch (error) {
       debugPrint('Saving event details failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not save event details. ${userFacingError(error)}',
-            ),
-          ),
-        );
+      showAppSnackBar(
+        context,
+        'Could not save event details. ${userFacingError(error)}',
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -353,30 +332,11 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   // row, so the page then just slides away.
   bool get _showsInitialEvent => _currentEvent['id'] == widget.initialEventId;
 
-  Widget _withHero(Widget child, LiquidGlassStyle cardStyle) {
-    final tag = widget.heroTag;
-    if (tag == null || !_showsInitialEvent) return child;
-
-    final listColor = widget.heroCardColor;
-    return Hero(
-      tag: tag,
-      flightShuttleBuilder: listColor == null
-          ? (_, _, _, _, _) => LiquidGlassLens(
-              style: cardStyle,
-              child: const SizedBox.expand(),
-            )
-          : cardHeroShuttle(
-              listColor: listColor,
-              detailColor: detailCardColor(context),
-            ),
-      child: child,
-    );
-  }
-
   Widget _withEventNameHero(Widget child) {
     final tag = widget.eventNameHeroTag;
     if (tag == null || !_showsInitialEvent) return child;
     return Hero(
+      createRectTween: linearRectTween,
       tag: tag,
       flightShuttleBuilder: scalingHeroShuttle(alignment: Alignment.centerLeft),
       child: child,
@@ -387,6 +347,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     final tag = widget.eventIconHeroTag;
     if (tag == null || !_showsInitialEvent) return child;
     return Hero(
+      createRectTween: linearRectTween,
       tag: tag,
       flightShuttleBuilder: scalingHeroShuttle(),
       child: child,
@@ -396,17 +357,17 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final cardStyle = isDarkMode ? opaqueCardStyleFor(context) : glassCardStyle;
+    final cardStyle = glassCardStyleFor(context);
     final eventLocation = _currentEvent['location'] as String?;
     final notesText = _currentEvent['description'] as String?;
     final currentStartTime = _eventTime('start_time', widget.startTime);
     final currentEndTime = _eventTime('end_time', widget.endTime);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: CustomAppbar(
         title: "Now Playing",
-        action: LiquidGlassLens(
+        action: GlassLens(
           child: IconButton(
             tooltip: _isEditing ? 'Save event details' : 'Edit event details',
             onPressed: _isSaving
@@ -437,12 +398,9 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: _withHero(
-                          LiquidGlassLens(
-                            style: cardStyle,
-                            child: const SizedBox.expand(),
-                          ),
-                          cardStyle,
+                        child: GlassLens(
+                          style: cardStyle,
+                          child: const SizedBox.expand(),
                         ),
                       ),
                       Padding(
@@ -570,7 +528,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                               Row(
                                 children: [
                                   AppIcon(Icons.location_pin, size: 24),
-                                  const SizedBox(width: 10),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       eventLocation,
@@ -595,7 +553,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Padding(
-                                    padding: const EdgeInsets.all(30),
+                                    padding: const EdgeInsets.all(32),
                                     child: _isEditing
                                         ? EventIconPickerButton(
                                             icon: _editingIcon,
@@ -618,13 +576,13 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                             ),
                             const SizedBox(height: 16),
                             Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 10),
+                              padding: EdgeInsets.symmetric(horizontal: 12),
                               child: EventProgressIndicator(
                                 startTime: currentStartTime,
                                 endTime: currentEndTime,
                               ),
                             ),
-                            SizedBox(height: 10),
+                            SizedBox(height: 8),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -635,7 +593,9 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                   transitionBuilder: _leftSkipTransitionBuilder,
                                   child: _isEditing
                                       ? SizedBox.shrink()
-                                      : LiquidGlassLens(
+                                      : GlassLens(
+                                          flat:
+                                              true, // sits on the card's glass
                                           style: isDarkMode
                                               ? glassButtonStyle.copyWith(
                                                   color: const Color(
@@ -661,7 +621,8 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                     ? const SizedBox(width: 16)
                                     : SizedBox.shrink(),
                                 Expanded(
-                                  child: LiquidGlassButton(
+                                  child: GlassButton(
+                                    flat: true, // sits on the card's glass
                                     style: glassButtonStyle,
                                     onPressed: _isSavingCompletion
                                         ? null
@@ -688,14 +649,22 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                                     .onSurface,
                                               ),
                                         SizedBox(width: 12),
-                                        Text(
-                                          _isCompleted
-                                              ? "Undo completion"
-                                              : "Mark as done",
-                                          style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface,
+                                        // Shrinks rather than clipping on
+                                        // narrow screens or large text.
+                                        Flexible(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              _isCompleted
+                                                  ? "Undo"
+                                                  : "Mark as done",
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -713,7 +682,9 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                       _rightSkipTransitionBuilder,
                                   child: _isEditing
                                       ? SizedBox.shrink()
-                                      : LiquidGlassLens(
+                                      : GlassLens(
+                                          flat:
+                                              true, // sits on the card's glass
                                           style: isDarkMode
                                               ? glassButtonStyle.copyWith(
                                                   color: const Color(
@@ -750,7 +721,8 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                         Row(
                                           children: [
                                             Expanded(
-                                              child: LiquidGlassButton(
+                                              child: GlassButton(
+                                                flat: true, // sits on the card's glass
                                                 style: glassButtonStyle,
                                                 onPressed: _isSaving
                                                     ? null
@@ -784,7 +756,7 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                   duration: _editAnimationDuration,
                   curve: Curves.easeInOut,
                   alignment: Alignment.topCenter,
-                  child: LiquidGlassLens(
+                  child: GlassLens(
                     style: cardStyle,
                     child: Padding(
                       padding: const EdgeInsets.all(20),

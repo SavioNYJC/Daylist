@@ -1,3 +1,4 @@
+import 'package:daylist/transitions/route_transition_observer.dart';
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
@@ -80,7 +81,11 @@ Future<void> _handleAuthCallbackLink(Uri uri) async {
       _navigateToPasswordRecoveryPage();
     } else {
       _passwordRecoveryReceived.value = false;
-      _emailConfirmationReceived.value = !wasSignedIn;
+      // The link normally signs the new user straight in, and the auth
+      // listener in main() then shows the home page. The "confirmed, now log
+      // in" page is only for when no session came back.
+      _emailConfirmationReceived.value =
+          !wasSignedIn && Supabase.instance.client.auth.currentSession == null;
     }
     _authCallbackError.value = null;
   } on AuthException catch (error) {
@@ -121,9 +126,29 @@ Future<void> main() async {
     }
   }
 
+  // Signing in or out swaps the root page between welcome and home. Close
+  // whatever was stacked on top (sign-up, login, settings…) so it can't
+  // reappear afterwards.
+  final auth = Supabase.instance.client.auth;
+  var hadSession = auth.currentSession != null;
+  auth.onAuthStateChange.listen((state) {
+    final hasSession = state.session != null;
+    if (hasSession != hadSession) {
+      _appNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+    }
+    if (hasSession && !hadSession) {
+      // These replace the root page; signed in, it should be home.
+      _authCallbackError.value = null;
+      _emailConfirmationReceived.value = false;
+    }
+    hadSession = hasSession;
+  });
+
   await loadAppThemePreference();
   runApp(const MyApp());
 }
+
+final _routeTransitionObserver = RouteTransitionObserver();
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key, this.home});
@@ -135,6 +160,12 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Daylist',
       navigatorKey: _appNavigatorKey,
+      navigatorObservers: [_routeTransitionObserver],
+      // Android's stretch overscroll moves scrolling content into its own
+      // layer, where glass can't see behind it and renders black.
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        overscroll: false,
+      ),
       theme: appTheme,
       builder: (context, child) => ValueListenableBuilder<bool>(
         valueListenable: isDarkModeEnabled,

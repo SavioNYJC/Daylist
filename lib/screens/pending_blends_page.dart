@@ -1,10 +1,12 @@
+import 'package:daylist/components/app_snack_bar.dart';
+import 'package:daylist/transitions/route_transition_observer.dart';
+import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/components/centered_refresh_indicator.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:daylist/components/app_icon.dart';
@@ -26,7 +28,9 @@ class PendingBlendsPage extends StatefulWidget {
 }
 
 class _PendingBlendsPageState extends State<PendingBlendsPage> {
-  late Future<BlendHomeData> _pendingFuture = _loadPending();
+  late Future<BlendHomeData> _pendingFuture = afterRouteTransitions(
+    _loadPending(),
+  );
   bool _isResponding = false;
 
   BlendService get _blendService => BlendService(Supabase.instance.client);
@@ -84,26 +88,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
     }
   }
 
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-          ),
-          content: Text(
-            message,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-          ),
-        ),
-      );
-  }
+  void _showMessage(String message) => showAppSnackBar(context, message);
 
   List<String> _dateSummary(BlendConnection invitation) {
     if (invitation.selectedDates.isEmpty) return ['No dates specified'];
@@ -130,6 +115,9 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // No text fields here: don't re-lay out the page while a sheet's
+      // keyboard slides in over it.
+      resizeToAvoidBottomInset: false,
       appBar: const CustomAppbar(
         title: 'Pending blends',
         useLiquidGlassBackButton: false,
@@ -176,7 +164,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                         height: MediaQuery.sizeOf(context).height * 0.52,
                         child: Center(
                           child: Padding(
-                            padding: const EdgeInsets.all(28),
+                            padding: const EdgeInsets.all(24),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -187,7 +175,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                                       .onSurfaceVariant,
                                   size: 48,
                                 ),
-                                SizedBox(height: 14),
+                                SizedBox(height: 12),
                                 Text(
                                   'No pending invitations',
                                   style: TextStyle(
@@ -195,7 +183,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                SizedBox(height: 6),
+                                SizedBox(height: 8),
                                 Text(
                                   'Blend invitations you send or receive will appear here.',
                                   textAlign: TextAlign.center,
@@ -212,42 +200,47 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
 
               return CenteredRefreshIndicator(
                 onRefresh: _refreshPending,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-                  children: [
-                    const Text(
-                      'Review the blend requests you have received and sent.',
-                      style: TextStyle(fontSize: AppFontSize.body),
-                    ),
-                    const SizedBox(height: 22),
-                    if (data.incoming.isNotEmpty) ...[
-                      _SectionHeading(
-                        title: 'Received',
-                        count: data.incoming.length,
+                // The invitation cards share one screen copy.
+                child: GlassGroup(
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                    children: [
+                      const Text(
+                        'Review the blend requests you have received and sent.',
+                        style: TextStyle(fontSize: AppFontSize.body),
                       ),
-                      for (final invitation in data.incoming)
-                        _IncomingInvitationCard(
-                          invitation: invitation,
-                          isResponding: _isResponding,
-                          dateSummary: _dateSummary(invitation),
-                          onAccept: () => _respond(invitation, accept: true),
-                          onDecline: () => _respond(invitation, accept: false),
+                      const SizedBox(height: 24),
+                      if (data.incoming.isNotEmpty) ...[
+                        _SectionHeading(
+                          title: 'Received',
+                          count: data.incoming.length,
                         ),
-                    ],
-                    if (data.outgoing.isNotEmpty) ...[
-                      if (data.incoming.isNotEmpty) const SizedBox(height: 14),
-                      _SectionHeading(
-                        title: 'Sent',
-                        count: data.outgoing.length,
-                      ),
-                      for (final invitation in data.outgoing)
-                        _OutgoingInvitationCard(
-                          invitation: invitation,
-                          dates: _dateSummary(invitation),
+                        for (final invitation in data.incoming)
+                          _IncomingInvitationCard(
+                            invitation: invitation,
+                            isResponding: _isResponding,
+                            dateSummary: _dateSummary(invitation),
+                            onAccept: () => _respond(invitation, accept: true),
+                            onDecline: () =>
+                                _respond(invitation, accept: false),
+                          ),
+                      ],
+                      if (data.outgoing.isNotEmpty) ...[
+                        if (data.incoming.isNotEmpty)
+                          const SizedBox(height: 12),
+                        _SectionHeading(
+                          title: 'Sent',
+                          count: data.outgoing.length,
                         ),
+                        for (final invitation in data.outgoing)
+                          _OutgoingInvitationCard(
+                            invitation: invitation,
+                            dates: _dateSummary(invitation),
+                          ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               );
             },
@@ -267,7 +260,7 @@ class _SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         children: [
           Text(
@@ -316,8 +309,8 @@ class _IncomingInvitationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: LiquidGlassLens(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: GlassLens(
         style: Theme.of(context).brightness == Brightness.dark
             ? opaqueCardStyleFor(context)
             : glassCardStyle,
@@ -355,7 +348,7 @@ class _IncomingInvitationCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _InvitationDateDetails(dates: dateSummary),
               if (invitation.description?.isNotEmpty == true) ...[
                 const SizedBox(height: 12),
@@ -415,7 +408,7 @@ class _OutgoingInvitationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: LiquidGlassLens(
+      child: GlassLens(
         style: Theme.of(context).brightness == Brightness.dark
             ? glassButtonStyle.copyWith(color: const Color(0xFF34323D))
             : glassButtonStyle,
@@ -453,8 +446,8 @@ class _OutgoingInvitationCard extends StatelessWidget {
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                      horizontal: 12,
+                      vertical: 8,
                     ),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.tertiaryContainer,
@@ -470,10 +463,10 @@ class _OutgoingInvitationCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _InvitationDateDetails(dates: dates),
               if (invitation.description?.isNotEmpty == true) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   invitation.description!,
                   style: const TextStyle(fontSize: AppFontSize.small),
@@ -495,7 +488,7 @@ class _InvitationDateDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(14),
@@ -505,11 +498,11 @@ class _InvitationDateDetails extends StatelessWidget {
         itemBuilder: (context, index) => Row(
           children: [
             AppIcon(Icons.calendar_today_outlined, size: 18),
-            SizedBox(width: 10),
+            SizedBox(width: 8),
             Text(dates[index], style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
-        separatorBuilder: (context, index) => SizedBox(height: 10),
+        separatorBuilder: (context, index) => SizedBox(height: 8),
         itemCount: dates.length,
         shrinkWrap: true,
       ),

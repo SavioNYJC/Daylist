@@ -1,5 +1,5 @@
+import 'package:daylist/components/glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:daylist/utils/auth_redirect.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
@@ -33,6 +33,7 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   Future<void> _signUp() async {
+    FocusScope.of(context).unfocus();
     final username = _username.text.trim();
     if (username.isEmpty) {
       setState(() => _message = 'Please enter a username.');
@@ -67,7 +68,8 @@ class _SignUpPageState extends State<SignUpPage> {
 
       if (!mounted) return;
       if (response.session == null) {
-        Navigator.of(context).push(
+        // Replace, so going back from login can't reopen the filled-in form.
+        Navigator.of(context).pushReplacement(
           CupertinoPageRoute<void>(
             builder: (_) => LoginPage(
               notice:
@@ -183,9 +185,8 @@ class _SignUpPageState extends State<SignUpPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  LiquidGlassButton(
+                  GlassButton(
                     onPressed: _signUp,
-                    label: "Create account",
                     child: Text(
                       'Create account',
                       style: Theme.of(context).textTheme.titleMedium!
@@ -200,7 +201,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     ),
                   ),
                   SizedBox(height: 20),
-                  LiquidGlassButton(
+                  GlassButton(
                     onPressed: () {
                       Navigator.of(context).push(
                         CupertinoPageRoute(builder: (_) => const LoginPage()),
