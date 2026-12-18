@@ -16,10 +16,18 @@ import '../components/custom_app_bar.dart';
 import 'package:daylist/components/app_icon.dart';
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key, this.profileLoader, this.archiveService});
+  const SettingsPage({
+    super.key,
+    this.profileLoader,
+    this.archiveService,
+    this.showBackButton = true,
+  });
 
   final Future<Profile?> Function()? profileLoader;
   final ArchiveService? archiveService;
+
+  /// False when the page is a tab of the home screen rather than pushed.
+  final bool showBackButton;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -61,9 +69,10 @@ class _SettingsPageState extends State<SettingsPage> {
       // No text fields here: don't re-lay out the page while a sheet's
       // keyboard slides in over it.
       resizeToAvoidBottomInset: false,
-      appBar: const CustomAppbar(
+      appBar: CustomAppbar(
         title: 'App settings',
         useLiquidGlassBackButton: false,
+        noBackButton: !widget.showBackButton,
       ),
       body: SafeArea(
         child: ScrollConfiguration(

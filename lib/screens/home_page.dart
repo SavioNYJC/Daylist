@@ -11,7 +11,8 @@ import 'dart:async';
 
 import 'package:daylist/components/accepted_blend_card.dart';
 import 'package:daylist/components/centered_refresh_indicator.dart';
-import 'package:daylist/components/home_quick_action_button.dart';
+import 'package:daylist/components/home_tab_bar.dart';
+import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/screens/blend_page.dart';
@@ -129,7 +130,6 @@ class _HomePageState extends State<HomePage> {
   final Set<String> _completedEventIds = {};
   final Set<String> _pendingCompletionEventIds = {};
   String? _nowPlayingEventId;
-  bool _isActionMenuOpen = false;
   bool _isInviting = false;
   String? _surfaceHeroPlaylistId;
 
@@ -548,6 +548,8 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _lifecycleListener;
+    // Start loading blends now so the Blends tab is ready when opened.
+    _blendFuture;
     _refreshActiveEvent();
     _activeEventRefreshTimer = Timer.periodic(
       const Duration(minutes: 1),
@@ -574,7 +576,6 @@ class _HomePageState extends State<HomePage> {
   void _showMessage(String message) => showAppSnackBar(context, message);
 
   Future<void> _inviteBlend() async {
-    _closeActionMenu();
     final draft = await showModalBottomSheet<BlendInvitationDraft>(
       context: context,
       isScrollControlled: true,
@@ -617,18 +618,10 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _closeActionMenu() {
-    if (_isActionMenuOpen) {
-      setState(() => _isActionMenuOpen = false);
-    }
-  }
-
   void _openNewPlaylist() {
     final TextEditingController nameFieldController = TextEditingController();
     final TextEditingController dateFieldController = TextEditingController();
     DateTime? selectedEventDate;
-
-    _closeActionMenu();
 
     // Show action sheet to create new playlist
 
@@ -788,7 +781,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _openPendingBlends() async {
-    _closeActionMenu();
     await Navigator.of(context).push(
       CupertinoPageRoute<void>(
         builder: (_) => PendingBlendsPage(blendLoader: widget.blendLoader),
@@ -906,368 +898,401 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  static const _tabs = [
+    HomeTab(
+      key: ValueKey('home-tab-playlists'),
+      label: 'Playlists',
+      icon: Icons.queue_music_outlined,
+      selectedIcon: Icons.queue_music,
+    ),
+    HomeTab(
+      key: ValueKey('home-tab-blends'),
+      label: 'Blends',
+      icon: Icons.join_inner,
+      selectedIcon: Icons.join_full,
+    ),
+    HomeTab(
+      key: ValueKey('home-tab-settings'),
+      label: 'Settings',
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings,
+    ),
+  ];
+
+  int _tabIndex = 0;
+  // Tabs are built the first time they're opened, then kept so their
+  // scroll position and loaded data survive switching away.
+  final Set<int> _openedTabs = {0};
+
+  void _selectTab(int index) {
+    if (index == _tabIndex) return;
+    setState(() {
+      _tabIndex = index;
+      _openedTabs.add(index);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // No text fields here: don't re-lay out the page while a sheet's
-      // keyboard slides in over it.
-      resizeToAvoidBottomInset: false,
-      extendBodyBehindAppBar: true,
-      appBar: CustomAppbar(
-        title: 'My Mix',
-        caption: "Your day, at a glance",
-        noBackButton: true,
-        bigTitle: true,
-        translucent: true,
-      ),
-      body: Stack(
-        children: [
-          ScrollConfiguration(
-            behavior: const MaterialScrollBehavior().copyWith(
-              overscroll: false,
-            ),
-            child: CenteredRefreshIndicator(
-              onRefresh: _refreshAll,
-              child: ListView(
-                // Always scrollable so pull-to-refresh works on short content.
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.only(
-                  left: 20,
-                  top: 227,
-                  right: 20,
-                  bottom: 200,
-                ),
-                children: [
-                  Text(
-                    'Upcoming playlists',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                    textAlign: TextAlign.left,
-                  ),
-                  const SizedBox(height: 8),
-                  const Divider(),
-                  FutureBuilder(
-                    future: _playlistsFuture,
-                    builder: (context, snapshot) {
-                      // Refreshes keep the current list; the pull-to-refresh
-                      // indicator already shows that loading is happening.
-                      if (!snapshot.hasData && !snapshot.hasError) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      if (snapshot.hasError) {
-                        return Center(child: Text('Error: ${snapshot.error}'));
-                      }
-
-                      final playlists = snapshot.data ?? ["Error"];
-                      final visiblePlaylists = playlists.where((playlist) {
-                        final date = DateTime.parse(playlist['date'] as String)
-                            .toLocal();
-                        return !_removedPlaylistIds.contains(playlist['id']) &&
-                            !isCalendarDayBefore(date);
-                      }).toList();
-                      if (visiblePlaylists.isEmpty) {
-                        return Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            'No playlists yet. Use the + menu to create a playlist',
-                          ),
-                        );
-                      }
-
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List<Widget>.generate(visiblePlaylists.length, (
-                          index,
-                        ) {
-                          final playlistId =
-                              visiblePlaylists[index]["id"] as String;
-                          var playlistDate = DateTime.parse(
-                            visiblePlaylists[index]["date"],
-                          ).toLocal();
-
-                          String formattedDate = DateFormat("d MMMM")
-                              .format(playlistDate);
-
-                          final colors = Theme.of(context).colorScheme;
-                          return AppearTransition(
-                            key: ValueKey(playlistId),
-                            animate: _restoredPlaylistIds.contains(playlistId),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (index > 0)
-                                  Divider(
-                                    thickness: 1,
-                                    color: colors.outlineVariant,
-                                  ),
-                                // Swipe left to delete: the destructive
-                                // action on the trailing edge, as on iOS.
-                                SwipeActionTile(
-                                  key: ValueKey('swipe-$playlistId'),
-                                  left: SwipeAction(
-                                    icon: Icons.delete_outline,
-                                    label: 'Delete',
-                                    color: colors.error,
-                                    confirm: () =>
-                                        confirmPlaylistDelete(context),
-                                    onSwiped: () => _deletePlaylist(playlistId),
-                                  ),
-                                  child: Builder(
-                                    builder: (context) {
-                                      final playlistTimeRange =
-                                          (visiblePlaylists[index]['time_range']
-                                              as Map<String, DateTime?>?) ??
-                                          const <String, DateTime?>{};
-                                      final earliestStart =
-                                          playlistTimeRange["earliest_start_time"];
-                                      final latestEnd =
-                                          playlistTimeRange["latest_end_time"];
-
-                                      return Padding(
-                                        padding: const EdgeInsets.all(12),
-                                        child: ListTile(
-                                          // Subtitle is name + time range; a
-                                          // two-line tile is too short and the
-                                          // AnimatedSize above clips the rest.
-                                          isThreeLine: true,
-                                          onTap: () async {
-                                            await _openPlaylist(playlistId);
-                                            if (mounted) _refreshPlaylists();
-                                          },
-                                          title: Text(
-                                            formattedDate,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .displaySmall!
-                                                .apply(fontWeightDelta: 1),
-                                          ),
-                                          leading: Padding(
-                                            padding: const EdgeInsets.fromLTRB(
-                                              0,
-                                              8,
-                                              8,
-                                              8,
-                                            ),
-                                            child: AppIcon(
-                                              Icons.calendar_month,
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface,
-                                              size: 30,
-                                            ),
-                                          ),
-                                          subtitle: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              SizedBox(height: 8),
-                                              Text(
-                                                visiblePlaylists[index]["playlist_name"],
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyMedium,
-                                                textAlign: TextAlign.left,
-                                              ),
-                                              SizedBox(height: 4),
-                                              Row(
-                                                children: [
-                                                  Text(
-                                                    earliestStart == null
-                                                        ? "--"
-                                                        : DateFormat("HHmm")
-                                                              .format(
-                                                                earliestStart,
-                                                              ),
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyMedium,
-                                                  ),
-                                                  SizedBox(width: 8),
-                                                  SizedBox(
-                                                    width: 10,
-                                                    child: Divider(
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .onSurface,
-                                                      thickness: 1,
-                                                    ),
-                                                  ),
-                                                  SizedBox(width: 8),
-                                                  Text(
-                                                    latestEnd == null
-                                                        ? "--"
-                                                        : DateFormat(
-                                                            "HHmm",
-                                                          ).format(latestEnd),
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyMedium,
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                      );
-                    },
-                  ),
-                  Divider(
-                    height: 1,
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(0, 16, 0, 4),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Blends',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 8),
-                        _buildBlendContent(),
-                      ],
-                    ),
-                  ),
-                ],
+    final tabs = [_buildPlaylistsTab, _buildBlendsTab, _buildSettingsTab];
+    return PopScope(
+      // Back on another tab returns to Playlists before leaving the app.
+      canPop: _tabIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _selectTab(0);
+      },
+      child: Scaffold(
+        // No text fields here: don't re-lay out the page while a sheet's
+        // keyboard slides in over it.
+        resizeToAvoidBottomInset: false,
+        // Tabs scroll under the floating bar; its height reaches them as
+        // bottom padding.
+        extendBody: true,
+        body: IndexedStack(
+          index: _tabIndex,
+          children: [
+            for (var i = 0; i < tabs.length; i++)
+              // Hidden tabs stay out of page transitions: their heroes
+              // would otherwise fly too.
+              HeroMode(
+                enabled: i == _tabIndex,
+                child: _openedTabs.contains(i)
+                    ? tabs[i]()
+                    : const SizedBox.shrink(),
               ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: GlassGroup(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 10, bottom: 10),
-                      child: _buildActionMenu(),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: _buildNowPlayingCard(),
-                  ),
-                  SizedBox(height: 36),
-                ],
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
+        bottomNavigationBar: HomeTabBar(
+          tabs: _tabs,
+          selectedIndex: _tabIndex,
+          onSelected: _selectTab,
+        ),
       ),
     );
   }
 
-  Widget _buildActionMenu() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        QuickActionMenu(
-          open: _isActionMenuOpen,
-          children: [
-            GlassButton(
-              style: glassCardStyleFor(context),
-              onPressed: _openNewPlaylist,
-              width: 200,
-              key: const ValueKey('new-playlist-action'),
-              child: Row(
-                children: [
-                  const Icon(Icons.playlist_add),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'New playlist',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+  Widget _buildSettingsTab() => const SettingsPage(showBackButton: false);
+
+  Widget _buildPlaylistsTab() {
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      extendBodyBehindAppBar: true,
+      appBar: const CustomAppbar(
+        title: 'My playlists',
+        caption: 'Your days, at a glance',
+        noBackButton: true,
+        bigTitle: true,
+        translucent: true,
+      ),
+      body: Builder(
+        builder: (context) {
+          final tabBarInset = MediaQuery.paddingOf(context).bottom;
+          return Stack(
+            children: [
+              ScrollConfiguration(
+                behavior: const MaterialScrollBehavior().copyWith(
+                  overscroll: false,
+                ),
+                child: CenteredRefreshIndicator(
+                  onRefresh: _refreshAll,
+                  child: ListView(
+                    // Always scrollable so pull-to-refresh works on short
+                    // content.
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      217,
+                      20,
+                      200 + tabBarInset,
                     ),
+                    children: [_buildPlaylistList()],
                   ),
-                ],
+                ),
               ),
-            ),
-            SizedBox(height: 12),
-            GlassButton(
-              style: glassCardStyleFor(context),
-              width: 200,
-              onPressed: _openPendingBlends,
-              key: const ValueKey('pending-blends-action'),
-              child: Row(
-                children: [
-                  const Icon(Icons.notifications_none),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Pending blends',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: tabBarInset,
+                // + button and Now playing card share one screen copy.
+                child: GlassGroup(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 10, bottom: 10),
+                          child: _buildAddButton(
+                            key: const ValueKey('new-playlist-action'),
+                            tooltip: 'New playlist',
+                            onPressed: _openNewPlaylist,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: _buildNowPlayingCard(),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildBlendsTab() {
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      extendBodyBehindAppBar: true,
+      appBar: CustomAppbar(
+        title: 'Blends',
+        caption: 'Days you plan with friends',
+        noBackButton: true,
+        bigTitle: true,
+        translucent: true,
+        action: _buildPendingBlendsButton(),
+      ),
+      body: Builder(
+        builder: (context) {
+          final tabBarInset = MediaQuery.paddingOf(context).bottom;
+          return Stack(
+            children: [
+              ScrollConfiguration(
+                behavior: const MaterialScrollBehavior().copyWith(
+                  overscroll: false,
+                ),
+                child: CenteredRefreshIndicator(
+                  onRefresh: () async {
+                    _refreshBlends();
+                    await _blendFuture.then<Object?>(
+                      (value) => value,
+                      onError: (_) => null,
+                    );
+                  },
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      217,
+                      20,
+                      100 + tabBarInset,
                     ),
+                    children: [_buildBlendContent()],
                   ),
-                ],
+                ),
               ),
-            ),
-            SizedBox(height: 12),
-            GlassButton(
-              style: glassCardStyleFor(context),
-              width: 200,
-              onPressed: _isInviting ? null : _inviteBlend,
-              key: const ValueKey('new-blend-action'),
-              child: Row(
-                children: [
-                  const Icon(Icons.add),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'New blend',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
+              Positioned(
+                right: 10,
+                bottom: tabBarInset + 10,
+                child: _buildAddButton(
+                  key: const ValueKey('new-blend-action'),
+                  tooltip: 'New blend',
+                  onPressed: _isInviting ? null : _inviteBlend,
+                  busy: _isInviting,
+                ),
               ),
-            ),
-            SizedBox(height: 12),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Tooltip(
-          message: _isActionMenuOpen
-              ? 'Close quick actions'
-              : 'Open quick actions',
-          child: GlassButton(
-            key: const ValueKey('quick-actions-toggle'),
-            height: 64,
-            width: 64,
-            style: glassCardStyleFor(context),
-            onPressed: () =>
-                setState(() => _isActionMenuOpen = !_isActionMenuOpen),
-            child: _isInviting
-                ? const SizedBox.square(
-                    dimension: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : AnimatedRotation(
-                    turns: _isActionMenuOpen ? 0.125 : 0,
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeInOut,
-                    child: const AppIcon(Icons.add, size: 24),
-                  ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAddButton({
+    required Key key,
+    required String tooltip,
+    required VoidCallback? onPressed,
+    bool busy = false,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: GlassButton(
+        key: key,
+        height: 64,
+        width: 64,
+        style: glassCardStyleFor(context),
+        onPressed: onPressed,
+        child: busy
+            ? const SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const AppIcon(Icons.add, size: 24),
+      ),
+    );
+  }
+
+  Widget _buildPendingBlendsButton() {
+    return FutureBuilder<BlendHomeData>(
+      future: _blendFuture,
+      builder: (context, snapshot) {
+        final count = snapshot.data?.incoming.length ?? 0;
+        return IconButton(
+          key: const ValueKey('pending-blends-action'),
+          tooltip: 'Pending blends',
+          onPressed: _openPendingBlends,
+          icon: Badge(
+            isLabelVisible: count > 0,
+            label: Text('$count'),
+            child: const AppIcon(Icons.notifications_none, size: 28),
           ),
-        ),
-      ],
+        );
+      },
+    );
+  }
+
+  Widget _buildPlaylistList() {
+    return FutureBuilder(
+      future: _playlistsFuture,
+      builder: (context, snapshot) {
+        // Refreshes keep the current list; the pull-to-refresh
+        // indicator already shows that loading is happening.
+        if (!snapshot.hasData && !snapshot.hasError) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        }
+
+        final playlists = snapshot.data ?? ["Error"];
+        final visiblePlaylists = playlists.where((playlist) {
+          final date = DateTime.parse(playlist['date'] as String).toLocal();
+          return !_removedPlaylistIds.contains(playlist['id']) &&
+              !isCalendarDayBefore(date);
+        }).toList();
+        if (visiblePlaylists.isEmpty) {
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text('No playlists yet. Tap + to create one.'),
+          );
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: List<Widget>.generate(visiblePlaylists.length, (index) {
+            final playlistId = visiblePlaylists[index]["id"] as String;
+            var playlistDate = DateTime.parse(visiblePlaylists[index]["date"])
+                .toLocal();
+
+            String formattedDate = DateFormat("d MMMM").format(playlistDate);
+
+            final colors = Theme.of(context).colorScheme;
+            return AppearTransition(
+              key: ValueKey(playlistId),
+              animate: _restoredPlaylistIds.contains(playlistId),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (index > 0)
+                    Divider(thickness: 1, color: colors.outlineVariant),
+                  // Swipe left to delete: the destructive
+                  // action on the trailing edge, as on iOS.
+                  SwipeActionTile(
+                    key: ValueKey('swipe-$playlistId'),
+                    left: SwipeAction(
+                      icon: Icons.delete_outline,
+                      label: 'Delete',
+                      color: colors.error,
+                      confirm: () => confirmPlaylistDelete(context),
+                      onSwiped: () => _deletePlaylist(playlistId),
+                    ),
+                    child: Builder(
+                      builder: (context) {
+                        final playlistTimeRange =
+                            (visiblePlaylists[index]['time_range']
+                                as Map<String, DateTime?>?) ??
+                            const <String, DateTime?>{};
+                        final earliestStart =
+                            playlistTimeRange["earliest_start_time"];
+                        final latestEnd = playlistTimeRange["latest_end_time"];
+
+                        return Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: ListTile(
+                            // Subtitle is name + time range; a
+                            // two-line tile is too short and the
+                            // AnimatedSize above clips the rest.
+                            isThreeLine: true,
+                            onTap: () async {
+                              await _openPlaylist(playlistId);
+                              if (mounted) _refreshPlaylists();
+                            },
+                            title: Text(
+                              formattedDate,
+                              style: Theme.of(context).textTheme.displaySmall!
+                                  .apply(fontWeightDelta: 1),
+                            ),
+                            leading: Padding(
+                              padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+                              child: AppIcon(
+                                Icons.calendar_month,
+                                color: Theme.of(context).colorScheme.onSurface,
+                                size: 30,
+                              ),
+                            ),
+                            subtitle: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(height: 8),
+                                Text(
+                                  visiblePlaylists[index]["playlist_name"],
+                                  style: Theme.of(context).textTheme.bodyMedium,
+                                  textAlign: TextAlign.left,
+                                ),
+                                SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    Text(
+                                      earliestStart == null
+                                          ? "--"
+                                          : DateFormat("HHmm")
+                                                .format(earliestStart),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium,
+                                    ),
+                                    SizedBox(width: 8),
+                                    SizedBox(
+                                      width: 10,
+                                      child: Divider(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      latestEnd == null
+                                          ? "--"
+                                          : DateFormat("HHmm")
+                                                .format(latestEnd),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        );
+      },
     );
   }
 
@@ -1300,48 +1325,32 @@ class _HomePageState extends State<HomePage> {
             .where((connection) => !blendDatesHavePassed(connection))
             .toList();
         if (upcomingBlends.isEmpty) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  'No active Blends. Use the + menu to create a blend with someone',
-                ),
-              ),
-              SizedBox(height: 40),
-            ],
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text('No active blends. Tap + to start one with a friend.'),
           );
         }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: 160,
-              // The blend cards share one screen copy.
-              child: GlassGroup(
-                child: ListView.separated(
-                  itemCount: upcomingBlends.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final connection = upcomingBlends[index];
-                    return AcceptedBlendCard(
-                      connection: connection,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          CupertinoPageRoute<void>(
-                            builder: (_) => BlendPage(connection: connection),
-                          ),
-                        );
-                      },
+        // The blend cards share one screen copy.
+        return GlassGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, connection) in upcomingBlends.indexed) ...[
+                if (index > 0) const SizedBox(height: 8),
+                AcceptedBlendCard(
+                  connection: connection,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      CupertinoPageRoute<void>(
+                        builder: (_) => BlendPage(connection: connection),
+                      ),
                     );
                   },
                 ),
-              ),
-            ),
-            SizedBox(height: 40),
-          ],
+              ],
+            ],
+          ),
         );
       },
     );

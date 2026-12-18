@@ -76,51 +76,73 @@ class CustomAppbar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
             const SizedBox(height: 20),
-            // The slot above the title is only reserved when it's used or
-            // there's no caption, so a caption gets room for two lines.
-            if (subtitle != null || caption == null)
-              SizedBox(
-                height: 28,
-                child: subtitle == null
-                    ? null
-                    : Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32),
-                        child: Text(
-                          subtitle!,
-                          style: Theme.of(context).textTheme.bodyMedium!
-                              .apply(fontWeightDelta: 1),
-                        ),
-                      ),
-              ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Text(
-                title,
-                style: bigTitle
-                    ? Theme.of(context).textTheme.headlineLarge
-                    : Theme.of(context).textTheme.headlineMedium,
-                softWrap: true,
-              ),
-            ),
-            if (caption case final caption?)
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(32, 4, 32, 0),
-                  child: Text(
-                    caption,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+            Expanded(
+              // The bar's height is fixed (pages lay out around it), so with
+              // large system text the text block shrinks to fit instead of
+              // overflowing. It keeps the full width, so titles still wrap.
+              child: LayoutBuilder(
+                builder: (context, constraints) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    child: _buildTextBlock(context),
                   ),
                 ),
               ),
+            ),
           ],
         ),
       ),
     );
     return bar;
+  }
+
+  Widget _buildTextBlock(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // The slot above the title is only reserved when it's used or
+        // there's no caption, so a caption gets room for two lines.
+        if (subtitle != null || caption == null)
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 28),
+            child: subtitle == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Text(
+                      subtitle!,
+                      style: Theme.of(context).textTheme.bodyMedium!
+                          .apply(fontWeightDelta: 1),
+                    ),
+                  ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Text(
+            title,
+            style: bigTitle
+                ? Theme.of(context).textTheme.headlineLarge
+                : Theme.of(context).textTheme.headlineMedium,
+            softWrap: true,
+          ),
+        ),
+        if (caption case final caption?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(32, 4, 32, 0),
+            child: Text(
+              caption,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _buildBackButton(BuildContext context) {

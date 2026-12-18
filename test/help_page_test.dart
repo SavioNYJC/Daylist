@@ -8,11 +8,14 @@ void main() {
       const MaterialApp(
         home: HelpPage(
           sections: [
-            ('Basics', [
-              ('How do I add an event?', 'Tap New in a playlist.'),
-              ('What is a Blend?', 'A shared day with a friend.'),
-              ('Unanswered question', ''),
-            ]),
+            (
+              'Basics',
+              [
+                ('How do I add an event?', 'Tap New in a playlist.'),
+                ('What is a Blend?', 'A shared day with a friend.'),
+                ('Unanswered question', ''),
+              ],
+            ),
           ],
         ),
       ),
@@ -30,6 +33,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pump();
     expect(find.text('No answers match "zzz".'), findsOneWidget);
-    expect(find.text('Contact us'), findsOneWidget);
+    // Contact us lives on the Settings page now, not under the answers.
+    expect(find.text('Contact us'), findsNothing);
   });
 }
