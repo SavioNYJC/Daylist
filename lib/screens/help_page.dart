@@ -24,8 +24,8 @@ const helpSections = <(String, List<(String, String)>)>[
       ),
       (
         'How do I create a playlist for a day?',
-        'Tap the + button at the bottom right of the home screen, then tap '
-            '"New playlist" and pick the day. Each day can have one playlist; '
+        'On the Playlists tab, tap the + button at the bottom right, then '
+            'name the playlist and pick the day. Each day can have one playlist; '
             'choosing a day that already has one opens it instead.',
       ),
       (
@@ -78,13 +78,14 @@ const helpSections = <(String, List<(String, String)>)>[
       ),
       (
         'How do I start a Blend with someone?',
-        'Tap the + button on the home screen, then "New blend". Enter their '
+        'On the Blends tab, tap the + button at the bottom right. Enter their '
             'username, choose up to 7 days to compare, add an optional '
             'description and tap "Create". They will get a request to accept.',
       ),
       (
         'Where do I accept or decline a Blend request?',
-        'Tap the + button on the home screen, then "Pending blends". Requests '
+        'On the Blends tab, tap the bell at the top right; a number on it '
+            'shows how many requests are waiting. Requests '
             'you received are listed with Accept and Decline buttons, and the '
             'ones you sent are listed underneath.',
       ),
@@ -93,7 +94,7 @@ const helpSections = <(String, List<(String, String)>)>[
         'Once a Blend is accepted, they can see the name, time, icon and '
             'done status of your events on the days you chose for the Blend '
             'only. On those days your current or next event also shows on '
-            'their home screen. Your other days, locations and notes stay '
+            'their Blends tab. Your other days, locations and notes stay '
             'private.',
       ),
     ],
@@ -137,12 +138,13 @@ const helpSections = <(String, List<(String, String)>)>[
     [
       (
         "My changes aren't showing up.",
-        'Pull down on the home screen or the Pending blends page to refresh. '
+        'Pull down on the Playlists or Blends tab, or the Pending blends page, '
+            'to refresh. '
             'Check that you are connected to the internet.',
       ),
       (
         'How do I report a bug or suggest a feature?',
-        'Tap "Contact us" at the bottom of this page to email us. For a bug, '
+        'Go to Settings > Contact us to email us. For a bug, '
             'tell us what you did, what you expected and what happened '
             'instead.',
       ),

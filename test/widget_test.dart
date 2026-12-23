@@ -11,10 +11,9 @@ import 'package:daylist/screens/archive_playlists_page.dart';
 import 'package:daylist/main.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
 import 'package:daylist/components/day_completion_progress_bar.dart';
-import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/now_playing_card.dart';
 import 'package:daylist/components/custom_app_bar.dart';
-import 'package:daylist/components/home_app_bar.dart';
+import 'package:daylist/components/home_tab_bar.dart';
 import 'package:daylist/screens/pending_blends_page.dart';
 import 'package:daylist/screens/profile_page.dart';
 import 'package:daylist/screens/settings_page.dart';
@@ -39,6 +38,11 @@ HomePage _testHomePage({
     playlistLoader: playlistLoader ?? () async => <dynamic>[],
     activeEventLoader: activeEventLoader ?? () async => null,
   );
+}
+
+Future<void> _openHomeTab(WidgetTester tester, String name) async {
+  await tester.tap(find.byKey(ValueKey('home-tab-$name')));
+  await tester.pumpAndSettle();
 }
 
 class _TestArchiveService extends ArchiveService {
@@ -355,7 +359,7 @@ void main() {
     expect(find.text('No events active'), findsOneWidget);
   });
 
-  testWidgets('home now playing controls are flush with the bottom edge', (
+  testWidgets('home now playing card sits above the tab bar', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(MaterialApp(home: _testHomePage()));
@@ -363,47 +367,53 @@ void main() {
 
     final card = tester.getRect(find.byType(NowPlayingCard));
     final addButton = tester.getRect(
-      find.byKey(const ValueKey('quick-actions-toggle')),
+      find.byKey(const ValueKey('new-playlist-action')),
     );
+    final tabBar = tester.getRect(find.byType(HomeTabBar));
     final screen = tester.getSize(find.byType(Scaffold).first);
 
-    expect(card.left, 0);
-    expect(card.right, screen.width);
-    expect(card.bottom, screen.height);
+    expect(tabBar.bottom, screen.height);
+    expect(card.bottom, lessThanOrEqualTo(tabBar.top));
     expect(addButton.bottom, lessThan(card.top));
-    expect(addButton.right, card.right - 20);
+    expect(addButton.right, screen.width - 10);
     expect(find.byType(FloatingActionButton), findsNothing);
   });
 
-  testWidgets('home active card wraps the no-event message on narrow screens', (
+  testWidgets('home tab bar switches between playlists, blends and settings', (
     WidgetTester tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: HomeAppBar(
-            title: 'My Mix',
-            titleSize: 'large',
-            hasPlaylistForToday: Future.value(true),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
     await tester.pumpAndSettle();
 
-    final message = find.text('Nothing is scheduled right now');
-    final messageWidget = tester.widget<Text>(message);
-    expect(messageWidget.style?.fontSize, AppFontSize.body);
-    expect(tester.getSize(message).height, greaterThan(AppFontSize.body * 1.5));
-    expect(tester.takeException(), isNull);
+    expect(find.text('My playlists'), findsOneWidget);
+    expect(find.byType(NowPlayingCard), findsOneWidget);
+
+    await _openHomeTab(tester, 'blends');
+    expect(find.text('Days you plan with friends'), findsOneWidget);
+    expect(find.byType(NowPlayingCard), findsNothing);
+
+    await _openHomeTab(tester, 'settings');
+    expect(find.byType(SettingsPage), findsOneWidget);
+    expect(find.text('Account details'), findsOneWidget);
+    // A tab, not a pushed page: there is nothing to go back to.
+    expect(find.byIcon(Icons.chevron_left), findsNothing);
   });
 
-  testWidgets('Your Mix stays above the card when text expands', (
+  testWidgets('back on another home tab returns to playlists', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
+    await tester.pumpAndSettle();
+    await _openHomeTab(tester, 'blends');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('My playlists'), findsOneWidget);
+    expect(find.byType(NowPlayingCard), findsOneWidget);
+  });
+
+  testWidgets('every home tab fits with large system text', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(320, 800);
@@ -416,44 +426,84 @@ void main() {
         home: MediaQuery(
           data: MediaQueryData.fromView(tester.view)
               .copyWith(textScaler: const TextScaler.linear(2)),
-          child: Scaffold(
-            appBar: HomeAppBar(
-              title: 'My Mix',
-              titleSize: 'large',
-              hasPlaylistForToday: Future.value(true),
-            ),
-          ),
+          child: _testHomePage(),
         ),
       ),
     );
     await tester.pumpAndSettle();
-
-    final titleRect = tester.getRect(find.text('Your Mix'));
-    final cardRect = tester.getRect(find.byType(ListTile));
-    expect(titleRect.bottom, lessThan(cardRect.top));
     expect(tester.takeException(), isNull);
+
+    for (final tab in ['blends', 'settings']) {
+      await _openHomeTab(tester, tab);
+      expect(tester.takeException(), isNull, reason: '$tab tab');
+    }
   });
 
-  testWidgets(
-    'home active card keeps no active events when today has a playlist',
-    (WidgetTester tester) async {
+  testWidgets('home tab labels fit with large system text', (
+    WidgetTester tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Narrow: labels are too wide. Wide: they fit across but are too tall
+    // for the bar, so they must shrink in height too.
+    for (final width in [320.0, 1400.0]) {
+      tester.view.physicalSize = Size(width, 800);
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            appBar: HomeAppBar(
-              title: 'My Mix',
-              titleSize: 'large',
-              hasPlaylistForToday: Future.value(true),
+          home: MediaQuery(
+            data: MediaQueryData.fromView(tester.view)
+                .copyWith(textScaler: const TextScaler.linear(3)),
+            child: Scaffold(
+              bottomNavigationBar: HomeTabBar(
+                tabs: const [
+                  HomeTab(
+                    key: ValueKey('a'),
+                    label: 'Playlists',
+                    icon: Icons.queue_music_outlined,
+                    selectedIcon: Icons.queue_music,
+                  ),
+                  HomeTab(
+                    key: ValueKey('b'),
+                    label: 'Blends',
+                    icon: Icons.join_inner,
+                    selectedIcon: Icons.join_full,
+                  ),
+                  HomeTab(
+                    key: ValueKey('c'),
+                    label: 'Settings',
+                    icon: Icons.settings_outlined,
+                    selectedIcon: Icons.settings,
+                  ),
+                ],
+                selectedIndex: 0,
+                onSelected: (_) {},
+              ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('No active events'), findsOneWidget);
-      expect(find.text('No Playlist for today :('), findsNothing);
-    },
-  );
+      expect(find.text('Settings'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'width $width');
+    }
+  });
+
+  testWidgets('screen readers can switch home tabs', (
+    WidgetTester tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
+    await tester.pumpAndSettle();
+
+    tester.semantics.tap(find.semantics.byLabel('Blends').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Days you plan with friends'), findsOneWidget);
+    semantics.dispose();
+  });
 
   test('blends are archived only after all selected dates pass', () {
     final today = DateTime(2026, 12, 5);
@@ -502,13 +552,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: _testHomePage()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Upcoming playlists'), findsOneWidget);
-    expect(find.text('Blends'), findsOneWidget);
+    expect(find.text('My playlists'), findsOneWidget);
     final homeScaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(
-      homeScaffold.bottomNavigationBar?.key,
-      const ValueKey('home-blends-panel'),
-    );
+    expect(homeScaffold.bottomNavigationBar, isA<HomeTabBar>());
+    // Blends live on their own tab now, not under the playlists.
     expect(
       find.descendant(
         of: find.byType(ListView).first,
@@ -516,6 +563,15 @@ void main() {
       ),
       findsNothing,
     );
+    for (final label in ['Playlists', 'Blends', 'Settings']) {
+      expect(
+        find.descendant(
+          of: find.byType(HomeTabBar),
+          matching: find.text(label),
+        ),
+        findsOneWidget,
+      );
+    }
   });
 
   testWidgets('blend card grows with large system text instead of clipping', (
@@ -568,13 +624,21 @@ void main() {
     expect(loads, 1);
 
     await tester.fling(
-      find.text('Upcoming playlists'),
+      find.text('No playlists yet. Tap + to create one.'),
       const Offset(0, 400),
       1000,
     );
     await tester.pumpAndSettle();
-
     expect(loads, 2);
+
+    await _openHomeTab(tester, 'blends');
+    await tester.fling(
+      find.text('No active blends. Tap + to start one with a friend.'),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(loads, 3);
   });
 
   testWidgets('shows accepted blends and their event previews', (
@@ -598,6 +662,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _openHomeTab(tester, 'blends');
 
     expect(find.text('Edward'), findsOneWidget);
     expect(find.text('Travel to school'), findsOneWidget);
@@ -613,11 +678,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _openHomeTab(tester, 'blends');
 
     expect(
-      find.text(
-        'No active Blends. Use the + menu to create a blend with someone',
-      ),
+      find.text('No active blends. Tap + to start one with a friend.'),
       findsOneWidget,
     );
   });
@@ -647,10 +711,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('No playlists yet. Use the + menu to create a playlist'),
-      findsOneWidget,
-    );
+    expect(find.text('No playlists yet. Tap + to create one.'), findsOneWidget);
     expect(find.text('Yesterday'), findsNothing);
   });
 
@@ -676,81 +737,64 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _openHomeTab(tester, 'blends');
 
     expect(
-      find.text(
-        'No active Blends. Use the + menu to create a blend with someone',
-      ),
+      find.text('No active blends. Tap + to start one with a friend.'),
       findsOneWidget,
     );
     expect(find.text('You + Edward'), findsNothing);
   });
 
-  testWidgets('quick action button expands to the three home actions', (
+  testWidgets('each home tab has its own add action', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(MaterialApp(home: _testHomePage()));
     await tester.pumpAndSettle();
 
-    final quickActionsButton = find.byKey(
-      const ValueKey('quick-actions-toggle'),
-    );
-    final initialButtonRect = tester.getRect(quickActionsButton);
-    await tester.tap(find.byTooltip('Open quick actions'));
+    expect(find.byTooltip('New playlist'), findsOneWidget);
+    expect(find.byTooltip('New blend'), findsNothing);
+    await tester.tap(find.byTooltip('New playlist'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create new playlist'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Create new playlist'))).pop();
     await tester.pumpAndSettle();
 
-    expect(find.text('New playlist'), findsOneWidget);
-    expect(find.text('Pending blends'), findsOneWidget);
-    expect(find.text('New blend'), findsOneWidget);
-    expect(
-      tester.widget<AnimatedRotation>(find.byType(AnimatedRotation)).turns,
-      0.125,
+    await _openHomeTab(tester, 'blends');
+    expect(find.byTooltip('New blend'), findsOneWidget);
+    expect(find.byTooltip('Pending blends'), findsOneWidget);
+    expect(find.byTooltip('New playlist'), findsNothing);
+  });
+
+  testWidgets('pending blends button shows how many invitations wait', (
+    WidgetTester tester,
+  ) async {
+    final invitation = BlendConnection(
+      user1Id: 'inviter-id',
+      user2Id: 'current-user',
+      otherUserId: 'inviter-id',
+      otherUsername: 'Edward',
+      status: 'pending',
+      isIncoming: true,
+      selectedDates: [DateTime(2026, 11, 25)],
     );
-    expect(tester.getRect(quickActionsButton), initialButtonRect);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: _testHomePage(
+          blendLoader: () async => BlendHomeData(incoming: [invitation]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _openHomeTab(tester, 'blends');
+
     expect(
       find.descendant(
-        of: find.byType(AnimatedRotation),
-        matching: find.byIcon(Icons.add),
+        of: find.byKey(const ValueKey('pending-blends-action')),
+        matching: find.text('1'),
       ),
       findsOneWidget,
     );
-    expect(
-      find.descendant(of: quickActionsButton, matching: find.byIcon(Icons.add)),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('quick action icons have distinct high-contrast colors', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(MaterialApp(home: _testHomePage()));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Open quick actions'));
-    await tester.pumpAndSettle();
-
-    Color actionIconColor(String key, IconData icon) {
-      return tester
-          .widget<Icon>(
-            find.descendant(
-              of: find.byKey(ValueKey(key)),
-              matching: find.byIcon(icon),
-            ),
-          )
-          .color!;
-    }
-
-    final playlistColor = actionIconColor(
-      'new-playlist-action',
-      Icons.playlist_add,
-    );
-    final pendingColor = actionIconColor(
-      'pending-blends-action',
-      Icons.notifications_none,
-    );
-    final blendColor = actionIconColor('new-blend-action', Icons.add);
-
-    expect({playlistColor, pendingColor, blendColor}, hasLength(3));
-    expect(1.05 / (pendingColor.computeLuminance() + 0.05), greaterThan(3));
   });
 
   testWidgets('pending blend action opens the invitations page', (
@@ -759,9 +803,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: _testHomePage()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Open quick actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Pending blends'));
+    await _openHomeTab(tester, 'blends');
+    await tester.tap(find.byTooltip('Pending blends'));
     await tester.pumpAndSettle();
 
     expect(find.byType(PendingBlendsPage), findsOneWidget);
@@ -909,9 +952,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Open quick actions'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('New blend'));
+    await _openHomeTab(tester, 'blends');
+    await tester.tap(find.byTooltip('New blend'));
     await tester.pumpAndSettle();
 
     expect(find.text('Create new blend'), findsOneWidget);

@@ -1,7 +1,6 @@
 // import 'package:daylist/screens/reset_password_page.dart';
 import 'package:daylist/components/glass.dart';
 import 'package:daylist/utils/auth_redirect.dart';
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
