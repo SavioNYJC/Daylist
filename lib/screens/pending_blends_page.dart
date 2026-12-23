@@ -16,12 +16,19 @@ typedef PendingBlendResponder = Future<void> Function(
   BlendConnection invitation, {
   required bool accept,
 });
+typedef PendingBlendDeleter = Future<void> Function(BlendConnection invitation);
 
 class PendingBlendsPage extends StatefulWidget {
-  const PendingBlendsPage({super.key, this.blendLoader, this.responder});
+  const PendingBlendsPage({
+    super.key,
+    this.blendLoader,
+    this.responder,
+    this.invitationDeleter,
+  });
 
   final PendingBlendsLoader? blendLoader;
   final PendingBlendResponder? responder;
+  final PendingBlendDeleter? invitationDeleter;
 
   @override
   State<PendingBlendsPage> createState() => _PendingBlendsPageState();
@@ -32,6 +39,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
     _loadPending(),
   );
   bool _isResponding = false;
+  final Set<String> _deletingInvitationKeys = {};
 
   BlendService get _blendService => BlendService(Supabase.instance.client);
 
@@ -85,6 +93,30 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
       if (mounted) _showMessage(userFacingError(error));
     } finally {
       if (mounted) setState(() => _isResponding = false);
+    }
+  }
+
+  Future<void> _deleteInvitation(BlendConnection invitation) async {
+    final invitationKey = '${invitation.user1Id}:${invitation.user2Id}';
+    if (_deletingInvitationKeys.contains(invitationKey)) return;
+
+    setState(() => _deletingInvitationKeys.add(invitationKey));
+    try {
+      if (widget.invitationDeleter case final deleter?) {
+        await deleter(invitation);
+      } else {
+        await _blendService.deleteInvitation(invitation);
+      }
+      if (!mounted) return;
+      _showMessage('Blend invitation deleted.');
+      _reload();
+    } catch (error) {
+      debugPrint('Deleting blend invitation failed: $error');
+      if (mounted) _showMessage(_errorMessage(error));
+    } finally {
+      if (mounted) {
+        setState(() => _deletingInvitationKeys.remove(invitationKey));
+      }
     }
   }
 
@@ -220,10 +252,14 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                           _IncomingInvitationCard(
                             invitation: invitation,
                             isResponding: _isResponding,
+                            isDeleting: _deletingInvitationKeys.contains(
+                              '${invitation.user1Id}:${invitation.user2Id}',
+                            ),
                             dateSummary: _dateSummary(invitation),
                             onAccept: () => _respond(invitation, accept: true),
                             onDecline: () =>
                                 _respond(invitation, accept: false),
+                            onDelete: () => _deleteInvitation(invitation),
                           ),
                       ],
                       if (data.outgoing.isNotEmpty) ...[
@@ -237,6 +273,10 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
                           _OutgoingInvitationCard(
                             invitation: invitation,
                             dates: _dateSummary(invitation),
+                            isDeleting: _deletingInvitationKeys.contains(
+                              '${invitation.user1Id}:${invitation.user2Id}',
+                            ),
+                            onDelete: () => _deleteInvitation(invitation),
                           ),
                       ],
                     ],
@@ -295,27 +335,31 @@ class _IncomingInvitationCard extends StatelessWidget {
   const _IncomingInvitationCard({
     required this.invitation,
     required this.isResponding,
+    required this.isDeleting,
     required this.dateSummary,
     required this.onAccept,
     required this.onDecline,
+    required this.onDelete,
   });
 
   final BlendConnection invitation;
   final bool isResponding;
+  final bool isDeleting;
   final List<String> dateSummary;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 12),
       child: GlassLens(
         style: Theme.of(context).brightness == Brightness.dark
             ? opaqueCardStyleFor(context)
             : glassCardStyle,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -346,6 +390,14 @@ class _IncomingInvitationCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  IconButton(
+                    tooltip: 'Delete invitation',
+                    onPressed: isResponding || isDeleting ? null : onDelete,
+                    icon: AppIcon(
+                      Icons.delete_outline,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -362,7 +414,7 @@ class _IncomingInvitationCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: isResponding ? null : onDecline,
+                      onPressed: isResponding || isDeleting ? null : onDecline,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFFB3261E),
                         side: const BorderSide(color: Color(0xFFB3261E)),
@@ -374,7 +426,7 @@ class _IncomingInvitationCard extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
-                      onPressed: isResponding ? null : onAccept,
+                      onPressed: isResponding || isDeleting ? null : onAccept,
                       style: FilledButton.styleFrom(
                         backgroundColor: Theme.of(context).colorScheme.primary,
                         foregroundColor: Theme.of(context)
@@ -399,10 +451,14 @@ class _OutgoingInvitationCard extends StatelessWidget {
   const _OutgoingInvitationCard({
     required this.invitation,
     required this.dates,
+    required this.isDeleting,
+    required this.onDelete,
   });
 
   final BlendConnection invitation;
   final List dates;
+  final bool isDeleting;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -437,27 +493,36 @@ class _OutgoingInvitationCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        const Text(
-                          'Invitation sent',
-                          style: TextStyle(fontSize: AppFontSize.small),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .tertiaryContainer,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Text(
+                            'Pending',
+                            style: TextStyle(
+                              fontSize: AppFontSize.small,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.tertiaryContainer,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'Pending',
-                      style: TextStyle(
-                        fontSize: AppFontSize.small,
-                        fontWeight: FontWeight.w600,
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      tooltip: 'Delete invitation',
+                      onPressed: isDeleting ? null : onDelete,
+                      icon: AppIcon(
+                        Icons.delete_outline,
+                        color: Theme.of(context).colorScheme.error,
                       ),
                     ),
                   ),
