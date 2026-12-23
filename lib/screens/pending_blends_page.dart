@@ -80,7 +80,7 @@ class _PendingBlendsPageState extends State<PendingBlendsPage> {
       _reload();
     } on BlendServiceException catch (error) {
       if (mounted) _showMessage(error.message);
-    } on PostgrestException catch (error) {
+    } catch (error) {
       debugPrint('Responding to blend invitation failed: $error');
       if (mounted) _showMessage(userFacingError(error));
     } finally {

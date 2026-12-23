@@ -158,6 +158,12 @@ class _HomePageState extends State<HomePage> {
         .from('playlists')
         .select()
         .eq('user_id', user.id)
+        // Past days live in the archive; a day's margin covers time zones.
+        .gte(
+          'date',
+          DateFormat('yyyy-MM-dd')
+              .format(DateTime.now().subtract(const Duration(days: 1))),
+        )
         .order('date', ascending: true);
     // Time ranges load with the list, so the section has a single spinner
     // instead of one per row.
@@ -516,14 +522,17 @@ class _HomePageState extends State<HomePage> {
       var playlistId = _activePlaylistId;
       var events = _activePlaylistEvents;
       var completedIds = Set<String>.of(_completedEventIds);
-      if (activeEvent != null &&
+      // With nothing on right now, still reload the last playlist: its events
+      // may have been deleted.
+      final targetId = activeEvent?.playlistId ?? playlistId;
+      if (targetId != null &&
           widget.activeEventLoader == null &&
-          (forcePlaylistReload || activeEvent.playlistId != playlistId)) {
+          (forcePlaylistReload || targetId != playlistId)) {
         final loaded = await PlaylistEventService(
-          activeEvent.playlistId,
+          targetId,
           client: supabase,
         ).loadEvents();
-        playlistId = activeEvent.playlistId;
+        playlistId = targetId;
         events = loaded.events;
         completedIds = loaded.completedIds;
       }
@@ -607,7 +616,7 @@ class _HomePageState extends State<HomePage> {
       _refreshBlends();
     } on BlendServiceException catch (error) {
       if (mounted) _showMessage(error.message);
-    } on PostgrestException catch (error) {
+    } catch (error) {
       debugPrint('Sending blend invitation failed: $error');
       if (mounted) _showMessage(_errorMessage(error));
     } finally {
@@ -749,11 +758,11 @@ class _HomePageState extends State<HomePage> {
                         playlistName: nameFieldController.text,
                         date: eventDate,
                       );
-                    } on PostgrestException catch (error) {
+                    } catch (error) {
                       if (!context.mounted) return;
                       showAppSnackBar(
                         context,
-                        error.code == '23505'
+                        error is PostgrestException && error.code == '23505'
                             ? 'You already have a playlist for that day.'
                             : userFacingError(error),
                       );
@@ -820,7 +829,9 @@ class _HomePageState extends State<HomePage> {
       if (undone) return;
       try {
         await _archiveService.deletePlaylist(playlistId);
-        if (mounted) unawaited(_refreshActiveEvent());
+        if (mounted) {
+          unawaited(_refreshActiveEvent(forcePlaylistReload: true));
+        }
       } catch (error) {
         debugPrint('Deleting playlist failed: $error');
         _restorePlaylist(playlistId);
@@ -1154,7 +1165,7 @@ class _HomePageState extends State<HomePage> {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
+          return Center(child: Text(userFacingError(snapshot.error)));
         }
 
         final playlists = snapshot.data ?? ["Error"];
@@ -1337,12 +1348,15 @@ class _HomePageState extends State<HomePage> {
                 if (index > 0) const SizedBox(height: 8),
                 AcceptedBlendCard(
                   connection: connection,
-                  onTap: () {
-                    Navigator.of(context).push(
+                  onTap: () async {
+                    await Navigator.of(context).push(
                       CupertinoPageRoute<void>(
                         builder: (_) => BlendPage(connection: connection),
                       ),
                     );
+                    // It may have been deleted there.
+                    await routeTransitionsSettled();
+                    if (mounted) _refreshBlends();
                   },
                 ),
               ],

@@ -15,6 +15,7 @@ import 'package:daylist/screens/now_playing_view.dart';
 import 'package:daylist/services/playlist_event_service.dart';
 import 'package:daylist/transitions/slide_up.dart';
 import 'package:daylist/transitions/hero_shuttles.dart';
+import 'package:daylist/utils/calendar_date.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
@@ -196,7 +197,7 @@ class _PlaylistState extends State<Playlist> {
     _setFloatingEvent(eventId, false);
 
     try {
-      await _service.removeFromPlaylist(eventId);
+      await _service.deleteEvent(eventId);
       if (!mounted) return;
       setState(() => _collapsingEventIds.add(eventId));
       await Future.delayed(const Duration(milliseconds: 300));
@@ -214,10 +215,12 @@ class _PlaylistState extends State<Playlist> {
   }
 
   Future<void> _createEvent() async {
+    final date = _playlistDate;
+    if (date == null) return; // Still loading.
     final created = await showNewEventSheet(
       context,
       playlistId: widget.playlistId,
-      initialDate: _playlistDate,
+      date: date,
       position: _service.nextPosition(_visibleEvents),
     );
     if (created && mounted) _refreshEvents();
@@ -437,7 +440,11 @@ class _PlaylistState extends State<Playlist> {
         extendBodyBehindAppBar: true,
         backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: CustomAppbar(
-          title: "Today's playlist",
+          title:
+              _playlistDate != null &&
+                  isSameCalendarDay(_playlistDate!, DateTime.now())
+              ? "Today's playlist"
+              : 'Playlist',
           subtitle: _playlistDate == null
               ? null
               : DateFormat('dd MMMM').format(_playlistDate!),

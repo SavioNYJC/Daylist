@@ -7,7 +7,6 @@ import 'package:daylist/utils/event_time_overlap.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shows the "Create new event" sheet. Completes with true once an event
@@ -15,18 +14,15 @@ import 'package:material_ui/material_ui.dart';
 Future<bool> showNewEventSheet(
   BuildContext context, {
   required String playlistId,
-  required DateTime? initialDate,
+  required DateTime date,
   required int position,
 }) async {
   final created = await showModalBottomSheet<bool>(
     context: context,
     backgroundColor: Theme.of(context).colorScheme.surface,
     isScrollControlled: true,
-    builder: (_) => _NewEventSheet(
-      playlistId: playlistId,
-      initialDate: initialDate,
-      position: position,
-    ),
+    builder: (_) =>
+        _NewEventSheet(playlistId: playlistId, date: date, position: position),
   );
   return created ?? false;
 }
@@ -34,12 +30,12 @@ Future<bool> showNewEventSheet(
 class _NewEventSheet extends StatefulWidget {
   const _NewEventSheet({
     required this.playlistId,
-    required this.initialDate,
+    required this.date,
     required this.position,
   });
 
   final String playlistId;
-  final DateTime? initialDate;
+  final DateTime date;
   final int position;
 
   @override
@@ -47,33 +43,21 @@ class _NewEventSheet extends StatefulWidget {
 }
 
 class _NewEventSheetState extends State<_NewEventSheet> {
-  final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
   final _name = TextEditingController();
-  final _date = TextEditingController();
   final _startTimeText = TextEditingController();
   final _endTimeText = TextEditingController();
   final _location = TextEditingController();
   final _notes = TextEditingController();
 
-  late DateTime? _eventDate = widget.initialDate;
   TimeOfDay? _startTime;
   TimeOfDay? _endTime;
   IconData _icon = Icons.build;
   bool _isSaving = false;
 
   @override
-  void initState() {
-    super.initState();
-    if (_eventDate case final date?) {
-      _date.text = DateFormat.yMMMd().format(date);
-    }
-  }
-
-  @override
   void dispose() {
     for (final controller in [
       _name,
-      _date,
       _startTimeText,
       _endTimeText,
       _location,
@@ -96,19 +80,6 @@ class _NewEventSheetState extends State<_NewEventSheet> {
       border: border(colors.outline),
       focusedBorder: border(colors.primary),
     );
-  }
-
-  Future<void> _pickDate() async {
-    final localizations = MaterialLocalizations.of(context);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _eventDate ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked == null) return;
-    _eventDate = DateTime(picked.year, picked.month, picked.day);
-    _date.text = localizations.formatMediumDate(picked);
   }
 
   Future<TimeOfDay?> _pickTime(
@@ -136,12 +107,11 @@ class _NewEventSheetState extends State<_NewEventSheet> {
 
   Future<void> _create() async {
     if (_isSaving) return;
-    final date = _eventDate;
+    final date = widget.date;
     final start = _startTime;
     final end = _endTime;
     final missingFields = [
       if (_name.text.trim().isEmpty) 'Name',
-      if (date == null) 'Date',
       if (start == null) 'Start Time',
       if (end == null) 'End Time',
     ];
@@ -179,7 +149,7 @@ class _NewEventSheetState extends State<_NewEventSheet> {
     }
 
     DateTime at(TimeOfDay time) => DateTime(
-      date!.year,
+      date.year,
       date.month,
       date.day,
       time.hour,
@@ -213,126 +183,101 @@ class _NewEventSheetState extends State<_NewEventSheet> {
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: 8);
-    return Stack(
-      children: [
-        // Follows the keyboard frame by frame; an animated padding would
-        // restart its tween every frame and lag behind it.
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            12,
-            12,
-            12,
-            MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    'Create new event',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                ),
-                gap,
-                Row(
-                  children: [
-                    EventIconPickerButton(
-                      icon: _icon,
-                      onChanged: (icon) => setState(() => _icon = icon),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _name,
-                        decoration: _decoration('Name'),
-                      ),
-                    ),
-                  ],
-                ),
-                gap,
-                TextField(
-                  controller: _date,
-                  readOnly: true,
-                  onTap: _pickDate,
-                  decoration: _decoration('Date', Icons.calendar_today),
-                ),
-                gap,
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _startTimeText,
-                        readOnly: true,
-                        onTap: () async => _startTime = await _pickTime(
-                          _startTime,
-                          _startTimeText,
-                        ),
-                        decoration: _decoration(
-                          'Start Time',
-                          Icons.access_time,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: TextField(
-                        controller: _endTimeText,
-                        readOnly: true,
-                        onTap: () async =>
-                            _endTime = await _pickTime(_endTime, _endTimeText),
-                        decoration: _decoration('End Time', Icons.access_time),
-                      ),
-                    ),
-                  ],
-                ),
-                gap,
-                TextField(
-                  controller: _location,
-                  readOnly: true,
-                  onTap: _pickLocation,
-                  decoration: _decoration('Location', Icons.location_on),
-                ),
-                gap,
-                TextField(
-                  controller: _notes,
-                  maxLines: 6,
-                  minLines: 3,
-                  decoration: _decoration('Add notes...'),
-                ),
-                const SizedBox(height: 20),
-                GlassButton(
-                  height: 64,
-                  width: MediaQuery.sizeOf(context).width - 40,
-                  style: glassButtonStyle,
-                  onPressed: _isSaving ? null : _create,
-                  child: _isSaving
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          'Create',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                ),
-                const SizedBox(height: 60),
-              ],
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: ScaffoldMessenger(
-              key: _scaffoldMessengerKey,
-              child: const Scaffold(
-                backgroundColor: Colors.transparent,
-                body: SizedBox.expand(),
+    // Follows the keyboard frame by frame; an animated padding would
+    // restart its tween every frame and lag behind it.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        12,
+        12,
+        12,
+        MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Create new event',
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
             ),
-          ),
+            gap,
+            Row(
+              children: [
+                EventIconPickerButton(
+                  icon: _icon,
+                  onChanged: (icon) => setState(() => _icon = icon),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _name,
+                    decoration: _decoration('Name'),
+                  ),
+                ),
+              ],
+            ),
+            gap,
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _startTimeText,
+                    readOnly: true,
+                    onTap: () async => _startTime = await _pickTime(
+                      _startTime,
+                      _startTimeText,
+                    ),
+                    decoration: _decoration('Start Time', Icons.access_time),
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: TextField(
+                    controller: _endTimeText,
+                    readOnly: true,
+                    onTap: () async =>
+                        _endTime = await _pickTime(_endTime, _endTimeText),
+                    decoration: _decoration('End Time', Icons.access_time),
+                  ),
+                ),
+              ],
+            ),
+            gap,
+            TextField(
+              controller: _location,
+              readOnly: true,
+              onTap: _pickLocation,
+              decoration: _decoration('Location', Icons.location_on),
+            ),
+            gap,
+            TextField(
+              controller: _notes,
+              maxLines: 6,
+              minLines: 3,
+              decoration: _decoration('Add notes...'),
+            ),
+            const SizedBox(height: 20),
+            GlassButton(
+              height: 64,
+              width: MediaQuery.sizeOf(context).width - 40,
+              style: glassButtonStyle,
+              onPressed: _isSaving ? null : _create,
+              child: _isSaving
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      'Create',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+            ),
+            const SizedBox(height: 60),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

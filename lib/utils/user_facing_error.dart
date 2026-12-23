@@ -1,9 +1,14 @@
+import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:daylist/utils/event_time_overlap.dart';
 
 String userFacingError(Object? error) {
   if (error is EventTimeOverlapException) {
     return 'This event overlaps with another event in this playlist.';
+  }
+
+  if (error is ClientException) {
+    return 'Could not connect. Check your internet connection and try again.';
   }
 
   if (error is AuthException) {
@@ -69,6 +74,10 @@ String userFacingError(Object? error) {
             details.contains('description'))) {
       return 'The Blend database update is missing. Run the latest '
           'Supabase migration, then try again.';
+    }
+    if (details.contains('reorder_playlist')) {
+      return 'The playlist database update is missing. Run the latest Supabase '
+          'migration, then try again.';
     }
     if (error.code == 'PGRST202' || details.contains('is_username_available')) {
       return 'The username check is not set up in Supabase yet. Apply the '

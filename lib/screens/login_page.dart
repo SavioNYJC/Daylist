@@ -10,9 +10,12 @@ import '../utils/user_facing_error.dart';
 import 'package:daylist/components/app_icon.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.notice});
+  const LoginPage({super.key, this.notice, this.onBack});
 
   final String? notice;
+
+  /// Replaces going back when this is the app's first page.
+  final VoidCallback? onBack;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -101,10 +104,7 @@ class _LoginPageState extends State<LoginPage> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           leading: IconButton(
-            onPressed: () {
-              var navigator = Navigator.of(context);
-              navigator.pop();
-            },
+            onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
             icon: AppIcon(Icons.chevron_left, size: 30),
           ),
         ),

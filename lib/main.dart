@@ -17,28 +17,21 @@ import 'utils/user_facing_error.dart';
 
 final ValueNotifier<bool> _emailConfirmationReceived = ValueNotifier(false);
 final ValueNotifier<bool> _passwordRecoveryReceived = ValueNotifier(false);
-final ValueNotifier<String?> _authCallbackError = ValueNotifier(null);
+final ValueNotifier<String?> _loginNotice = ValueNotifier(null);
 final Set<String> _handledAuthCallbackUris = {};
 final GlobalKey<NavigatorState> _appNavigatorKey = GlobalKey<NavigatorState>();
 
-ResetPasswordPage _resetPasswordPage() => ResetPasswordPage(
-  onBackToLogin: () {
-    _passwordRecoveryReceived.value = false;
-    _appNavigatorKey.currentState?.pushAndRemoveUntil(
-      CupertinoPageRoute<void>(builder: (_) => const LoginPage()),
-      (_) => false,
-    );
-  },
-);
-
-void _navigateToPasswordRecoveryPage() {
-  final navigator = _appNavigatorKey.currentState;
-  if (navigator == null) return;
-
-  navigator.pushAndRemoveUntil(
-    CupertinoPageRoute<void>(builder: (_) => _resetPasswordPage()),
-    (_) => false,
-  );
+/// Ends the session the reset link opened: logging in only leads home when the
+/// user was signed out before.
+Future<void> _backToLogin() async {
+  _loginNotice.value = 'Log in to continue.';
+  _passwordRecoveryReceived.value = false;
+  try {
+    await Supabase.instance.client.auth.signOut(scope: SignOutScope.local);
+  } catch (error) {
+    // The local session is already gone; only telling the server failed.
+    debugPrint('Signing out after a password reset failed: $error');
+  }
 }
 
 bool _isAuthCallbackLink(Uri uri) {
@@ -78,7 +71,8 @@ Future<void> _handleAuthCallbackLink(Uri uri) async {
     if (isPasswordRecovery) {
       _emailConfirmationReceived.value = false;
       _passwordRecoveryReceived.value = true;
-      _navigateToPasswordRecoveryPage();
+      // The root page now shows the reset form; close whatever covers it.
+      _appNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     } else {
       _passwordRecoveryReceived.value = false;
       // The link normally signs the new user straight in, and the auth
@@ -87,16 +81,16 @@ Future<void> _handleAuthCallbackLink(Uri uri) async {
       _emailConfirmationReceived.value =
           !wasSignedIn && Supabase.instance.client.auth.currentSession == null;
     }
-    _authCallbackError.value = null;
+    _loginNotice.value = null;
   } on AuthException catch (error) {
     debugPrint('Could not complete the authentication link: $error');
     // Signed-in users (email change) keep their screen; the account page
     // re-checks with the server instead.
     if (Supabase.instance.client.auth.currentSession != null) return;
-    _authCallbackError.value = userFacingError(error);
+    _loginNotice.value = userFacingError(error);
   } on FormatException catch (error) {
     debugPrint('Could not parse the authentication link: $error');
-    _authCallbackError.value =
+    _loginNotice.value =
         'This link is invalid. Request a new password reset link.';
   }
 }
@@ -138,11 +132,11 @@ Future<void> main() async {
     }
     if (hasSession && !hadSession) {
       // These replace the root page; signed in, it should be home.
-      _authCallbackError.value = null;
+      _loginNotice.value = null;
       _emailConfirmationReceived.value = false;
     }
     hadSession = hasSession;
-  });
+  }, onError: (Object error) => debugPrint('Auth update failed: $error'));
 
   await loadAppThemePreference();
   runApp(const MyApp());
@@ -178,14 +172,17 @@ class MyApp extends StatelessWidget {
             valueListenable: _passwordRecoveryReceived,
             builder: (context, passwordRecovery, _) {
               if (passwordRecovery) {
-                return _resetPasswordPage();
+                return const ResetPasswordPage(onBackToLogin: _backToLogin);
               }
 
               return ValueListenableBuilder<String?>(
-                valueListenable: _authCallbackError,
+                valueListenable: _loginNotice,
                 builder: (context, callbackError, _) {
                   if (callbackError != null) {
-                    return LoginPage(notice: callbackError);
+                    return LoginPage(
+                      notice: callbackError,
+                      onBack: () => _loginNotice.value = null,
+                    );
                   }
 
                   return ValueListenableBuilder<bool>(
@@ -257,7 +254,8 @@ class AuthGate extends StatelessWidget {
     return StreamBuilder<AuthState>(
       stream: auth.onAuthStateChange,
       builder: (context, snapshot) {
-        if (snapshot.hasError) {
+        // Offline token refreshes report errors too, but keep the session.
+        if (snapshot.hasError && auth.currentSession == null) {
           return Scaffold(
             appBar: AppBar(title: const Text('Authentication issue')),
             body: Center(

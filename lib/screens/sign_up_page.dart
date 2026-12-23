@@ -88,8 +88,8 @@ class _SignUpPageState extends State<SignUpPage> {
       debugPrint('Sign up failed: $error');
       if (!mounted) return;
       setState(() => _message = userFacingError(error));
-    } on PostgrestException catch (error) {
-      debugPrint('Sign up profile creation failed: $error');
+    } catch (error) {
+      debugPrint('Sign up failed: $error');
       if (!mounted) return;
       setState(() => _message = userFacingError(error));
     }

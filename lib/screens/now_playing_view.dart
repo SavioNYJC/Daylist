@@ -69,7 +69,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   final TextEditingController eventNameController = TextEditingController();
   final TextEditingController notesController = TextEditingController();
   final TextEditingController _locationController = TextEditingController();
-  final TextEditingController _dateController = TextEditingController();
   final TextEditingController _startTimeController = TextEditingController();
   final TextEditingController _endTimeController = TextEditingController();
   late DateTime _editingDate;
@@ -113,7 +112,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
     eventNameController.dispose();
     notesController.dispose();
     _locationController.dispose();
-    _dateController.dispose();
     _startTimeController.dispose();
     _endTimeController.dispose();
     super.dispose();
@@ -139,7 +137,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
       _currentEvent['icon_codepoint'] as int?,
     );
     _locationController.text = _currentEvent['location'] as String? ?? '';
-    _dateController.text = DateFormat.yMMMd().format(_editingDate);
     _startTimeController.text = _formatTime(_editingStartTime);
     _endTimeController.text = _formatTime(_editingEndTime);
   }
@@ -147,20 +144,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
   void _startEditing() {
     _resetEditors();
     setState(() => _isEditing = true);
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _editingDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      _editingDate = DateTime(picked.year, picked.month, picked.day);
-      _dateController.text = DateFormat.yMMMd().format(_editingDate);
-    });
   }
 
   Future<void> _pickTime({
@@ -463,21 +446,6 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                               alignment: Alignment.topCenter,
                               child: Column(
                                 children: [
-                                  _editFieldSwitcher(
-                                    isVisible: _isEditing,
-                                    child: TextField(
-                                      key: const ValueKey('event-date-field'),
-                                      controller: _dateController,
-                                      readOnly: true,
-                                      enabled: !_isSaving,
-                                      onTap: _pickDate,
-                                      decoration: _editFieldDecoration(
-                                        'Date',
-                                        Icons.calendar_today,
-                                      ),
-                                    ),
-                                  ),
-                                  SizedBox(height: _isEditing ? 12 : 0),
                                   Row(
                                     children: [
                                       Expanded(

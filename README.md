@@ -45,6 +45,24 @@ The bottom-right plus button expands to quick actions for new playlists, pending
 
 Apply `supabase/migrations/20261124144000_blend_invitation_details.sql` in the Supabase SQL Editor to add the selected dates and description columns before using the updated invitation form. Then apply `supabase/migrations/20261223120000_multiple_blends_per_pair.sql`, which lets the same two people have several blends as long as their dates don't overlap. In debug builds, **Preview sample blend** opens a sample schedule without writing to Supabase or requiring a second account.
 
+### Database updates and tests
+
+Run the files in `supabase/migrations` in filename order. Read the note at the top of `20261223140000_delete_leftover_events.sql` first: it permanently deletes events that are no longer in any playlist.
+
+The original tables and policies (`profiles`, `events`, `playlists`, `playlist_items`, `get_playlist_time_range`) still exist only in the Supabase dashboard. Save them to this repository with (needs Docker):
+
+```powershell
+supabase login
+supabase link --project-ref <your-project-ref>
+supabase db dump -f supabase/schema.sql
+```
+
+Test the access rules on an in-memory database with:
+
+```powershell
+npx deno test --allow-all --no-lock supabase/tests
+```
+
 ### Account deletion
 
 The Account Details screen calls the `delete-account` Edge Function after the user confirms deletion. The function verifies the signed-in user and deletes only that user's Supabase Auth account; the service-role key stays on Supabase and must never be added to Flutter.

@@ -172,7 +172,6 @@ void main() {
 
     for (final key in [
       'event-title-field',
-      'event-date-field',
       'event-start-time-field',
       'event-end-time-field',
       'event-location-field',

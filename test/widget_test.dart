@@ -268,7 +268,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Edit event details'));
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNWidgets(6));
+    expect(find.byType(TextField), findsNWidgets(5));
     await tester.enterText(
       find.byKey(const ValueKey('event-title-field')),
       'Updated exercise',

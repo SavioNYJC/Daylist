@@ -1,6 +1,6 @@
 # Daylist Privacy Policy
 
-_Last updated: [DATE]_
+_Last updated: 23 December 2026_
 
 Daylist ("the app", "we", "us") is a day planner that turns each day into a playlist of events and lets you compare plans with friends through Blends. This policy explains what information Daylist collects, why, who can see it, and how you can delete it.
 
@@ -68,7 +68,7 @@ Depending on where you live, you may have the right to access, correct, export o
 
 ## Children
 
-Daylist is not intended for children under [13 / 16]. We don't knowingly collect information from children under that age. If you believe a child has given us information, contact us and we'll delete it.
+Daylist is not intended for children under 13. We don't knowingly collect information from children under that age. If you believe a child has given us information, contact us and we'll delete it.
 
 ## Security
 
