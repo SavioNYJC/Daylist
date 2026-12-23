@@ -295,8 +295,7 @@ class BlendService {
     final deleted = await _client
         .from('blends')
         .delete()
-        .eq('user1_id', invitation.user1Id)
-        .eq('user2_id', invitation.user2Id)
+        .eq('blend_id', invitation.blendId)
         .eq('status', 'pending')
         .select('user1_id');
     if (deleted.isEmpty) {

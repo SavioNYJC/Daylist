@@ -1,11 +1,10 @@
+import 'package:daylist/components/app_button.dart';
 import 'package:daylist/components/app_snack_bar.dart';
-import 'package:daylist/components/glass.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/event_icon_picker.dart';
 import 'package:daylist/components/event_location_picker.dart';
 import 'package:daylist/utils/event_time_overlap.dart';
 import 'package:daylist/utils/add_content.dart';
-import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -259,21 +258,7 @@ class _NewEventSheetState extends State<_NewEventSheet> {
               decoration: _decoration('Add notes...'),
             ),
             const SizedBox(height: 20),
-            GlassButton(
-              height: 64,
-              width: MediaQuery.sizeOf(context).width - 40,
-              style: glassButtonStyle,
-              onPressed: _isSaving ? null : _create,
-              child: _isSaving
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      'Create',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-            ),
+            AppButton(label: 'Create', busy: _isSaving, onPressed: _create),
             const SizedBox(height: 60),
           ],
         ),

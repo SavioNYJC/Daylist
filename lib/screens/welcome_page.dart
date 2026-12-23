@@ -1,4 +1,4 @@
-import 'package:daylist/components/glass.dart';
+import 'package:daylist/components/app_button.dart';
 import 'package:daylist/screens/login_page.dart';
 import 'package:daylist/screens/sign_up_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,12 +62,8 @@ class _WelcomePageState extends State<WelcomePage> {
                     ),
                   ),
                   SizedBox(height: 20),
-                  GlassButton(
-                    child: Text(
-                      "Register",
-                      style: Theme.of(context).textTheme.titleMedium!
-                          .apply(color: Colors.white),
-                    ),
+                  AppButton(
+                    label: 'Register',
                     onPressed: () {
                       var navigator = Navigator.of(context);
                       navigator.push(
@@ -85,7 +81,9 @@ class _WelcomePageState extends State<WelcomePage> {
                     style: TextStyle(color: Colors.white),
                   ),
                   SizedBox(height: 20),
-                  GlassButton(
+                  AppButton(
+                    label: 'Log in',
+                    secondary: true,
                     onPressed: () {
                       Navigator.of(context).push(
                         CupertinoPageRoute<void>(
@@ -93,11 +91,6 @@ class _WelcomePageState extends State<WelcomePage> {
                         ),
                       );
                     },
-                    child: Text(
-                      'Log in',
-                      style: Theme.of(context).textTheme.titleMedium!
-                          .apply(color: Colors.white),
-                    ),
                   ),
                 ],
               ),

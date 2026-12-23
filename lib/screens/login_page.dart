@@ -1,5 +1,5 @@
+import 'package:daylist/components/app_button.dart';
 // import 'package:daylist/screens/reset_password_page.dart';
-import 'package:daylist/components/glass.dart';
 import 'package:daylist/utils/auth_redirect.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
@@ -145,10 +145,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                GlassButton(
-                  onPressed: _login,
-                  child: const Text('Log in'),
-                ),
+                AppButton(label: 'Log in', onPressed: _login),
 
                 SizedBox(height: 20),
                 TextButton(

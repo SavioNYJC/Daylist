@@ -860,6 +860,7 @@ void main() {
   ) async {
     var deleted = false;
     final invitation = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'invitee-id',
       otherUserId: 'invitee-id',
@@ -896,6 +897,7 @@ void main() {
   ) async {
     var deleted = false;
     final invitation = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'inviter-id',
       user2Id: 'current-user',
       otherUserId: 'inviter-id',

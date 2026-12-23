@@ -1,4 +1,4 @@
-import 'package:daylist/components/glass.dart';
+import 'package:daylist/components/app_button.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:material_ui/material_ui.dart';
@@ -142,9 +142,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                GlassButton(
-                  onPressed: _isSaving ? null : _savePassword,
-                  child: Text(_isSaving ? 'Saving...' : 'Save password'),
+                AppButton(
+                  label: 'Save password',
+                  busy: _isSaving,
+                  onPressed: _savePassword,
                 ),
                 if (_message != null) ...[
                   const SizedBox(height: 20),

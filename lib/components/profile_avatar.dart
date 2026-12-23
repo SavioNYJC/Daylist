@@ -1,3 +1,4 @@
+import 'package:daylist/components/app_button.dart';
 import 'package:daylist/utils/themes.dart';
 
 import 'dart:typed_data';
@@ -349,7 +350,8 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
             ],
           ),
           const SizedBox(height: 24),
-          FilledButton(
+          AppButton(
+            label: 'Save',
             onPressed: () => Navigator.of(context).pop(
               AvatarEdit(
                 newPhotoBytes: _newPhotoBytes,
@@ -357,16 +359,6 @@ class _AvatarEditorSheetState extends State<_AvatarEditorSheet> {
                 removePhoto: !_hasPhoto && widget.current.photoUrl != null,
                 iconCodepoint: _icon,
                 colorValue: _color,
-              ),
-            ),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-            ),
-            child: const Text(
-              'Save',
-              style: TextStyle(
-                fontSize: AppFontSize.body,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),

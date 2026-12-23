@@ -1,4 +1,4 @@
-import 'package:daylist/components/glass.dart';
+import 'package:daylist/components/app_button.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/utils/auth_redirect.dart';
 import 'package:material_ui/material_ui.dart';
@@ -187,14 +187,7 @@ class _SignUpPageState extends State<SignUpPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  GlassButton(
-                    onPressed: _signUp,
-                    child: Text(
-                      'Create account',
-                      style: Theme.of(context).textTheme.titleMedium!
-                          .apply(color: Colors.white),
-                    ),
-                  ),
+                  AppButton(label: 'Create account', onPressed: _signUp),
                   const SizedBox(height: 8),
                   // Tells people what happens to their data where it's
                   // collected; no checkbox, as nothing here is optional.
@@ -231,17 +224,14 @@ class _SignUpPageState extends State<SignUpPage> {
                     ),
                   ),
                   SizedBox(height: 20),
-                  GlassButton(
+                  AppButton(
+                    label: 'Log in',
+                    secondary: true,
                     onPressed: () {
                       Navigator.of(context).push(
                         CupertinoPageRoute(builder: (_) => const LoginPage()),
                       );
                     },
-                    child: Text(
-                      'Log in',
-                      style: Theme.of(context).textTheme.titleMedium!
-                          .apply(color: Colors.white),
-                    ),
                   ),
 
                   if (_message != null) Text(_message!),

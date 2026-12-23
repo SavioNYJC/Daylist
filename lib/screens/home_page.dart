@@ -1,3 +1,4 @@
+import 'package:daylist/components/app_button.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/now_playing_card.dart';
 import 'package:daylist/screens/settings_page.dart';
@@ -718,14 +719,8 @@ class _HomePageState extends State<HomePage> {
                 ),
                 SizedBox(height: 20),
 
-                GlassButton(
-                  height: 64,
-                  width: MediaQuery.of(context).size.width - 40,
-                  style: glassButtonStyle,
-                  child: Text(
-                    "Create",
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+                AppButton(
+                  label: 'Create',
                   onPressed: () async {
                     var navigator = Navigator.of(context);
                     final user = supabase.auth.currentUser;

@@ -1,3 +1,4 @@
+import 'package:daylist/components/app_button.dart';
 import 'package:daylist/components/glass.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -475,26 +476,12 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              GlassButton(
-                height: 64,
-                width: MediaQuery.sizeOf(context).width - 32,
-                style: glassButtonStyle,
-                onPressed:
-                    selectedLocation == null ||
-                        _isResolvingAddress ||
-                        _isSearching
+              AppButton(
+                label: 'Use this location',
+                busy: _isResolvingAddress,
+                onPressed: selectedLocation == null || _isSearching
                     ? null
                     : _confirmLocation,
-                child: _isResolvingAddress
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        'Use this location',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
               ),
             ],
           ),
