@@ -13,7 +13,6 @@ import 'dart:async';
 import 'package:daylist/components/accepted_blend_card.dart';
 import 'package:daylist/components/centered_refresh_indicator.dart';
 import 'package:daylist/components/home_tab_bar.dart';
-import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/screens/blend_page.dart';
@@ -978,25 +977,12 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       extendBodyBehindAppBar: true,
-      appBar: const CustomAppbar(
+      appBar: CustomAppbar(
         title: 'My playlists',
         caption: 'Your days, at a glance',
         noBackButton: true,
         bigTitle: true,
         translucent: true,
-        action: GlassLens(
-          child: IconButton(
-            onPressed: () {
-              Navigator.of(context).push(
-                CupertinoPageRoute<void>(builder: (_) => const SettingsPage()),
-              );
-            },
-            icon: AppIcon(
-              Icons.settings_outlined,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-        ),
       ),
       body: Builder(
         builder: (context) {
