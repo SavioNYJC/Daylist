@@ -390,14 +390,6 @@ class _IncomingInvitationCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Delete invitation',
-                    onPressed: isResponding || isDeleting ? null : onDelete,
-                    icon: AppIcon(
-                      Icons.delete_outline,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -419,6 +411,9 @@ class _IncomingInvitationCard extends StatelessWidget {
                         foregroundColor: const Color(0xFFB3261E),
                         side: const BorderSide(color: Color(0xFFB3261E)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
                       child: const Text('Decline'),
                     ),
@@ -433,6 +428,9 @@ class _IncomingInvitationCard extends StatelessWidget {
                             .colorScheme
                             .onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
                       child: const Text('Accept'),
                     ),
