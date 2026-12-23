@@ -6,6 +6,7 @@ typedef UsernameSuggestion = ({String username, AvatarInfo avatar});
 
 class BlendConnection {
   const BlendConnection({
+    required this.blendId,
     required this.user1Id,
     required this.user2Id,
     required this.otherUserId,
@@ -20,6 +21,7 @@ class BlendConnection {
     this.otherAvatar = const AvatarInfo(),
   });
 
+  final String blendId;
   final String user1Id;
   final String user2Id;
   final String otherUserId;
@@ -117,7 +119,9 @@ class BlendService {
     final currentUserId = _currentUserId;
     final rows = await _client
         .from('blends')
-        .select('user1_id, user2_id, status, selected_dates, description')
+        .select(
+          'blend_id, user1_id, user2_id, status, selected_dates, description',
+        )
         .or('user1_id.eq.$currentUserId,user2_id.eq.$currentUserId');
 
     final records = rows.map((row) {
@@ -126,6 +130,7 @@ class BlendService {
       final otherUserId = user1Id == currentUserId ? user2Id : user1Id;
       final rawDates = row['selected_dates'];
       return (
+        blendId: row['blend_id'] as String,
         user1Id: user1Id,
         user2Id: user2Id,
         otherUserId: otherUserId,
@@ -144,21 +149,16 @@ class BlendService {
     if (records.any((record) => record.status == 'accepted')) {
       final rows = await _client
           .from('archived_blend_deletions')
-          .select('user1_id, user2_id')
+          .select('blend_id')
           .eq('user_id', currentUserId);
       archivedRows.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
     }
-    final archivedKeys = archivedRows
-        .map(
-          (row) =>
-              _blendKey(row['user1_id'] as String, row['user2_id'] as String),
-        )
-        .toSet();
+    final archivedIds = archivedRows.map((row) => row['blend_id']).toSet();
     final visibleRecords = records
         .where(
           (record) =>
               record.status != 'accepted' ||
-              !archivedKeys.contains(_blendKey(record.user1Id, record.user2Id)),
+              !archivedIds.contains(record.blendId),
         )
         .toList();
     if (visibleRecords.isEmpty) return const BlendHomeData();
@@ -199,6 +199,7 @@ class BlendService {
     final outgoing = <BlendConnection>[];
     for (final record in visibleRecords) {
       final connection = BlendConnection(
+        blendId: record.blendId,
         user1Id: record.user1Id,
         user2Id: record.user2Id,
         otherUserId: record.otherUserId,
@@ -249,9 +250,10 @@ class BlendService {
 
     await _client.from('archived_blend_deletions').upsert({
       'user_id': currentUserId,
+      'blend_id': connection.blendId,
       'user1_id': connection.user1Id,
       'user2_id': connection.user2Id,
-    }, onConflict: 'user_id,user1_id,user2_id');
+    }, onConflict: 'user_id,blend_id');
   }
 
   Future<void> deleteBlend(BlendConnection connection) async {
@@ -269,8 +271,7 @@ class BlendService {
     final deleted = await _client
         .from('blends')
         .delete()
-        .eq('user1_id', connection.user1Id)
-        .eq('user2_id', connection.user2Id)
+        .eq('blend_id', connection.blendId)
         .eq('status', 'accepted')
         .select('user1_id');
     if (deleted.isEmpty) {
@@ -324,46 +325,31 @@ class BlendService {
       throw const BlendServiceException('You cannot invite yourself.');
     }
 
-    final existingDirect = await _client
+    final dateKeys = selectedDates.map(_dateKey).toList();
+    final overlapping = await _client
         .from('blends')
-        .select('user1_id, user2_id, status')
-        .eq('user1_id', currentUserId)
-        .eq('user2_id', targetUserId)
-        .maybeSingle();
-    final existingReverse = existingDirect == null
-        ? await _client
-              .from('blends')
-              .select('user1_id, user2_id, status')
-              .eq('user1_id', targetUserId)
-              .eq('user2_id', currentUserId)
-              .maybeSingle()
-        : null;
-    final existing = existingDirect ?? existingReverse;
-
-    if (existing != null) {
-      final status = existing['status'] as String;
-      if (status == 'accepted') {
-        throw const BlendServiceException('You are already blended.');
-      }
-      if (status == 'pending') {
-        throw const BlendServiceException(
-          'There is already a pending invitation for this person.',
-        );
-      }
-
-      await _client
-          .from('blends')
-          .delete()
-          .eq('user1_id', existing['user1_id'] as String)
-          .eq('user2_id', existing['user2_id'] as String)
-          .eq('status', status);
+        .select('status')
+        .or(
+          'and(user1_id.eq.$currentUserId,user2_id.eq.$targetUserId),'
+          'and(user1_id.eq.$targetUserId,user2_id.eq.$currentUserId)',
+        )
+        .inFilter('status', ['pending', 'accepted'])
+        .overlaps('selected_dates', dateKeys)
+        .limit(1);
+    if (overlapping.isNotEmpty) {
+      throw BlendServiceException(
+        overlapping.first['status'] == 'accepted'
+            ? 'You are already blended on one or more of these dates.'
+            : 'There is already a pending invitation with this person for one '
+                  'or more of these dates.',
+      );
     }
 
     await _client.from('blends').insert({
       'user1_id': currentUserId,
       'user2_id': targetUserId,
       'status': 'pending',
-      'selected_dates': selectedDates.map((date) => _dateKey(date)).toList(),
+      'selected_dates': dateKeys,
       'description': description?.trim().isEmpty == true
           ? null
           : description?.trim(),
@@ -382,8 +368,7 @@ class BlendService {
     final updatedRows = await _client
         .from('blends')
         .update({'status': accept ? 'accepted' : 'rejected'})
-        .eq('user1_id', invitation.user1Id)
-        .eq('user2_id', invitation.user2Id)
+        .eq('blend_id', invitation.blendId)
         .eq('status', 'pending')
         .select('status');
     if (updatedRows.isEmpty) {
@@ -510,8 +495,6 @@ class BlendService {
       '${date.year.toString().padLeft(4, '0')}-'
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
-
-  String _blendKey(String user1Id, String user2Id) => '$user1Id:$user2Id';
 
   String _escapeLike(String value) => value
       .replaceAll(r'\', r'\\')

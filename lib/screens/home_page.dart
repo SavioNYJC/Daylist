@@ -567,9 +567,6 @@ class _HomePageState extends State<HomePage> {
 
   String _errorMessage(Object? error) {
     if (error is BlendServiceException) return error.message;
-    if (error is PostgrestException && error.code == '23505') {
-      return 'There is already an invitation or blend with this person.';
-    }
     return userFacingError(error);
   }
 

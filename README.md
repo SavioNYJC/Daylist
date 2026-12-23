@@ -43,7 +43,7 @@ The Home screen loads accepted blends and pending invitations from `public.blend
 
 The bottom-right plus button expands to quick actions for new playlists, pending blends, and new blends. Pending blends opens a dedicated page where incoming invitations can be accepted or declined and sent invitations can be reviewed.
 
-Apply `supabase/migrations/20261124144000_blend_invitation_details.sql` in the Supabase SQL Editor to add the selected dates and description columns before using the updated invitation form. In debug builds, **Preview sample blend** opens a sample schedule without writing to Supabase or requiring a second account.
+Apply `supabase/migrations/20261124144000_blend_invitation_details.sql` in the Supabase SQL Editor to add the selected dates and description columns before using the updated invitation form. Then apply `supabase/migrations/20261223120000_multiple_blends_per_pair.sql`, which lets the same two people have several blends as long as their dates don't overlap. In debug builds, **Preview sample blend** opens a sample schedule without writing to Supabase or requiring a second account.
 
 ### Account deletion
 

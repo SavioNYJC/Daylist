@@ -64,10 +64,11 @@ String userFacingError(Object? error) {
           'migration, then try again.';
     }
     if ((error.code == '42703' || error.code == 'PGRST204') &&
-        (details.contains('selected_dates') ||
+        (details.contains('blend_id') ||
+            details.contains('selected_dates') ||
             details.contains('description'))) {
-      return 'The Blend database update is missing. Run the blend invitation '
-          'SQL migration in Supabase, then try again.';
+      return 'The Blend database update is missing. Run the latest '
+          'Supabase migration, then try again.';
     }
     if (error.code == 'PGRST202' || details.contains('is_username_available')) {
       return 'The username check is not set up in Supabase yet. Apply the '

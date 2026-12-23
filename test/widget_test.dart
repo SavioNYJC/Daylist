@@ -508,6 +508,7 @@ void main() {
   test('blends are archived only after all selected dates pass', () {
     final today = DateTime(2026, 12, 5);
     BlendConnection withDates(List<DateTime> dates) => BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',
@@ -578,6 +579,7 @@ void main() {
     WidgetTester tester,
   ) async {
     const connection = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',
@@ -645,6 +647,7 @@ void main() {
     WidgetTester tester,
   ) async {
     const connection = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',
@@ -720,6 +723,7 @@ void main() {
   ) async {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     final pastBlend = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',
@@ -770,6 +774,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final invitation = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'inviter-id',
       user2Id: 'current-user',
       otherUserId: 'inviter-id',
@@ -816,6 +821,7 @@ void main() {
   ) async {
     var responded = false;
     final invitation = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'inviter-id',
       user2Id: 'current-user',
       otherUserId: 'inviter-id',
@@ -1142,6 +1148,7 @@ void main() {
   ) async {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     final blend = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',
