@@ -280,6 +280,31 @@ class BlendService {
     }
   }
 
+  Future<void> deleteInvitation(BlendConnection invitation) async {
+    final currentUserId = _currentUserId;
+    final belongsToCurrentUser = invitation.isIncoming
+        ? invitation.user2Id == currentUserId
+        : invitation.user1Id == currentUserId;
+    if (invitation.status != 'pending' || !belongsToCurrentUser) {
+      throw const BlendServiceException(
+        'Only your pending invitations can be deleted.',
+      );
+    }
+
+    final deleted = await _client
+        .from('blends')
+        .delete()
+        .eq('user1_id', invitation.user1Id)
+        .eq('user2_id', invitation.user2Id)
+        .eq('status', 'pending')
+        .select('user1_id');
+    if (deleted.isEmpty) {
+      throw const BlendServiceException(
+        'This invitation could not be found or deleted.',
+      );
+    }
+  }
+
   Future<List<UsernameSuggestion>> searchUsernames(String query) async {
     final trimmed = query.trim();
     if (trimmed.length < 2) return const [];

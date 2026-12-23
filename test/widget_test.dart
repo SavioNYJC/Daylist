@@ -849,6 +849,78 @@ void main() {
     expect(find.text('No pending invitations'), findsOneWidget);
   });
 
+  testWidgets('outgoing invitations can be deleted from the pending page', (
+    WidgetTester tester,
+  ) async {
+    var deleted = false;
+    final invitation = BlendConnection(
+      user1Id: 'current-user',
+      user2Id: 'invitee-id',
+      otherUserId: 'invitee-id',
+      otherUsername: 'Edward',
+      status: 'pending',
+      isIncoming: false,
+      selectedDates: [DateTime(2026, 11, 25)],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PendingBlendsPage(
+          blendLoader: () async => deleted
+              ? const BlendHomeData()
+              : BlendHomeData(outgoing: [invitation]),
+          invitationDeleter: (_) async {
+            deleted = true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edward'), findsOneWidget);
+    await tester.tap(find.byTooltip('Delete invitation'));
+    await tester.pumpAndSettle();
+
+    expect(deleted, isTrue);
+    expect(find.text('No pending invitations'), findsOneWidget);
+  });
+
+  testWidgets('incoming invitations can be deleted from the pending page', (
+    WidgetTester tester,
+  ) async {
+    var deleted = false;
+    final invitation = BlendConnection(
+      user1Id: 'inviter-id',
+      user2Id: 'current-user',
+      otherUserId: 'inviter-id',
+      otherUsername: 'Edward',
+      status: 'pending',
+      isIncoming: true,
+      selectedDates: [DateTime(2026, 11, 25)],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PendingBlendsPage(
+          blendLoader: () async => deleted
+              ? const BlendHomeData()
+              : BlendHomeData(incoming: [invitation]),
+          invitationDeleter: (_) async {
+            deleted = true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Edward'), findsOneWidget);
+    await tester.tap(find.byTooltip('Delete invitation'));
+    await tester.pumpAndSettle();
+
+    expect(deleted, isTrue);
+    expect(find.text('No pending invitations'), findsOneWidget);
+  });
+
   testWidgets('profile avatar falls back from icon to initial', (
     WidgetTester tester,
   ) async {

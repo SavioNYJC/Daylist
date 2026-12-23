@@ -1,5 +1,6 @@
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/now_playing_card.dart';
+import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/services/archive_service.dart';
 import 'package:daylist/components/swipe_action_tile.dart';
 import 'package:daylist/components/app_snack_bar.dart';
@@ -12,7 +13,6 @@ import 'dart:async';
 import 'package:daylist/components/accepted_blend_card.dart';
 import 'package:daylist/components/centered_refresh_indicator.dart';
 import 'package:daylist/components/home_tab_bar.dart';
-import 'package:daylist/screens/settings_page.dart';
 import 'package:daylist/utils/add_content.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:daylist/screens/blend_page.dart';
@@ -977,7 +977,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       extendBodyBehindAppBar: true,
-      appBar: const CustomAppbar(
+      appBar: CustomAppbar(
         title: 'My playlists',
         caption: 'Your days, at a glance',
         noBackButton: true,
