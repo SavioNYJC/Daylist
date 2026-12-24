@@ -11,6 +11,7 @@ import 'package:daylist/components/glass.dart';
 import 'dart:async';
 
 import 'package:daylist/components/accepted_blend_card.dart';
+import 'package:daylist/components/app_tutorial.dart';
 import 'package:daylist/components/centered_refresh_indicator.dart';
 import 'package:daylist/components/home_tab_bar.dart';
 import 'package:daylist/utils/add_content.dart';
@@ -32,6 +33,8 @@ import 'package:daylist/transitions/slide_up.dart';
 
 import 'package:daylist/utils/user_facing_error.dart';
 import 'package:daylist/components/app_icon.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:showcaseview/showcaseview.dart';
 
 typedef BlendHomeLoader = Future<BlendHomeData> Function();
 typedef BlendInvitationCreator = Future<void> Function(
@@ -102,6 +105,7 @@ class HomePage extends StatefulWidget {
     this.playlistLoader,
     this.activeEventLoader,
     this.supabaseClient,
+    this.userId,
   });
 
   final BlendHomeLoader? blendLoader;
@@ -109,12 +113,22 @@ class HomePage extends StatefulWidget {
   final HomePlaylistLoader? playlistLoader;
   final HomeActiveEventLoader? activeEventLoader;
   final SupabaseClient? supabaseClient;
+  final String? userId;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
+  static const _tutorialScope = appTutorialShowcaseScope;
+  static const _tutorialStepCount = appTutorialStepCount;
+  static const _tutorialSteps = appTutorialStepTitles;
+
+  final GlobalKey _playlistCreateTutorialKey = GlobalKey();
+  final GlobalKey _blendsTabTutorialKey = GlobalKey();
+  final GlobalKey _blendCreateTutorialKey = GlobalKey();
+  late final ShowcaseView _showcaseView;
+
   late Future<BlendHomeData> _blendFuture = _loadBlends();
   late Future<List<dynamic>> _playlistsFuture = _loadPlaylists();
   Timer? _activeEventRefreshTimer;
@@ -408,7 +422,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<void> _openPlaylist(String playlistId) async {
+  Future<void> _openPlaylist(
+    String playlistId, {
+    bool tutorialFlow = false,
+  }) async {
     final initialNowPlayingEvent = _initialNowPlayingEventForPlaylist(
       playlistId,
     );
@@ -421,6 +438,9 @@ class _HomePageState extends State<HomePage> {
         playlistId: playlistId,
         initialNowPlayingEvent: initialNowPlayingEvent,
         enableInitialSurfaceHero: surfaceHeroActive,
+        tutorialFlow: tutorialFlow,
+        tutorialShowcase: tutorialFlow ? _showcaseView : null,
+        onTutorialComplete: tutorialFlow ? _markTutorialComplete : null,
       ),
     );
     try {
@@ -547,6 +567,12 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    _showcaseView = ShowcaseView.register(
+      scope: _tutorialScope,
+      overlayColor: Colors.black,
+      overlayOpacity: 0.72,
+      disableBarrierInteraction: true,
+    );
     _lifecycleListener;
     // Start loading blends now so the Blends tab is ready when opened.
     _blendFuture;
@@ -555,6 +581,7 @@ class _HomePageState extends State<HomePage> {
       const Duration(minutes: 1),
       (_) => _refreshActiveEvent(),
     );
+    unawaited(_maybeStartTutorial());
   }
 
   @override
@@ -562,7 +589,111 @@ class _HomePageState extends State<HomePage> {
     _activeEventRefreshTimer?.cancel();
     _nowPlayingTimer?.cancel();
     _lifecycleListener.dispose();
+    _showcaseView.unregister();
     super.dispose();
+  }
+
+  String _tutorialPreferenceKey(String userId) =>
+      'daylist_tutorial_v2_completed_$userId';
+
+  String _tutorialPlaylistPreferenceKey(String userId) =>
+      'daylist_tutorial_v2_playlist_$userId';
+
+  Future<void> _maybeStartTutorial() async {
+    final userId = widget.userId;
+    if (userId == null) return;
+
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted ||
+        preferences.getBool(_tutorialPreferenceKey(userId)) == true) {
+      return;
+    }
+
+    final tutorialPlaylistId = preferences.getString(
+      _tutorialPlaylistPreferenceKey(userId),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (!mounted || widget.userId != userId) return;
+    if (tutorialPlaylistId != null) {
+      await _openPlaylist(tutorialPlaylistId, tutorialFlow: true);
+      return;
+    }
+    await _startTutorial();
+  }
+
+  Future<void> _startTutorial() async {
+    if (!mounted) return;
+    setState(() {
+      _tabIndex = 0;
+      _openedTabs.add(1);
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    _showcaseView.startShowCase([
+      _playlistCreateTutorialKey,
+      _blendsTabTutorialKey,
+      _blendCreateTutorialKey,
+    ]);
+  }
+
+  void _markTutorialComplete() {
+    final userId = widget.userId;
+    if (userId != null) unawaited(_saveTutorialCompletion(userId));
+  }
+
+  Future<void> _saveTutorialCompletion(String userId) async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setBool(
+      _tutorialPreferenceKey(userId),
+      true,
+    );
+    await preferences.remove(_tutorialPlaylistPreferenceKey(userId));
+    if (!saved) debugPrint('Saving the app tutorial completion failed.');
+  }
+
+  Future<void> _saveTutorialPlaylistId(String playlistId) async {
+    final userId = widget.userId;
+    if (userId == null) {
+      throw StateError('A signed-in user is required for tutorial progress.');
+    }
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await preferences.setString(
+      _tutorialPlaylistPreferenceKey(userId),
+      playlistId,
+    );
+    if (!saved) debugPrint('Saving the tutorial playlist ID failed.');
+  }
+
+  Future<void> _advanceTutorial(GlobalKey currentKey, {int? selectTab}) async {
+    if (selectTab != null) _selectTab(selectTab);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) _showcaseView.completed(currentKey);
+  }
+
+  void _beginRequiredPlaylistCreation() {
+    _showcaseView.dismiss();
+    unawaited(_openNewPlaylist(requiredForTutorial: true));
+  }
+
+  Widget _tutorialSpotlight({
+    required GlobalKey key,
+    required int step,
+    required String description,
+    required VoidCallback onNext,
+    required Widget child,
+    String nextLabel = 'Next',
+  }) {
+    return AppTutorialSpotlight(
+      showcaseKey: key,
+      scope: _tutorialScope,
+      step: step,
+      stepCount: _tutorialStepCount,
+      title: _tutorialSteps[step - 1],
+      description: description,
+      onNext: onNext,
+      nextLabel: nextLabel,
+      child: child,
+    );
   }
 
   String _errorMessage(Object? error) {
@@ -618,21 +749,24 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _openNewPlaylist() {
+  Future<PlaylistData?> _openNewPlaylist({
+    bool requiredForTutorial = false,
+  }) async {
     final TextEditingController nameFieldController = TextEditingController();
     final TextEditingController dateFieldController = TextEditingController();
     DateTime? selectedEventDate;
 
-    // Show action sheet to create new playlist
-
-    showModalBottomSheet(
+    final createdPlaylist = await showModalBottomSheet<PlaylistData>(
       backgroundColor: Theme.of(context).colorScheme.surface,
       context: context,
       isScrollControlled: true,
-      builder: (context) {
-        // Follows the keyboard frame by frame; an animated padding would
-        // restart its tween every frame and lag behind it.
-        return Padding(
+      isDismissible: !requiredForTutorial,
+      enableDrag: !requiredForTutorial,
+      builder: (context) => PopScope<PlaylistData?>(
+        canPop: !requiredForTutorial,
+        child: Padding(
+          // Follows the keyboard frame by frame; an animated padding would
+          // restart its tween every frame and lag behind it.
           padding: EdgeInsets.fromLTRB(
             12,
             12,
@@ -644,16 +778,28 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(
-                    "Create new playlist",
-                    style: Theme.of(context).textTheme.headlineMedium,
+                  child: Column(
+                    children: [
+                      Text(
+                        'Create new playlist',
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      if (requiredForTutorial) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Create a playlist to continue your guided tour.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 TextField(
                   controller: nameFieldController,
                   decoration: InputDecoration(
-                    hintText: "Name",
+                    hintText: 'Name',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(20),
                       borderSide: BorderSide(
@@ -668,8 +814,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 TextField(
                   controller: dateFieldController,
                   readOnly: true,
@@ -710,36 +855,46 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ),
-                SizedBox(height: 20),
-
+                const SizedBox(height: 20),
                 GlassButton(
                   height: 64,
                   width: MediaQuery.of(context).size.width - 40,
                   style: glassButtonStyle,
                   child: Text(
-                    "Create",
+                    'Create',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   onPressed: () async {
-                    var navigator = Navigator.of(context);
+                    final navigator = Navigator.of(context);
                     final user = supabase.auth.currentUser;
                     final eventDate = selectedEventDate;
 
-                    // Create event and store in database
                     if (user == null) {
                       throw StateError(
                         'You must be signed in to create a playlist',
                       );
                     }
 
+                    final playlistName = nameFieldController.text.trim();
+                    if (requiredForTutorial && playlistName.isEmpty) {
+                      showAppSnackBar(context, 'Enter a playlist name.');
+                      return;
+                    }
                     if (eventDate == null) {
                       showAppSnackBar(context, 'Select a valid date.');
                       return;
                     }
-                    // One playlist per day: if this day already has one,
-                    // open it instead of making a second.
+
                     final existingId = await _playlistIdForDay(eventDate);
+                    if (!context.mounted) return;
                     if (existingId != null) {
+                      if (requiredForTutorial) {
+                        showAppSnackBar(
+                          context,
+                          'Choose a day without a playlist to create a new one.',
+                        );
+                        return;
+                      }
                       navigator.pop();
                       if (!mounted) return;
                       _showMessage('Opened your playlist for that day');
@@ -748,10 +903,16 @@ class _HomePageState extends State<HomePage> {
                     }
 
                     try {
-                      await addPlaylistData(
-                        playlistName: nameFieldController.text,
+                      final playlist = await addPlaylistData(
+                        playlistName: playlistName,
                         date: eventDate,
                       );
+                      if (requiredForTutorial) {
+                        await _saveTutorialPlaylistId(playlist.id);
+                      }
+                      if (!context.mounted) return;
+                      _refreshPlaylists();
+                      navigator.pop(playlist);
                     } on PostgrestException catch (error) {
                       if (!context.mounted) return;
                       showAppSnackBar(
@@ -762,22 +923,23 @@ class _HomePageState extends State<HomePage> {
                       );
                       return;
                     }
-
-                    if (!mounted) return;
-                    _refreshPlaylists();
-                    navigator.pop();
-
-                    nameFieldController.text = "";
-                    dateFieldController.text = "";
                   },
                 ),
-                SizedBox(height: 60),
+                const SizedBox(height: 60),
               ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
+    nameFieldController.dispose();
+    dateFieldController.dispose();
+
+    if (createdPlaylist == null || !mounted) return createdPlaylist;
+    if (requiredForTutorial) {
+      await _openPlaylist(createdPlaylist.id, tutorialFlow: true);
+    }
+    return createdPlaylist;
   }
 
   Future<void> _openPendingBlends() async {
@@ -898,7 +1060,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  static const _tabs = [
+  List<HomeTab> get _tabs => [
     HomeTab(
       key: ValueKey('home-tab-playlists'),
       label: 'Playlists',
@@ -910,6 +1072,17 @@ class _HomePageState extends State<HomePage> {
       label: 'Blends',
       icon: Icons.join_inner,
       selectedIcon: Icons.join_full,
+      wrapButton: (child) => _tutorialSpotlight(
+        key: _blendsTabTutorialKey,
+        step: 2,
+        description:
+            'A Blend compares chosen days with a friend who uses Daylist. '
+            'They see your event names and times for those days, not your '
+            'locations or notes. Next, we’ll show where to start one.',
+        onNext: () =>
+            unawaited(_advanceTutorial(_blendsTabTutorialKey, selectTab: 1)),
+        child: child,
+      ),
     ),
     HomeTab(
       key: ValueKey('home-tab-settings'),
@@ -1025,7 +1198,16 @@ class _HomePageState extends State<HomePage> {
                           child: _buildAddButton(
                             key: const ValueKey('new-playlist-action'),
                             tooltip: 'New playlist',
-                            onPressed: _openNewPlaylist,
+                            onPressed: () => unawaited(_openNewPlaylist()),
+                            showcaseKey: _playlistCreateTutorialKey,
+                            tutorialStep: 1,
+                            tutorialDescription:
+                                'A playlist is a plan for one day. Tap +, '
+                                'name it and choose a date, then add timed '
+                                'events. Each day can have one playlist.',
+                            tutorialNext: () => unawaited(
+                              _advanceTutorial(_playlistCreateTutorialKey),
+                            ),
                           ),
                         ),
                       ),
@@ -1095,6 +1277,15 @@ class _HomePageState extends State<HomePage> {
                   tooltip: 'New blend',
                   onPressed: _isInviting ? null : _inviteBlend,
                   busy: _isInviting,
+                  showcaseKey: _blendCreateTutorialKey,
+                  tutorialStep: 3,
+                  tutorialDescription:
+                      'Tap +, enter your friend’s username, choose up to 7 '
+                      'dates and add an optional description. Create sends a '
+                      'real invitation they must accept. Next, you’ll make a '
+                      'new playlist and practice with it.',
+                  tutorialNext: _beginRequiredPlaylistCreation,
+                  tutorialNextLabel: 'Create my playlist',
                 ),
               ),
             ],
@@ -1108,9 +1299,14 @@ class _HomePageState extends State<HomePage> {
     required Key key,
     required String tooltip,
     required VoidCallback? onPressed,
+    GlobalKey? showcaseKey,
+    int? tutorialStep,
+    String? tutorialDescription,
+    VoidCallback? tutorialNext,
+    String tutorialNextLabel = 'Next',
     bool busy = false,
   }) {
-    return Tooltip(
+    final button = Tooltip(
       message: tooltip,
       child: GlassButton(
         key: key,
@@ -1125,6 +1321,20 @@ class _HomePageState extends State<HomePage> {
               )
             : const AppIcon(Icons.add, size: 24),
       ),
+    );
+    if (showcaseKey == null ||
+        tutorialStep == null ||
+        tutorialDescription == null ||
+        tutorialNext == null) {
+      return button;
+    }
+    return _tutorialSpotlight(
+      key: showcaseKey,
+      step: tutorialStep,
+      description: tutorialDescription,
+      onNext: tutorialNext,
+      nextLabel: tutorialNextLabel,
+      child: button,
     );
   }
 

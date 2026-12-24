@@ -1,4 +1,5 @@
 import 'package:daylist/components/app_snack_bar.dart';
+import 'package:daylist/components/app_tutorial.dart';
 import 'package:daylist/transitions/route_transition_observer.dart';
 import 'package:daylist/components/glass.dart';
 
@@ -21,9 +22,17 @@ import 'package:daylist/utils/user_facing_error.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:showcaseview/showcaseview.dart';
 
 export 'package:daylist/services/playlist_event_service.dart'
     show isEventOverdue;
+
+enum _PlaylistTutorialPhase {
+  addEvents,
+  eventControls,
+  orderButton,
+  reorderHandle,
+}
 
 class Playlist extends StatefulWidget {
   const Playlist({
@@ -31,17 +40,31 @@ class Playlist extends StatefulWidget {
     required this.playlistId,
     this.initialNowPlayingEvent,
     this.enableInitialSurfaceHero = false,
-  });
+    this.tutorialFlow = false,
+    this.tutorialShowcase,
+    this.onTutorialComplete,
+  }) : assert(!tutorialFlow || tutorialShowcase != null),
+       assert(!tutorialFlow || onTutorialComplete != null);
 
   final String playlistId;
   final EventRow? initialNowPlayingEvent;
   final bool enableInitialSurfaceHero;
+  final bool tutorialFlow;
+  final ShowcaseView? tutorialShowcase;
+  final VoidCallback? onTutorialComplete;
 
   @override
   State<Playlist> createState() => _PlaylistState();
 }
 
 class _PlaylistState extends State<Playlist> {
+  final GlobalKey _tutorialAddEventKey = GlobalKey();
+  final GlobalKey _tutorialEventControlsKey = GlobalKey();
+  final GlobalKey _tutorialOrderButtonKey = GlobalKey();
+  final GlobalKey _tutorialReorderHandleKey = GlobalKey();
+  late final ShowcaseView? _tutorialShowcase;
+  _PlaylistTutorialPhase? _tutorialPhase;
+
   late final _service = PlaylistEventService(widget.playlistId);
   late Future<void> _eventsFuture;
 
@@ -81,7 +104,9 @@ class _PlaylistState extends State<Playlist> {
   void initState() {
     super.initState();
     _showSurfaceHero = widget.enableInitialSurfaceHero;
+    _tutorialShowcase = widget.tutorialShowcase;
     _eventsFuture = _loadEvents();
+    if (widget.tutorialFlow) unawaited(_beginPlaylistTutorial());
   }
 
   @override
@@ -94,6 +119,87 @@ class _PlaylistState extends State<Playlist> {
   List<EventRow> get _visibleEvents => _loadedEvents
       .where((event) => !_removedEventIds.contains(event['id']))
       .toList();
+
+  Future<void> _beginPlaylistTutorial() async {
+    try {
+      await _eventsFuture;
+    } catch (error) {
+      debugPrint('Could not load playlist tutorial events: $error');
+      return;
+    }
+    if (!mounted) return;
+    final hasEnoughEvents = _visibleEvents.length >= 2;
+    await _showPlaylistTutorialPhase(
+      hasEnoughEvents
+          ? _PlaylistTutorialPhase.eventControls
+          : _PlaylistTutorialPhase.addEvents,
+      hasEnoughEvents ? _tutorialEventControlsKey : _tutorialAddEventKey,
+    );
+  }
+
+  Future<void> _showPlaylistTutorialPhase(
+    _PlaylistTutorialPhase phase,
+    GlobalKey targetKey,
+  ) async {
+    if (!mounted) return;
+    setState(() => _tutorialPhase = phase);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) {
+      _tutorialShowcase!.startShowCase([targetKey]);
+    }
+  }
+
+  Widget _tutorialSpotlight({
+    required GlobalKey key,
+    required int step,
+    required String description,
+    required String nextLabel,
+    required VoidCallback onNext,
+    required Widget child,
+  }) {
+    return AppTutorialSpotlight(
+      showcaseKey: key,
+      scope: appTutorialShowcaseScope,
+      step: step,
+      stepCount: appTutorialStepCount,
+      title: appTutorialStepTitles[step - 1],
+      description: description,
+      nextLabel: nextLabel,
+      onNext: onNext,
+      child: child,
+    );
+  }
+
+  void _addTutorialEvent() {
+    _tutorialShowcase!.dismiss();
+    unawaited(_createEvent());
+  }
+
+  Future<void> _startTutorialReordering() async {
+    _tutorialShowcase!.dismiss();
+    _startEditingOrder();
+    await _showPlaylistTutorialPhase(
+      _PlaylistTutorialPhase.reorderHandle,
+      _tutorialReorderHandleKey,
+    );
+  }
+
+  Future<void> _finishPlaylistTutorial() async {
+    _tutorialShowcase!.dismiss();
+    if (_hasUnsavedOrder) {
+      final saved = await _saveEventOrder();
+      if (!saved) {
+        await _showPlaylistTutorialPhase(
+          _PlaylistTutorialPhase.reorderHandle,
+          _tutorialReorderHandleKey,
+        );
+        return;
+      }
+    } else if (_isEditingOrder) {
+      setState(_stopEditingOrder);
+    }
+    widget.onTutorialComplete!();
+  }
 
   void _showError(Object error, [String prefix = '']) {
     if (!mounted) return;
@@ -127,6 +233,12 @@ class _PlaylistState extends State<Playlist> {
     setState(() {
       _eventsFuture = _loadEvents();
     });
+  }
+
+  Future<void> _refreshEventsAndWait() {
+    final future = _loadEvents();
+    setState(() => _eventsFuture = future);
+    return future;
   }
 
   // ------------------------------------------------------------- completion
@@ -220,7 +332,13 @@ class _PlaylistState extends State<Playlist> {
       initialDate: _playlistDate,
       position: _service.nextPosition(_visibleEvents),
     );
-    if (created && mounted) _refreshEvents();
+    if (!mounted) return;
+    if (widget.tutorialFlow) {
+      await _refreshEventsAndWait();
+      await _beginPlaylistTutorial();
+    } else if (created) {
+      _refreshEvents();
+    }
   }
 
   // ------------------------------------------------------------- reordering
@@ -271,23 +389,25 @@ class _PlaylistState extends State<Playlist> {
     });
   }
 
-  Future<void> _saveEventOrder() async {
+  Future<bool> _saveEventOrder() async {
     final events = _draftEventOrder;
-    if (events == null || _isSavingOrder) return;
+    if (events == null || _isSavingOrder) return false;
 
     setState(() => _isSavingOrder = true);
     try {
       await _service.saveOrder(events);
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() {
         _loadedEvents = [for (final event in events) EventRow.of(event)];
         _stopEditingOrder();
       });
       _refreshEvents();
       showAppSnackBar(context, 'Playlist order saved.');
+      return true;
     } catch (error) {
       debugPrint('Saving playlist order failed: $error');
       _showError(error, 'Could not save playlist order. ');
+      return false;
     } finally {
       if (mounted) setState(() => _isSavingOrder = false);
     }
@@ -442,7 +562,7 @@ class _PlaylistState extends State<Playlist> {
               ? null
               : DateFormat('dd MMMM').format(_playlistDate!),
           translucent: true,
-          action: GlassLens(child: _buildOrderButton(context)),
+          action: _buildOrderAction(context),
         ),
         // Home reserves the system bottom inset with an empty navigation
         // bar. Keep the playlist body above that same inset so its bottom
@@ -518,7 +638,7 @@ class _PlaylistState extends State<Playlist> {
       onPressed: _isSavingOrder || (!_isEditingOrder && _loadedEvents.isEmpty)
           ? null
           : _isEditingOrder
-          ? _saveEventOrder
+          ? () => unawaited(_saveEventOrder())
           : _startEditingOrder,
       icon: _isSavingOrder
           ? const SizedBox.square(
@@ -531,6 +651,24 @@ class _PlaylistState extends State<Playlist> {
                   ? null
                   : Theme.of(context).colorScheme.onSurface,
             ),
+    );
+  }
+
+  Widget _buildOrderAction(BuildContext context) {
+    final button = GlassLens(child: _buildOrderButton(context));
+    if (!widget.tutorialFlow ||
+        _tutorialPhase != _PlaylistTutorialPhase.orderButton) {
+      return button;
+    }
+    return _tutorialSpotlight(
+      key: _tutorialOrderButtonKey,
+      step: 7,
+      description:
+          'Tap the pencil to enter rearrange mode. Drag an event by its grip, '
+          'then use the checkmark to save the new order.',
+      nextLabel: 'Show me',
+      onNext: () => unawaited(_startTutorialReordering()),
+      child: button,
     );
   }
 
@@ -586,8 +724,47 @@ class _PlaylistState extends State<Playlist> {
             onDelete: () => _deleteEvent(eventId),
             onFloatingChanged: (isFloating) =>
                 _setFloatingEvent(eventId, isFloating),
+            reorderHandleWrapper:
+                widget.tutorialFlow &&
+                    _tutorialPhase == _PlaylistTutorialPhase.reorderHandle &&
+                    index == 0
+                ? (child) => _tutorialSpotlight(
+                    key: _tutorialReorderHandleKey,
+                    step: 8,
+                    description:
+                        'Hold this grip and drag to change the order. Tap '
+                        'Finish tour to save your changes, or finish without '
+                        'changing anything.',
+                    nextLabel: 'Finish tour',
+                    onNext: () => unawaited(_finishPlaylistTutorial()),
+                    child: child,
+                  )
+                : null,
           );
 
+          final tutorialTile =
+              widget.tutorialFlow &&
+                  _tutorialPhase == _PlaylistTutorialPhase.eventControls &&
+                  index == 0
+              ? _tutorialSpotlight(
+                  key: _tutorialEventControlsKey,
+                  step: 6,
+                  description:
+                      'Tap an event to view it. Tap its icon to mark it done '
+                      'or undo completion. Long-press for quick actions to '
+                      'edit or delete it. In its details, edit the name, '
+                      'time, icon, location or notes. The bar at right tracks '
+                      'completed time.',
+                  nextLabel: 'Show reordering',
+                  onNext: () => unawaited(
+                    _showPlaylistTutorialPhase(
+                      _PlaylistTutorialPhase.orderButton,
+                      _tutorialOrderButtonKey,
+                    ),
+                  ),
+                  child: tile,
+                )
+              : tile;
           final isCollapsing = _collapsingEventIds.contains(eventId);
           return KeyedSubtree(
             key: ValueKey(eventId),
@@ -606,7 +783,7 @@ class _PlaylistState extends State<Playlist> {
                         ? const SizedBox(width: double.infinity)
                         : Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: tile,
+                            child: tutorialTile,
                           ),
                   ),
                 ),
@@ -755,42 +932,7 @@ class _PlaylistState extends State<Playlist> {
                   padding: const EdgeInsets.only(right: 10, bottom: 10),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
-                    children: [
-                      GlassButton(
-                        width: 200,
-                        // Home's collapsed quick action is 64px tall. Keep
-                        // this row the same height so the card below it has
-                        // the same bottom offset on both pages.
-                        height: 64,
-                        style: glassCardStyleFor(context),
-                        onPressed: _createEvent,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 20,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AppIcon(Icons.add, size: 30),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    'New',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .displayMedium,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                    children: [_buildNewEventButton(context)],
                   ),
                 ),
               ),
@@ -810,6 +952,60 @@ class _PlaylistState extends State<Playlist> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildNewEventButton(BuildContext context) {
+    final button = GlassButton(
+      width: 200,
+      // Home's collapsed quick action is 64px tall. Keep this row the same
+      // height so the card below it has the same bottom offset on both pages.
+      height: 64,
+      style: glassCardStyleFor(context),
+      onPressed:
+          widget.tutorialFlow &&
+              _tutorialPhase == _PlaylistTutorialPhase.addEvents
+          ? _addTutorialEvent
+          : _createEvent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 20),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const AppIcon(Icons.add, size: 30),
+            const SizedBox(width: 8),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'New',
+                  style: Theme.of(context).textTheme.displayMedium,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!widget.tutorialFlow ||
+        _tutorialPhase != _PlaylistTutorialPhase.addEvents) {
+      return button;
+    }
+
+    final eventCount = _visibleEvents.length;
+    final step = 4 + eventCount;
+    return _tutorialSpotlight(
+      key: _tutorialAddEventKey,
+      step: step,
+      description: eventCount == 0
+          ? 'Create a real event for this day. Give it a name and time; it '
+                'will stay in your playlist. Add one more after this.'
+          : 'Add a second real event so you can practice rearranging your '
+                'playlist. Both events will stay here.',
+      nextLabel: 'Add event',
+      onNext: _addTutorialEvent,
+      child: button,
     );
   }
 }
