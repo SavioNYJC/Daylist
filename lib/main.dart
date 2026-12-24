@@ -1,4 +1,5 @@
 import 'package:daylist/transitions/route_transition_observer.dart';
+
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
@@ -290,7 +291,7 @@ class AuthGate extends StatelessWidget {
 
         final session = snapshot.data?.session ?? auth.currentSession;
         if (session != null) {
-          return const HomePage();
+          return HomePage(userId: session.user.id);
         }
 
         return WelcomePage();
