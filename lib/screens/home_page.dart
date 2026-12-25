@@ -870,9 +870,11 @@ class _HomePageState extends State<HomePage> {
                     final eventDate = selectedEventDate;
 
                     if (user == null) {
-                      throw StateError(
-                        'You must be signed in to create a playlist',
+                      showAppSnackBar(
+                        context,
+                        'You must be signed in to create a playlist.',
                       );
+                      return;
                     }
 
                     final playlistName = nameFieldController.text.trim();
@@ -906,6 +908,7 @@ class _HomePageState extends State<HomePage> {
                       final playlist = await addPlaylistData(
                         playlistName: playlistName,
                         date: eventDate,
+                        client: supabase,
                       );
                       if (requiredForTutorial) {
                         await _saveTutorialPlaylistId(playlist.id);
@@ -922,6 +925,11 @@ class _HomePageState extends State<HomePage> {
                             : userFacingError(error),
                       );
                       return;
+                    } catch (error) {
+                      debugPrint('Creating playlist failed: $error');
+                      if (!context.mounted) return;
+                      showAppSnackBar(context, userFacingError(error));
+                      return;
                     }
                   },
                 ),
@@ -932,6 +940,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+    await routeTransitionsSettled();
     nameFieldController.dispose();
     dateFieldController.dispose();
 

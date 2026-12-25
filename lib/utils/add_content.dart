@@ -135,8 +135,10 @@ class PlaylistData {
 Future<PlaylistData> addPlaylistData({
   required String playlistName,
   required DateTime date,
+  SupabaseClient? client,
 }) async {
-  final user = Supabase.instance.client.auth.currentUser;
+  final supabase = client ?? Supabase.instance.client;
+  final user = supabase.auth.currentUser;
 
   if (user == null) {
     throw StateError('You must be signed in to add a playlist');
@@ -148,11 +150,7 @@ Future<PlaylistData> addPlaylistData({
     "date": date.toIso8601String(),
   };
 
-  final row = await Supabase.instance.client
-      .from('playlists')
-      .insert(data)
-      .select()
-      .single();
+  final row = await supabase.from('playlists').insert(data).select().single();
 
   return PlaylistData.fromMap(row);
 }
