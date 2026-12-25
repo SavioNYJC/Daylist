@@ -940,6 +940,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+    await routeTransitionsSettled();
     nameFieldController.dispose();
     dateFieldController.dispose();
 
