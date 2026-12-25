@@ -1,6 +1,7 @@
 import 'package:daylist/components/app_tutorial.dart';
 import 'package:daylist/screens/home_page.dart';
 import 'package:daylist/services/blend_service.dart';
+import 'package:daylist/utils/add_content.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,23 @@ import 'package:showcaseview/showcaseview.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  test('playlist creation uses the supplied Supabase client', () async {
+    final client = SupabaseClient(
+      'https://example.supabase.co',
+      'test-key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+    );
+
+    await expectLater(
+      addPlaylistData(
+        playlistName: 'Tutorial playlist',
+        date: DateTime(2026, 12, 25),
+        client: client,
+      ),
+      throwsA(isA<StateError>()),
+    );
+  });
+
   testWidgets('tutorial spotlight shows progress and animates Next', (
     WidgetTester tester,
   ) async {
@@ -91,6 +109,13 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Skip'), findsNothing);
+
+    await _tapAndWait(tester, 'Create');
+    expect(
+      find.text('You must be signed in to create a playlist.'),
+      findsOneWidget,
+    );
+    expect(find.text('Create new playlist'), findsOneWidget);
 
     await tester.tapAt(const Offset(2, 2));
     await tester.pump();
