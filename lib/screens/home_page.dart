@@ -570,7 +570,7 @@ class _HomePageState extends State<HomePage> {
     _showcaseView = ShowcaseView.register(
       scope: _tutorialScope,
       overlayColor: Colors.black,
-      overlayOpacity: 0.72,
+      overlayOpacity: 0.82,
       disableBarrierInteraction: true,
     );
     _lifecycleListener;

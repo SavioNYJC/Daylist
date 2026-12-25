@@ -60,6 +60,10 @@ void main() {
       ),
     );
 
+    final spotlight = tester.widget<Showcase>(find.byType(Showcase));
+    expect(spotlight.targetBorderRadius, BorderRadius.circular(24));
+    expect(spotlight.targetPadding, const EdgeInsets.all(10));
+
     showcase.startShowCase([targetKey]);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
