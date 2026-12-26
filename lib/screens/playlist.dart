@@ -946,7 +946,10 @@ class _PlaylistState extends State<Playlist> {
                     : Hero(
                         createRectTween: linearRectTween,
                         tag: surfaceHeroTag,
-                        child: card,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: card,
+                        ),
                       ),
               ),
               const SizedBox(height: 12),

@@ -802,7 +802,8 @@ class _NowPlayingViewState extends State<NowPlayingView> {
                                           key: const ValueKey(
                                             'event-notes-text',
                                           ),
-                                          notesText ?? "Notes not found",
+                                          notesText ??
+                                              "No notes written for this event",
                                           softWrap: true,
                                         ),
                                       ),

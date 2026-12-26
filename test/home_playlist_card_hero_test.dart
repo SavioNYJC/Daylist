@@ -61,6 +61,7 @@ void main() {
           widget.tag == 'now-playing-card-surface-$playlistId',
     );
     expect(playlistHero, findsOneWidget);
+    expect(tester.widget<Hero>(playlistHero).child, isA<Material>());
     // Home's card sits above the tab bar, so it only drops straight down.
     final playlistCardRect = tester.getRect(playlistHero);
     expect(playlistCardRect.size, homeCardRect.size);
