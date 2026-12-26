@@ -237,7 +237,9 @@ class _PlaylistState extends State<Playlist> {
 
   Future<void> _refreshEventsAndWait() {
     final future = _loadEvents();
-    setState(() => _eventsFuture = future);
+    setState(() {
+      _eventsFuture = future;
+    });
     return future;
   }
 
@@ -944,7 +946,10 @@ class _PlaylistState extends State<Playlist> {
                     : Hero(
                         createRectTween: linearRectTween,
                         tag: surfaceHeroTag,
-                        child: card,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: card,
+                        ),
                       ),
               ),
               const SizedBox(height: 12),

@@ -263,6 +263,16 @@ void main() {
     expect(find.text('Create new playlist'), findsNothing);
     expect(tester.takeException(), isNull);
     expect(find.text('4 of 8'), findsOneWidget);
+
+    await _tapAndWait(tester, 'Add event');
+    expect(find.text('Create new event'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Create new event'))).pop();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('4 of 8'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

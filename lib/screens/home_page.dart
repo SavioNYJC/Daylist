@@ -1019,6 +1019,7 @@ class _HomePageState extends State<HomePage> {
     final surfaceHeroActive =
         eventPlaylistId != null && _surfaceHeroPlaylistId == eventPlaylistId;
     final card = NowPlayingCard(
+      maxWidth: MediaQuery.of(context).size.width - 36,
       eventKey: nowPlayingId ?? fallbackEvent?.playlistId ?? eventPlaylistId,
       eventNameHeroTag: nowPlayingId == null || surfaceHeroActive
           ? null
@@ -1065,7 +1066,7 @@ class _HomePageState extends State<HomePage> {
     return Hero(
       createRectTween: linearRectTween,
       tag: 'now-playing-card-surface-$eventPlaylistId',
-      child: card,
+      child: Material(type: MaterialType.transparency, child: card),
     );
   }
 
