@@ -237,7 +237,9 @@ class _PlaylistState extends State<Playlist> {
 
   Future<void> _refreshEventsAndWait() {
     final future = _loadEvents();
-    setState(() => _eventsFuture = future);
+    setState(() {
+      _eventsFuture = future;
+    });
     return future;
   }
 
