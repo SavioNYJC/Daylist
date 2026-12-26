@@ -40,6 +40,7 @@ class Playlist extends StatefulWidget {
     required this.playlistId,
     this.initialNowPlayingEvent,
     this.enableInitialSurfaceHero = false,
+    this.surfaceHeroPlaylistId,
     this.tutorialFlow = false,
     this.tutorialShowcase,
     this.onTutorialComplete,
@@ -49,6 +50,7 @@ class Playlist extends StatefulWidget {
   final String playlistId;
   final EventRow? initialNowPlayingEvent;
   final bool enableInitialSurfaceHero;
+  final String? surfaceHeroPlaylistId;
   final bool tutorialFlow;
   final ShowcaseView? tutorialShowcase;
   final VoidCallback? onTutorialComplete;
@@ -873,16 +875,15 @@ class _PlaylistState extends State<Playlist> {
     for (final event in visibleEvents) {
       if (event['id'] == _nowPlayingEventId) nowPlaying = event;
     }
-    final previewEvent = _loadedEvents.isEmpty
-        ? widget.initialNowPlayingEvent
-        : null;
-    final cardEvent = nowPlaying ?? previewEvent;
+    final cardEvent = nowPlaying ?? widget.initialNowPlayingEvent;
     final nowPlayingId =
-        nowPlaying?['id'] as String? ?? previewEvent?['id'] as String?;
+        nowPlaying?['id'] as String? ??
+        widget.initialNowPlayingEvent?['id'] as String?;
     final surfaceHeroTag = _showSurfaceHero
-        ? 'now-playing-card-surface-${widget.playlistId}'
+        ? 'now-playing-card-surface-${widget.surfaceHeroPlaylistId ?? widget.playlistId}'
         : null;
     final card = NowPlayingCard(
+      maxWidth: MediaQuery.of(context).size.width - 36,
       eventKey: nowPlayingId ?? widget.playlistId,
       eventNameHeroTag: nowPlayingId == null || _showSurfaceHero
           ? null

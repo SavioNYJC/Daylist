@@ -429,15 +429,19 @@ class _HomePageState extends State<HomePage> {
     final initialNowPlayingEvent = _initialNowPlayingEventForPlaylist(
       playlistId,
     );
-    final surfaceHeroActive = _nowPlayingCardPlaylistId() == playlistId;
+    final surfaceHeroPlaylistId = _nowPlayingCardPlaylistId();
+    final surfaceHeroActive =
+        surfaceHeroPlaylistId != null &&
+        (surfaceHeroPlaylistId == playlistId || initialNowPlayingEvent != null);
     if (surfaceHeroActive) {
-      setState(() => _surfaceHeroPlaylistId = playlistId);
+      setState(() => _surfaceHeroPlaylistId = surfaceHeroPlaylistId);
     }
     final route = CupertinoPageRoute<void>(
       builder: (_) => Playlist(
         playlistId: playlistId,
         initialNowPlayingEvent: initialNowPlayingEvent,
         enableInitialSurfaceHero: surfaceHeroActive,
+        surfaceHeroPlaylistId: surfaceHeroPlaylistId,
         tutorialFlow: tutorialFlow,
         tutorialShowcase: tutorialFlow ? _showcaseView : null,
         onTutorialComplete: tutorialFlow ? _markTutorialComplete : null,
@@ -448,7 +452,9 @@ class _HomePageState extends State<HomePage> {
       // Wait for the back-swipe/slide to finish before rebuilding Home.
       await route.completed;
     } finally {
-      if (mounted && _surfaceHeroPlaylistId == playlistId) {
+      if (mounted &&
+          surfaceHeroActive &&
+          _surfaceHeroPlaylistId == surfaceHeroPlaylistId) {
         setState(() => _surfaceHeroPlaylistId = null);
       }
     }
@@ -473,9 +479,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     final fallbackEvent = _activeEvent;
-    if (fallbackEvent == null || fallbackEvent.playlistId != playlistId) {
-      return null;
-    }
+    if (fallbackEvent == null) return null;
 
     return {
       'id': fallbackEvent.eventId,
