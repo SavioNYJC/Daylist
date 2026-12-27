@@ -77,3 +77,12 @@ supabase functions deploy delete-account
 ```
 
 Run `supabase init` only if this repository has not already been initialized with the Supabase CLI. The function deletes the Auth user, so configure foreign keys in the ownership chain (for example, user-owned tables to `auth.users(id)`) with `ON DELETE CASCADE` if those rows should be removed too. The Edge Function logs an error and does not report success if Supabase refuses the deletion.
+
+## Landing page
+
+The website is plain HTML, CSS and JavaScript in `landing/public`, hosted on Cloudflare Pages. Publish changes with:
+
+```powershell
+cd landing
+npx wrangler pages deploy --branch main
+```

@@ -50,3 +50,6 @@ app.*.map.json
 # Generated macOS Flutter files; this project does not currently target macOS
 macos/Flutter/GeneratedPluginRegistrant.swift
 macos/Flutter/ephemeral/
+
+# Cloudflare Wrangler cache
+.wrangler/
