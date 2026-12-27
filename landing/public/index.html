@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daylist: your day, as a playlist</title>
+<meta name="description" content="Daylist is a day planner that turns each day into a playlist of events, and lets you compare plans with friends.">
+<link rel="canonical" href="https://daylistapp.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://daylistapp.pages.dev/">
+<meta property="og:title" content="Daylist: your day, as a playlist">
+<meta property="og:description" content="Line up your events, see what's playing now, and compare days with friends.">
+<meta property="og:image" content="https://daylistapp.pages.dev/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b2350">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#plan">Skip to features</a>
+
+<!-- One gradient per time of day; main.js fades them in as you scroll. -->
+<div class="sky" aria-hidden="true">
+  <div class="dawn"></div><div class="morning"></div><div class="noon"></div><div class="sunset"></div><div class="night"></div>
+</div>
+
+<header>
+  <a href="/" class="brand"><img src="/icon.svg" alt="" width="40" height="40">Daylist</a>
+</header>
+
+<main>
+  <div class="tour">
+    <!-- Line drawings behind the hero. They scroll faster than the text. -->
+    <div class="doodles" aria-hidden="true">
+      <svg class="d clock" viewBox="0 0 120 120"><circle pathLength="1" cx="60" cy="68" r="34"/><path pathLength="1" d="M60 48v21l13 8M36 93l-9 13M84 93l9 13M27 50C14 40 20 22 36 24c6 1 9 5 11 9M93 50c13-10 7-28-9-26-6 1-9 5-11 9M60 34v-9"/></svg>
+      <svg class="d notes" viewBox="0 0 120 120"><path pathLength="1" d="M42 88V30l50-11v57"/><ellipse pathLength="1" cx="30" cy="89" rx="12" ry="9"/><ellipse pathLength="1" cx="80" cy="77" rx="12" ry="9"/><path pathLength="1" d="M42 46l50-11"/></svg>
+      <svg class="d waves" viewBox="0 0 160 120"><path pathLength="1" d="M10 30c46-28 94 28 140 0M28 60c34-22 70 22 104 0M48 90c20-14 44 14 64 0"/></svg>
+      <svg class="d tick" viewBox="0 0 120 120"><rect pathLength="1" x="22" y="26" width="76" height="72" rx="16"/><path pathLength="1" d="M42 16v18M78 16v18M42 66l13 13 24-26"/></svg>
+      <svg class="d next" viewBox="0 0 120 120"><path pathLength="1" d="M32 30l46 30-46 30zM90 30v60"/></svg>
+    </div>
+
+    <div class="phone">
+      <div class="sun" aria-hidden="true"></div>
+      <div class="moon" aria-hidden="true"></div>
+      <div class="device">
+        <div class="screen">
+          <img class="view on" data-view="home" src="/img/home.webp" width="780" height="1688" alt="Daylist home screen: a list of upcoming days, with the current event in a Now playing card">
+          <!-- demo.js fills these with working versions of the app's screens. -->
+          <div class="view app" data-view="list" role="group" aria-label="Demo: today's playlist" inert></div>
+          <div class="view app" data-view="now" role="group" aria-label="Demo: now playing" inert></div>
+          <div class="view app" data-view="blend" role="group" aria-label="Demo: a Blend with Maya" inert></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panels">
+      <section class="hero" data-stop data-view="home" data-time="0600" data-title="Your day, as a playlist">
+        <div class="inner">
+          <h1><span class="line"><span>Your day,</span></span> <span class="line"><span>as a playlist.</span></span></h1>
+          <p>Line up what you're doing, see what's playing now, and compare days with friends.</p>
+          <p class="cta"><a class="button" href="#plan">Play the day</a><span>App coming soon</span></p>
+        </div>
+      </section>
+      <section id="plan" data-stop data-view="list" data-time="0730" data-title="Queue up the day">
+        <div class="inner">
+          <h2>Queue up the day</h2>
+          <p>Every day gets its own playlist. Add events with a time, an icon and a place, then tick them off as you go.</p>
+          <p class="try">Try it: tap an event to tick it off.</p>
+        </div>
+      </section>
+      <section data-stop data-view="now" data-time="1345" data-title="See what's playing now">
+        <div class="inner">
+          <h2>See what's playing now</h2>
+          <p>Open the current event to see how far through it you are, where it is and any notes you left yourself.</p>
+          <p class="try">Try it: skip to the next event.</p>
+        </div>
+      </section>
+      <section data-stop data-view="list" data-edit data-time="1800" data-title="Move things around">
+        <div class="inner">
+          <h2>Plans change. Drag&nbsp;them.</h2>
+          <p>Move events into a new order. Each one keeps its length, and the start times shift to fit.</p>
+          <p class="try">Try it: drag a handle, or use the arrows.</p>
+        </div>
+      </section>
+      <section data-stop data-view="blend" data-time="2100" data-title="Blend with a friend">
+        <div class="inner">
+          <h2>Blend your day with a friend's</h2>
+          <p>Pick up to seven days and see both schedules side by side. Friends only see the days you choose, and never your notes or locations.</p>
+          <p class="try">Try it: switch between days.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="icons" data-stop data-time="2200" data-title="An icon for everything">
+    <h2>37 icons for whatever fills your day</h2>
+    <div class="belt" aria-hidden="true"></div>
+    <div class="belt back" aria-hidden="true"></div>
+  </section>
+
+  <section class="end" data-stop data-time="2330" data-title="Take control of your time">
+    <img class="glass" src="/icon.svg" alt="" width="160" height="160">
+    <h2>Take control of your time.</h2>
+    <p>The Daylist app is coming soon.</p>
+    <a class="button" href="#top">Replay the day</a>
+  </section>
+</main>
+
+<footer>
+  <span>Daylist</span>
+  <a href="https://savionyjc.github.io/Daylist/privacy">Privacy policy</a>
+</footer>
+
+<nav class="player away" aria-label="Page tour" hidden>
+  <div class="track"><strong class="title"></strong><span class="time"></span></div>
+  <button type="button" data-go="-1" aria-label="Previous section"><i class="ic" data-i="&#xe5be;" aria-hidden="true"></i></button>
+  <button type="button" class="play" aria-label="Play the tour"><i class="ic" data-i="&#xe4cb;" aria-hidden="true"></i></button>
+  <button type="button" data-go="1" aria-label="Next section"><i class="ic" data-i="&#xe5bd;" aria-hidden="true"></i></button>
+  <div class="scrub" aria-hidden="true"><div></div></div>
+</nav>
+<p class="sr" role="status"></p>
+</body>
+</html>
