@@ -12,11 +12,13 @@ class EventProgressIndicator extends StatefulWidget {
     required this.startTime,
     required this.endTime,
     this.clock,
+    this.compact = false,
   });
 
   final DateTime startTime;
   final DateTime endTime;
   final DateTime Function()? clock;
+  final bool compact;
 
   @override
   State<EventProgressIndicator> createState() => _EventProgressIndicatorState();
@@ -39,7 +41,9 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
   @override
   void didUpdateWidget(covariant EventProgressIndicator oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.clock != widget.clock) {
+    if (oldWidget.clock != widget.clock ||
+        oldWidget.startTime != widget.startTime ||
+        oldWidget.endTime != widget.endTime) {
       _now = _readClock();
     }
   }
@@ -66,6 +70,18 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    if (widget.compact) {
+      return LinearProgressIndicator(
+        value: _progress,
+        semanticsLabel: 'Event progress',
+        minHeight: 4,
+        color: colorScheme.primary,
+        backgroundColor: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.zero,
+        trackGap: 0,
+        stopIndicatorRadius: 0,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(

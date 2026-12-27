@@ -14,7 +14,7 @@ const stops = $$('[data-stop]').map((el) => ({
 }));
 const skies = $$('.sky div');
 const views = $$('.view');
-const [sun, moon, phone, device, doodles, glass] = ['.sun', '.moon', '.phone', '.device', '.doodles', '.glass'].map($);
+const [sun, moon, phone, device, doodles] = ['.sun', '.moon', '.phone', '.device', '.doodles'].map($);
 const belts = $$('.belt');
 const player = $('.player');
 const playButton = $('.play');
@@ -91,8 +91,6 @@ function update() {
     const room = b.offsetWidth - innerWidth;
     b.style.transform = `translateX(${-room * clamp(i ? 0.5 + slide / 2 : 0.5 - slide / 2)}px)`;
   });
-  // The hourglass is turned over as the day runs out.
-  glass.style.transform = `rotate(${180 * clamp(1 - offs[offs.length - 1] * 1.4)}deg)`;
 }
 
 let queued = false;

@@ -25,7 +25,6 @@ import 'package:daylist/screens/playlist.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/services/playlist_event_service.dart';
 import 'package:daylist/utils/calendar_date.dart';
-import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -376,7 +375,6 @@ class _HomePageState extends State<HomePage> {
     String eventId, {
     required String playlistId,
     required String nameHeroTag,
-    required String iconHeroTag,
   }) async {
     if (_activePlaylistId != playlistId ||
         !_activePlaylistEvents.any((event) => event['id'] == eventId)) {
@@ -423,7 +421,6 @@ class _HomePageState extends State<HomePage> {
           endTime: eventEnd(event),
           isEditing: false,
           eventNameHeroTag: nameHeroTag,
-          eventIconHeroTag: iconHeroTag,
         ),
       ),
     );
@@ -1021,21 +1018,11 @@ class _HomePageState extends State<HomePage> {
     final surfaceHeroActive =
         eventPlaylistId != null && _surfaceHeroPlaylistId == eventPlaylistId;
     final card = NowPlayingCard(
-      maxWidth: MediaQuery.of(context).size.width - 36,
       eventKey: nowPlayingId ?? fallbackEvent?.playlistId ?? eventPlaylistId,
       eventNameHeroTag: nowPlayingId == null || surfaceHeroActive
           ? null
           : 'now-playing-card-event-name-$nowPlayingId',
-      eventIconHeroTag: nowPlayingId == null || surfaceHeroActive
-          ? null
-          : 'now-playing-card-icon-$nowPlayingId',
       eventName: nowPlaying?['event_name'] as String? ?? fallbackEvent?.name,
-      eventIcon: fallbackEvent?.isCompleted == true
-          ? Icons.check
-          : eventIconForCodepoint(
-              nowPlaying?['icon_codepoint'] as int? ??
-                  fallbackEvent?.iconCodepoint,
-            ),
       startTime: nowPlaying == null
           ? fallbackEvent?.startTime
           : eventStart(nowPlaying),
@@ -1051,14 +1038,12 @@ class _HomePageState extends State<HomePage> {
                     nowPlayingId!,
                     playlistId: eventPlaylistId,
                     nameHeroTag: 'now-playing-card-event-name-$nowPlayingId',
-                    iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
                   )
           : fallbackEvent != null && fallbackEvent.eventId != null
           ? () => _openNowPlaying(
               fallbackEvent.eventId!,
               playlistId: fallbackEvent.playlistId,
               nameHeroTag: 'now-playing-card-event-name-$nowPlayingId',
-              iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
             )
           : fallbackEvent != null
           ? () => _openPlaylist(fallbackEvent.playlistId)
@@ -1198,7 +1183,6 @@ class _HomePageState extends State<HomePage> {
                 left: 0,
                 right: 0,
                 bottom: tabBarInset,
-                // + button and Now playing card share one screen copy.
                 child: GlassGroup(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1225,7 +1209,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                       const SizedBox(height: 8),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: _buildNowPlayingCard(),
                       ),
                       const SizedBox(height: 12),
