@@ -10,12 +10,14 @@ class HomeTab {
     required this.label,
     required this.icon,
     required this.selectedIcon,
+    this.wrapButton,
   });
 
   final Key key;
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+  final Widget Function(Widget child)? wrapButton;
 }
 
 /// Floating glass bar along the bottom of the home screen that switches
@@ -62,19 +64,23 @@ class HomeTabBar extends StatelessWidget {
             child: Row(
               children: [
                 for (var i = 0; i < tabs.length; i++)
-                  Expanded(
-                    child: _HomeTabButton(
-                      tab: tabs[i],
-                      selected: i == selectedIndex,
-                      onTap: () => onSelected(i),
-                    ),
-                  ),
+                  Expanded(child: _buildTabButton(i)),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  Widget _buildTabButton(int index) {
+    final tab = tabs[index];
+    final button = _HomeTabButton(
+      tab: tab,
+      selected: index == selectedIndex,
+      onTap: () => onSelected(index),
+    );
+    return tab.wrapButton?.call(button) ?? button;
   }
 }
 

@@ -32,6 +32,7 @@ class PlaylistEventTile extends StatelessWidget {
     required this.onOpen,
     required this.onDelete,
     required this.onFloatingChanged,
+    this.reorderHandleWrapper,
   });
 
   final Map<String, dynamic> event;
@@ -44,6 +45,7 @@ class PlaylistEventTile extends StatelessWidget {
   final OpenEventCallback onOpen;
   final VoidCallback onDelete;
   final ValueChanged<bool> onFloatingChanged;
+  final Widget Function(Widget child)? reorderHandleWrapper;
 
   String get _id => event['id'] as String;
   String get _name => event['event_name'] as String;
@@ -60,6 +62,9 @@ class PlaylistEventTile extends StatelessWidget {
     final startTime = DateTime.parse(event['start_time'] as String).toLocal();
     final endTime = DateTime.parse(event['end_time'] as String).toLocal();
     final icon = eventIconForCodepoint(event['icon_codepoint'] as int?);
+    final reorderHandle = _ReorderHandle(index: index, eventName: _name);
+    final wrappedReorderHandle =
+        reorderHandleWrapper?.call(reorderHandle) ?? reorderHandle;
     final nameStyle = Theme.of(context).textTheme.headlineSmall!
         .apply(fontSizeDelta: -1);
 
@@ -186,7 +191,7 @@ class PlaylistEventTile extends StatelessWidget {
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     child: isEditingOrder
-                        ? _ReorderHandle(index: index, eventName: _name)
+                        ? wrappedReorderHandle
                         : const SizedBox.shrink(),
                   ),
                 ),

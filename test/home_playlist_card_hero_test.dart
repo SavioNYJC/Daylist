@@ -1,5 +1,6 @@
 import 'package:daylist/components/now_playing_card.dart';
 import 'package:daylist/screens/home_page.dart';
+import 'package:daylist/screens/playlist.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,6 +62,7 @@ void main() {
           widget.tag == 'now-playing-card-surface-$playlistId',
     );
     expect(playlistHero, findsOneWidget);
+    expect(tester.widget<Hero>(playlistHero).child, isA<Material>());
     // Home's card sits above the tab bar, so it only drops straight down.
     final playlistCardRect = tester.getRect(playlistHero);
     expect(playlistCardRect.size, homeCardRect.size);
@@ -80,4 +82,86 @@ void main() {
     expect(tester.getRect(find.byType(NowPlayingCard)), homeCardRect);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'playlist card keeps the active event and full-card Hero across days',
+    (WidgetTester tester) async {
+      const todayPlaylistId = 'today-playlist';
+      const otherPlaylistId = 'other-playlist';
+      final now = DateTime.now();
+      final playlists = [
+        {
+          'id': todayPlaylistId,
+          'date': now.toIso8601String(),
+          'playlist_name': 'Today playlist',
+          'time_range': <String, DateTime?>{},
+        },
+        {
+          'id': otherPlaylistId,
+          'date': now.add(const Duration(days: 1)).toIso8601String(),
+          'playlist_name': 'Other playlist',
+          'time_range': <String, DateTime?>{},
+        },
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomePage(
+            blendLoader: () async => const BlendHomeData(),
+            playlistLoader: () async => playlists,
+            activeEventLoader: () async => HomeActiveEvent(
+              name: 'Current active event',
+              playlistId: todayPlaylistId,
+              startTime: now.subtract(const Duration(minutes: 10)),
+              endTime: now.add(const Duration(minutes: 10)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final homeCardRect = tester.getRect(find.byType(NowPlayingCard));
+      final otherPlaylistTile = tester.widget<ListTile>(
+        find.ancestor(
+          of: find.text('Other playlist'),
+          matching: find.byType(ListTile),
+        ),
+      );
+      final surfaceHeroes = find.byWidgetPredicate(
+        (widget) =>
+            widget is Hero &&
+            widget.tag == 'now-playing-card-surface-$todayPlaylistId',
+      );
+      otherPlaylistTile.onTap!();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(surfaceHeroes, findsNWidgets(2));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Playlist), findsOneWidget);
+      expect(surfaceHeroes, findsOneWidget);
+      final destinationHero = tester.widget<Hero>(surfaceHeroes);
+      expect(destinationHero.child, isA<Material>());
+      final playlistCard = find.descendant(
+        of: find.byType(Playlist),
+        matching: find.byType(NowPlayingCard),
+      );
+      expect(
+        tester.widget<NowPlayingCard>(playlistCard).eventName,
+        'Current active event',
+      );
+      expect(tester.getRect(playlistCard).size, homeCardRect.size);
+
+      Navigator.of(tester.element(find.byType(Playlist))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(surfaceHeroes, findsNWidgets(2));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Playlist), findsNothing);
+      expect(find.byType(NowPlayingCard), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

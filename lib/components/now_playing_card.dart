@@ -18,6 +18,7 @@ class NowPlayingCard extends StatelessWidget {
     this.eventKey,
     this.eventNameHeroTag,
     this.eventIconHeroTag,
+    this.maxWidth,
   });
 
   final String? eventName;
@@ -30,6 +31,7 @@ class NowPlayingCard extends StatelessWidget {
   final Object? eventKey;
   final Object? eventNameHeroTag;
   final Object? eventIconHeroTag;
+  final double? maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -47,115 +49,114 @@ class NowPlayingCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTap,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: GlassLens(
-              style: glassCardStyleFor(context),
-              child: const SizedBox.expand(),
+      child: SizedBox(
+        width: maxWidth,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GlassLens(
+                style: glassCardStyleFor(context),
+                child: const SizedBox.expand(),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Now playing',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [...previous, ?current],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Now playing',
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                  child: Row(
-                    // Keep this subtree stable when an event is renamed. The
-                    // card Hero carries the label and controls as one surface;
-                    // event text must not become its identity.
-                    key: ValueKey(
-                      eventKey ?? eventNameHeroTag ?? 'now-playing-event',
+                  const SizedBox(height: 8),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [...previous, ?current],
                     ),
-                    children: [
-                      withScalingHero(
-                        eventIconHeroTag,
-                        AppIcon(eventIcon ?? Icons.event_note, size: 32),
-                        Alignment.center,
+                    child: Row(
+                      // Keep this subtree stable when an event is renamed. The
+                      // card Hero carries the label and controls as one surface;
+                      // event text must not become its identity.
+                      key: ValueKey(
+                        eventKey ?? eventNameHeroTag ?? 'now-playing-event',
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            withScalingHero(
-                              eventNameHeroTag,
-                              Text(
-                                eventName ?? 'No events active',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontSize: AppFontSize.body,
-                                ),
-                              ),
-                              Alignment.centerLeft,
-                            ),
-                            if (startTime != null && endTime != null)
-                              Text(
-                                '${DateFormat('HHmm').format(startTime!)} – '
-                                '${DateFormat('HHmm').format(endTime!)}',
-                                style: TextStyle(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontSize: AppFontSize.small,
-                                ),
-                              ),
-                          ],
+                      children: [
+                        withScalingHero(
+                          eventIconHeroTag,
+                          AppIcon(eventIcon ?? Icons.event_note, size: 32),
+                          Alignment.center,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              withScalingHero(
+                                eventNameHeroTag,
+                                Text(
+                                  eventName ?? 'No events active',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontSize: AppFontSize.body,
+                                  ),
+                                ),
+                                Alignment.centerLeft,
+                              ),
+                              if (startTime != null && endTime != null)
+                                Text(
+                                  '${DateFormat('HHmm').format(startTime!)} – '
+                                  '${DateFormat('HHmm').format(endTime!)}',
+                                  style: TextStyle(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontSize: AppFontSize.small,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Spacer(),
+                        GlassLens(
+                          flat: true, // sits on the card's glass
+                          style: isDarkMode
+                              ? glassButtonStyle.copyWith(
+                                  color: const Color(0xFF34323D),
+                                )
+                              : glassButtonStyle,
+                          child: IconButton(
+                            tooltip: 'Previous playlist item',
+                            onPressed: onPrevious,
+                            icon: AppIcon(Icons.skip_previous, size: 30),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        GlassLens(
+                          flat: true, // sits on the card's glass
+                          style: isDarkMode
+                              ? glassButtonStyle.copyWith(
+                                  color: const Color(0xFF34323D),
+                                )
+                              : glassButtonStyle,
+                          child: IconButton(
+                            tooltip: 'Next playlist item',
+                            onPressed: onNext,
+                            icon: AppIcon(Icons.skip_next, size: 30),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    GlassLens(
-                      flat: true, // sits on the card's glass
-                      style: isDarkMode
-                          ? glassButtonStyle.copyWith(
-                              color: const Color(0xFF34323D),
-                            )
-                          : glassButtonStyle,
-                      child: IconButton(
-                        tooltip: 'Previous playlist item',
-                        onPressed: onPrevious,
-                        icon: AppIcon(Icons.skip_previous, size: 30),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    GlassLens(
-                      flat: true, // sits on the card's glass
-                      style: isDarkMode
-                          ? glassButtonStyle.copyWith(
-                              color: const Color(0xFF34323D),
-                            )
-                          : glassButtonStyle,
-                      child: IconButton(
-                        tooltip: 'Next playlist item',
-                        onPressed: onNext,
-                        icon: AppIcon(Icons.skip_next, size: 30),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
