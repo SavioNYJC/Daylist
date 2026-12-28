@@ -58,7 +58,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Now playing'));
+    await tester.tap(find.byTooltip('Open now playing'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
@@ -172,7 +172,6 @@ void main() {
 
     for (final key in [
       'event-title-field',
-      'event-date-field',
       'event-start-time-field',
       'event-end-time-field',
       'event-location-field',

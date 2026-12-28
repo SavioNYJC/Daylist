@@ -1,8 +1,10 @@
+import 'package:daylist/components/app_button.dart';
 import 'package:daylist/components/glass.dart';
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:daylist/utils/themes.dart';
+import 'package:daylist/utils/user_facing_error.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -217,7 +219,9 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
       debugPrint('Searching for event location failed: $error');
       if (mounted) {
         setState(() {
-          _message = 'Could not find that location: $error';
+          _message = error is FormatException
+              ? error.message
+              : userFacingError(error);
         });
       }
     } finally {
@@ -306,7 +310,9 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
       debugPrint('Reverse geocoding event location failed: $error');
       if (mounted) {
         setState(() {
-          _message = 'Could not find an address for this point: $error';
+          _message = error is FormatException
+              ? error.message
+              : userFacingError(error);
         });
       }
     } finally {
@@ -389,7 +395,7 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                       TileLayer(
                         urlTemplate:
                             'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.example.daylist',
+                        userAgentPackageName: 'io.github.savionyjc.daylist',
                       ),
                       if (selectedLocation != null)
                         MarkerLayer(
@@ -470,26 +476,12 @@ class _EventLocationPickerSheetState extends State<EventLocationPickerSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              GlassButton(
-                height: 64,
-                width: MediaQuery.sizeOf(context).width - 32,
-                style: glassButtonStyle,
-                onPressed:
-                    selectedLocation == null ||
-                        _isResolvingAddress ||
-                        _isSearching
+              AppButton(
+                label: 'Use this location',
+                busy: _isResolvingAddress,
+                onPressed: selectedLocation == null || _isSearching
                     ? null
                     : _confirmLocation,
-                child: _isResolvingAddress
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        'Use this location',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
               ),
             ],
           ),

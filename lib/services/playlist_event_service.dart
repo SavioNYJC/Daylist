@@ -125,40 +125,31 @@ class PlaylistEventService {
     }
   }
 
-  /// Saves new times and positions for [events], in list order.
-  Future<void> saveOrder(List<EventRow> events) async {
-    for (var index = 0; index < events.length; index++) {
-      final event = events[index];
-      final eventId = event['id'] as String;
-      final updatedEvents = await _client
-          .from('events')
-          .update({
+  /// Saves new times and positions for [events], in list order; either all of
+  /// them are saved or none.
+  Future<void> saveOrder(List<EventRow> events) => _client.rpc<void>(
+    'reorder_playlist',
+    params: {
+      'target_playlist': playlistId,
+      'new_order': [
+        for (final event in events)
+          {
+            'id': event['id'],
             'start_time': event['start_time'],
             'end_time': event['end_time'],
-          })
-          .eq('id', eventId)
-          .select('id');
-      if (updatedEvents.length != 1) {
-        throw StateError('An event time could not be saved.');
-      }
+          },
+      ],
+    },
+  );
 
-      final updatedItems = await _client
-          .from('playlist_items')
-          .update({'position': index})
-          .eq('playlist_id', playlistId)
-          .eq('event_id', eventId)
-          .select('event_id');
-      if (updatedItems.length != 1) {
-        throw StateError('A playlist item could not be updated.');
-      }
-    }
+  Future<void> deleteEvent(String eventId) async {
+    await _client
+        .from('playlist_items')
+        .delete()
+        .eq('playlist_id', playlistId)
+        .eq('event_id', eventId);
+    await _client.from('events').delete().eq('id', eventId);
   }
-
-  Future<void> removeFromPlaylist(String eventId) => _client
-      .from('playlist_items')
-      .delete()
-      .eq('playlist_id', playlistId)
-      .eq('event_id', eventId);
 
   int? positionOf(EventRow event) {
     final items = event['playlist_items'];

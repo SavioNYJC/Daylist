@@ -151,7 +151,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _authSubscription ??= Supabase.instance.client.auth.onAuthStateChange
         .listen((state) {
           if (state.event != AuthChangeEvent.signedOut) _reload();
-        });
+        }, onError: (Object error) => debugPrint('Auth update failed: $error'));
     return profile;
   }
 
@@ -252,7 +252,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (updated == null) {
         return 'Could not save your username. Please try again.';
       }
-    } on PostgrestException catch (error) {
+    } catch (error) {
       debugPrint('Username update failed: $error');
       return userFacingError(error);
     }

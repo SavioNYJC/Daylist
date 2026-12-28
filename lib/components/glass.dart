@@ -203,6 +203,8 @@ class GlassButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The glass is near white in light mode, so white content disappears.
+    final foreground = Theme.of(context).colorScheme.onSurface;
     final resolved = LiquidGlassButton.defaultStyle.merge(style);
     final shape =
         resolved.shape ??
@@ -222,10 +224,10 @@ class GlassButton extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Center(
                 child: IconTheme.merge(
-                  data: const IconThemeData(color: Colors.white, size: 20),
+                  data: IconThemeData(color: foreground, size: 20),
                   child: DefaultTextStyle.merge(
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: foreground,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),

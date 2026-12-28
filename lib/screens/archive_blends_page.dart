@@ -33,9 +33,6 @@ class _ArchivedBlendsPageState extends State<ArchivedBlendsPage> {
     );
   }
 
-  String _blendKey(BlendConnection connection) =>
-      '${connection.user1Id}:${connection.user2Id}';
-
   String _dateSummary(BlendConnection connection) {
     final dates = connection.selectedDates.toList()
       ..sort((first, second) => first.compareTo(second));
@@ -45,7 +42,7 @@ class _ArchivedBlendsPageState extends State<ArchivedBlendsPage> {
   }
 
   Future<void> _deleteBlend(BlendConnection connection) async {
-    final blendKey = _blendKey(connection);
+    final blendKey = connection.blendId;
     if (_deletingBlendKeys.contains(blendKey)) return;
 
     final shouldDelete = await showDialog<bool>(
@@ -122,7 +119,7 @@ class _ArchivedBlendsPageState extends State<ArchivedBlendsPage> {
             final blends = (snapshot.data ?? const <BlendConnection>[])
                 .where(
                   (connection) =>
-                      !_deletedBlendKeys.contains(_blendKey(connection)),
+                      !_deletedBlendKeys.contains(connection.blendId),
                 )
                 .toList();
             if (blends.isEmpty) {
@@ -135,7 +132,7 @@ class _ArchivedBlendsPageState extends State<ArchivedBlendsPage> {
               separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final connection = blends[index];
-                final key = _blendKey(connection);
+                final key = connection.blendId;
                 return ListTile(
                   key: ValueKey(key),
                   leading: ProfileAvatar(

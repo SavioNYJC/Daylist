@@ -1,5 +1,5 @@
+import 'package:daylist/components/app_button.dart';
 // import 'package:daylist/screens/reset_password_page.dart';
-import 'package:daylist/components/glass.dart';
 import 'package:daylist/utils/auth_redirect.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/utils/themes.dart';
@@ -10,9 +10,12 @@ import '../utils/user_facing_error.dart';
 import 'package:daylist/components/app_icon.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.notice});
+  const LoginPage({super.key, this.notice, this.onBack});
 
   final String? notice;
+
+  /// Replaces going back when this is the app's first page.
+  final VoidCallback? onBack;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -101,10 +104,7 @@ class _LoginPageState extends State<LoginPage> {
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           leading: IconButton(
-            onPressed: () {
-              var navigator = Navigator.of(context);
-              navigator.pop();
-            },
+            onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
             icon: AppIcon(Icons.chevron_left, size: 30),
           ),
         ),
@@ -145,10 +145,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                GlassButton(
-                  onPressed: _login,
-                  child: const Text('Log in'),
-                ),
+                AppButton(label: 'Log in', onPressed: _login),
 
                 SizedBox(height: 20),
                 TextButton(

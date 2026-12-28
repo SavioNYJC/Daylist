@@ -43,7 +43,25 @@ The Home screen loads accepted blends and pending invitations from `public.blend
 
 The bottom-right plus button expands to quick actions for new playlists, pending blends, and new blends. Pending blends opens a dedicated page where incoming invitations can be accepted or declined and sent invitations can be reviewed.
 
-Apply `supabase/migrations/20261124144000_blend_invitation_details.sql` in the Supabase SQL Editor to add the selected dates and description columns before using the updated invitation form. In debug builds, **Preview sample blend** opens a sample schedule without writing to Supabase or requiring a second account.
+Apply `supabase/migrations/20261124144000_blend_invitation_details.sql` in the Supabase SQL Editor to add the selected dates and description columns before using the updated invitation form. Then apply `supabase/migrations/20261223120000_multiple_blends_per_pair.sql`, which lets the same two people have several blends as long as their dates don't overlap. In debug builds, **Preview sample blend** opens a sample schedule without writing to Supabase or requiring a second account.
+
+### Database updates and tests
+
+Run the files in `supabase/migrations` in filename order. Read the note at the top of `20261223140000_delete_leftover_events.sql` first: it permanently deletes events that are no longer in any playlist.
+
+The original tables and policies (`profiles`, `events`, `playlists`, `playlist_items`, `get_playlist_time_range`) still exist only in the Supabase dashboard. Save them to this repository with (needs Docker):
+
+```powershell
+supabase login
+supabase link --project-ref <your-project-ref>
+supabase db dump -f supabase/schema.sql
+```
+
+Test the access rules on an in-memory database with:
+
+```powershell
+npx deno test --allow-all --no-lock supabase/tests
+```
 
 ### Account deletion
 
@@ -59,3 +77,12 @@ supabase functions deploy delete-account
 ```
 
 Run `supabase init` only if this repository has not already been initialized with the Supabase CLI. The function deletes the Auth user, so configure foreign keys in the ownership chain (for example, user-owned tables to `auth.users(id)`) with `ON DELETE CASCADE` if those rows should be removed too. The Edge Function logs an error and does not report success if Supabase refuses the deletion.
+
+## Landing page
+
+The website is plain HTML, CSS and JavaScript in `landing/public`, hosted on Cloudflare Pages. Publish changes with:
+
+```powershell
+cd landing
+npx wrangler pages deploy --branch main
+```

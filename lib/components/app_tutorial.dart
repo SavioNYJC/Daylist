@@ -45,10 +45,8 @@ class AppTutorialSpotlight extends StatelessWidget {
     return Showcase.withWidget(
       key: showcaseKey,
       scope: scope,
-      targetShapeBorder: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
-      targetPadding: const EdgeInsets.all(7),
+      targetBorderRadius: BorderRadius.circular(24),
+      targetPadding: const EdgeInsets.all(10),
       onTargetClick: () {},
       disposeOnTap: false,
       container: _TutorialTooltip(

@@ -16,7 +16,7 @@ import 'package:daylist/screens/now_playing_view.dart';
 import 'package:daylist/services/playlist_event_service.dart';
 import 'package:daylist/transitions/slide_up.dart';
 import 'package:daylist/transitions/hero_shuttles.dart';
-import 'package:daylist/utils/icons_list.dart';
+import 'package:daylist/utils/calendar_date.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/utils/user_facing_error.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -312,7 +312,7 @@ class _PlaylistState extends State<Playlist> {
     _setFloatingEvent(eventId, false);
 
     try {
-      await _service.removeFromPlaylist(eventId);
+      await _service.deleteEvent(eventId);
       if (!mounted) return;
       setState(() => _collapsingEventIds.add(eventId));
       await Future.delayed(const Duration(milliseconds: 300));
@@ -330,10 +330,12 @@ class _PlaylistState extends State<Playlist> {
   }
 
   Future<void> _createEvent() async {
+    final date = _playlistDate;
+    if (date == null) return; // Still loading.
     final created = await showNewEventSheet(
       context,
       playlistId: widget.playlistId,
-      initialDate: _playlistDate,
+      date: date,
       position: _service.nextPosition(_visibleEvents),
     );
     if (!mounted) return;
@@ -506,7 +508,7 @@ class _PlaylistState extends State<Playlist> {
     EventRow event, {
     required bool isEditing,
     required String nameHeroTag,
-    required String iconHeroTag,
+    String? iconHeroTag,
   }) {
     Navigator.of(context).push(
       slideUpRoute(
@@ -561,7 +563,11 @@ class _PlaylistState extends State<Playlist> {
         extendBodyBehindAppBar: true,
         backgroundColor: Theme.of(context).colorScheme.surface,
         appBar: CustomAppbar(
-          title: "Today's playlist",
+          title:
+              _playlistDate != null &&
+                  isSameCalendarDay(_playlistDate!, DateTime.now())
+              ? "Today's playlist"
+              : 'Playlist',
           subtitle: _playlistDate == null
               ? null
               : DateFormat('dd MMMM').format(_playlistDate!),
@@ -883,18 +889,11 @@ class _PlaylistState extends State<Playlist> {
         ? 'now-playing-card-surface-${widget.surfaceHeroPlaylistId ?? widget.playlistId}'
         : null;
     final card = NowPlayingCard(
-      maxWidth: MediaQuery.of(context).size.width - 36,
       eventKey: nowPlayingId ?? widget.playlistId,
       eventNameHeroTag: nowPlayingId == null || _showSurfaceHero
           ? null
           : 'now-playing-card-event-name-$nowPlayingId',
-      eventIconHeroTag: nowPlayingId == null || _showSurfaceHero
-          ? null
-          : 'now-playing-card-icon-$nowPlayingId',
       eventName: cardEvent?['event_name'] as String?,
-      eventIcon: cardEvent == null
-          ? null
-          : eventIconForCodepoint(cardEvent['icon_codepoint'] as int?),
       startTime: cardEvent?['start_time'] is String
           ? eventStart(cardEvent!)
           : null,
@@ -907,7 +906,6 @@ class _PlaylistState extends State<Playlist> {
               nowPlaying!,
               isEditing: false,
               nameHeroTag: 'now-playing-card-event-name-$nowPlayingId',
-              iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
             ),
     );
 
@@ -924,7 +922,6 @@ class _PlaylistState extends State<Playlist> {
             : const Offset(0, 0.6),
         duration: const Duration(milliseconds: 380),
         curve: Curves.easeOutCubic,
-        // New button + Now playing card share one screen copy.
         child: GlassGroup(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -941,7 +938,7 @@ class _PlaylistState extends State<Playlist> {
               ),
               const SizedBox(height: 8),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: surfaceHeroTag == null
                     ? card
                     : Hero(

@@ -1,3 +1,4 @@
+import 'package:daylist/components/app_button.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/now_playing_card.dart';
 import 'package:daylist/screens/settings_page.dart';
@@ -24,7 +25,6 @@ import 'package:daylist/screens/playlist.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/services/playlist_event_service.dart';
 import 'package:daylist/utils/calendar_date.dart';
-import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -172,6 +172,12 @@ class _HomePageState extends State<HomePage> {
         .from('playlists')
         .select()
         .eq('user_id', user.id)
+        // Past days live in the archive; a day's margin covers time zones.
+        .gte(
+          'date',
+          DateFormat('yyyy-MM-dd')
+              .format(DateTime.now().subtract(const Duration(days: 1))),
+        )
         .order('date', ascending: true);
     // Time ranges load with the list, so the section has a single spinner
     // instead of one per row.
@@ -369,7 +375,6 @@ class _HomePageState extends State<HomePage> {
     String eventId, {
     required String playlistId,
     required String nameHeroTag,
-    required String iconHeroTag,
   }) async {
     if (_activePlaylistId != playlistId ||
         !_activePlaylistEvents.any((event) => event['id'] == eventId)) {
@@ -416,7 +421,6 @@ class _HomePageState extends State<HomePage> {
           endTime: eventEnd(event),
           isEditing: false,
           eventNameHeroTag: nameHeroTag,
-          eventIconHeroTag: iconHeroTag,
         ),
       ),
     );
@@ -540,14 +544,17 @@ class _HomePageState extends State<HomePage> {
       var playlistId = _activePlaylistId;
       var events = _activePlaylistEvents;
       var completedIds = Set<String>.of(_completedEventIds);
-      if (activeEvent != null &&
+      // With nothing on right now, still reload the last playlist: its events
+      // may have been deleted.
+      final targetId = activeEvent?.playlistId ?? playlistId;
+      if (targetId != null &&
           widget.activeEventLoader == null &&
-          (forcePlaylistReload || activeEvent.playlistId != playlistId)) {
+          (forcePlaylistReload || targetId != playlistId)) {
         final loaded = await PlaylistEventService(
-          activeEvent.playlistId,
+          targetId,
           client: supabase,
         ).loadEvents();
-        playlistId = activeEvent.playlistId;
+        playlistId = targetId;
         events = loaded.events;
         completedIds = loaded.completedIds;
       }
@@ -574,7 +581,7 @@ class _HomePageState extends State<HomePage> {
     _showcaseView = ShowcaseView.register(
       scope: _tutorialScope,
       overlayColor: Colors.black,
-      overlayOpacity: 0.72,
+      overlayOpacity: 0.82,
       disableBarrierInteraction: true,
     );
     _lifecycleListener;
@@ -702,9 +709,6 @@ class _HomePageState extends State<HomePage> {
 
   String _errorMessage(Object? error) {
     if (error is BlendServiceException) return error.message;
-    if (error is PostgrestException && error.code == '23505') {
-      return 'There is already an invitation or blend with this person.';
-    }
     return userFacingError(error);
   }
 
@@ -745,7 +749,7 @@ class _HomePageState extends State<HomePage> {
       _refreshBlends();
     } on BlendServiceException catch (error) {
       if (mounted) _showMessage(error.message);
-    } on PostgrestException catch (error) {
+    } catch (error) {
       debugPrint('Sending blend invitation failed: $error');
       if (mounted) _showMessage(_errorMessage(error));
     } finally {
@@ -860,14 +864,8 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                GlassButton(
-                  height: 64,
-                  width: MediaQuery.of(context).size.width - 40,
-                  style: glassButtonStyle,
-                  child: Text(
-                    'Create',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+                AppButton(
+                  label: 'Create',
                   onPressed: () async {
                     final navigator = Navigator.of(context);
                     final user = supabase.auth.currentUser;
@@ -920,20 +918,15 @@ class _HomePageState extends State<HomePage> {
                       if (!context.mounted) return;
                       _refreshPlaylists();
                       navigator.pop(playlist);
-                    } on PostgrestException catch (error) {
-                      if (!context.mounted) return;
-                      showAppSnackBar(
-                        context,
-                        error.code == '23505'
-                            ? 'You already have a playlist for that day.'
-                            : userFacingError(error),
-                      );
-                      return;
                     } catch (error) {
                       debugPrint('Creating playlist failed: $error');
                       if (!context.mounted) return;
-                      showAppSnackBar(context, userFacingError(error));
-                      return;
+                      showAppSnackBar(
+                        context,
+                        error is PostgrestException && error.code == '23505'
+                            ? 'You already have a playlist for that day.'
+                            : userFacingError(error),
+                      );
                     }
                   },
                 ),
@@ -998,7 +991,9 @@ class _HomePageState extends State<HomePage> {
       if (undone) return;
       try {
         await _archiveService.deletePlaylist(playlistId);
-        if (mounted) unawaited(_refreshActiveEvent());
+        if (mounted) {
+          unawaited(_refreshActiveEvent(forcePlaylistReload: true));
+        }
       } catch (error) {
         debugPrint('Deleting playlist failed: $error');
         _restorePlaylist(playlistId);
@@ -1023,21 +1018,11 @@ class _HomePageState extends State<HomePage> {
     final surfaceHeroActive =
         eventPlaylistId != null && _surfaceHeroPlaylistId == eventPlaylistId;
     final card = NowPlayingCard(
-      maxWidth: MediaQuery.of(context).size.width - 36,
       eventKey: nowPlayingId ?? fallbackEvent?.playlistId ?? eventPlaylistId,
       eventNameHeroTag: nowPlayingId == null || surfaceHeroActive
           ? null
           : 'now-playing-card-event-name-$nowPlayingId',
-      eventIconHeroTag: nowPlayingId == null || surfaceHeroActive
-          ? null
-          : 'now-playing-card-icon-$nowPlayingId',
       eventName: nowPlaying?['event_name'] as String? ?? fallbackEvent?.name,
-      eventIcon: fallbackEvent?.isCompleted == true
-          ? Icons.check
-          : eventIconForCodepoint(
-              nowPlaying?['icon_codepoint'] as int? ??
-                  fallbackEvent?.iconCodepoint,
-            ),
       startTime: nowPlaying == null
           ? fallbackEvent?.startTime
           : eventStart(nowPlaying),
@@ -1053,14 +1038,12 @@ class _HomePageState extends State<HomePage> {
                     nowPlayingId!,
                     playlistId: eventPlaylistId,
                     nameHeroTag: 'now-playing-card-event-name-$nowPlayingId',
-                    iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
                   )
           : fallbackEvent != null && fallbackEvent.eventId != null
           ? () => _openNowPlaying(
               fallbackEvent.eventId!,
               playlistId: fallbackEvent.playlistId,
               nameHeroTag: 'now-playing-card-event-name-$nowPlayingId',
-              iconHeroTag: 'now-playing-card-icon-$nowPlayingId',
             )
           : fallbackEvent != null
           ? () => _openPlaylist(fallbackEvent.playlistId)
@@ -1200,7 +1183,6 @@ class _HomePageState extends State<HomePage> {
                 left: 0,
                 right: 0,
                 bottom: tabBarInset,
-                // + button and Now playing card share one screen copy.
                 child: GlassGroup(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -1227,7 +1209,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                       const SizedBox(height: 8),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: _buildNowPlayingCard(),
                       ),
                       const SizedBox(height: 12),
@@ -1381,7 +1363,7 @@ class _HomePageState extends State<HomePage> {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
+          return Center(child: Text(userFacingError(snapshot.error)));
         }
 
         final playlists = snapshot.data ?? ["Error"];
@@ -1564,12 +1546,15 @@ class _HomePageState extends State<HomePage> {
                 if (index > 0) const SizedBox(height: 8),
                 AcceptedBlendCard(
                   connection: connection,
-                  onTap: () {
-                    Navigator.of(context).push(
+                  onTap: () async {
+                    await Navigator.of(context).push(
                       CupertinoPageRoute<void>(
                         builder: (_) => BlendPage(connection: connection),
                       ),
                     );
+                    // It may have been deleted there.
+                    await routeTransitionsSettled();
+                    if (mounted) _refreshBlends();
                   },
                 ),
               ],

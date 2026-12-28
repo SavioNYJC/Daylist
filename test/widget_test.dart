@@ -268,7 +268,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Edit event details'));
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNWidgets(6));
+    expect(find.byType(TextField), findsNWidgets(5));
     await tester.enterText(
       find.byKey(const ValueKey('event-title-field')),
       'Updated exercise',
@@ -292,7 +292,7 @@ void main() {
   ) async {
     var previousTapped = false;
     var nextTapped = false;
-    var cardTapped = false;
+    var opened = 0;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -303,20 +303,94 @@ void main() {
             endTime: DateTime(2026, 11, 28, 9, 30),
             onPrevious: () => previousTapped = true,
             onNext: () => nextTapped = true,
-            onTap: () => cardTapped = true,
+            onTap: () => opened++,
           ),
         ),
       ),
     );
 
     expect(find.text('Travel to school'), findsOneWidget);
-    await tester.tap(find.text('Now playing'));
+    expect(find.text('0845 – 0930'), findsOneWidget);
+    final card = tester.getRect(find.byType(NowPlayingCard));
+    final bar = tester.getRect(find.byType(LinearProgressIndicator));
+    expect(card.width, 460);
+    expect(bar.width, card.width);
+    expect(bar.bottom, card.bottom);
+    expect(
+      tester.getCenter(find.byIcon(Icons.play_arrow)).dx,
+      greaterThan(tester.getTopRight(find.text('Travel to school')).dx),
+    );
+    await tester.tap(find.text('Travel to school'));
+    expect(opened, 1);
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    expect(opened, 2);
     await tester.tap(find.byTooltip('Previous playlist item'));
     await tester.tap(find.byTooltip('Next playlist item'));
 
     expect(previousTapped, isTrue);
     expect(nextTapped, isTrue);
-    expect(cardTapped, isTrue);
+    expect(opened, 2);
+  });
+
+  testWidgets('large text gets the card width above the controls', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: darkAppTheme,
+        home: Scaffold(
+          body: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: SizedBox(
+              width: 288,
+              child: NowPlayingCard(
+                eventName: 'Travel to school',
+                startTime: DateTime(2026, 11, 28, 8, 45),
+                endTime: DateTime(2026, 11, 28, 9, 30),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final time = tester.getRect(find.text('0845 – 0930'));
+    final play = tester.getRect(find.byIcon(Icons.play_arrow));
+    expect(play.top, greaterThan(time.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('compact progress tracks the selected event and ticks', (
+    WidgetTester tester,
+  ) async {
+    final start = DateTime(2026, 12, 27, 9);
+    var now = start.add(const Duration(seconds: 30));
+    DateTime clock() => now;
+    Future<void> showEvent(DateTime from) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EventProgressIndicator(
+            startTime: from,
+            endTime: from.add(const Duration(minutes: 2)),
+            compact: true,
+            clock: clock,
+          ),
+        ),
+      ),
+    );
+    final track = find.byType(LinearProgressIndicator);
+    double? progress() => tester.widget<LinearProgressIndicator>(track).value;
+
+    await showEvent(start);
+    expect(tester.getSize(track).height, 4);
+    expect(progress(), 0.25);
+    now = now.add(const Duration(seconds: 30));
+    await tester.pump(const Duration(seconds: 30));
+    expect(progress(), 0.5);
+    await showEvent(start.add(const Duration(hours: 1)));
+    expect(progress(), 0);
+    await showEvent(start.subtract(const Duration(hours: 1)));
+    expect(progress(), 1);
   });
 
   testWidgets('now playing card shows when no event is active', (
@@ -327,6 +401,8 @@ void main() {
     );
 
     expect(find.text('No events active'), findsOneWidget);
+    final play = find.widgetWithIcon(IconButton, Icons.play_arrow);
+    expect(tester.widget<IconButton>(play).onPressed, isNull);
   });
 
   testWidgets('home now playing card displays the scheduled active event', (
@@ -508,6 +584,7 @@ void main() {
   test('blends are archived only after all selected dates pass', () {
     final today = DateTime(2026, 12, 5);
     BlendConnection withDates(List<DateTime> dates) => BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',
@@ -578,6 +655,7 @@ void main() {
     WidgetTester tester,
   ) async {
     const connection = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',
@@ -645,6 +723,7 @@ void main() {
     WidgetTester tester,
   ) async {
     const connection = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',
@@ -720,6 +799,7 @@ void main() {
   ) async {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     final pastBlend = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',
@@ -770,6 +850,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final invitation = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'inviter-id',
       user2Id: 'current-user',
       otherUserId: 'inviter-id',
@@ -816,6 +897,7 @@ void main() {
   ) async {
     var responded = false;
     final invitation = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'inviter-id',
       user2Id: 'current-user',
       otherUserId: 'inviter-id',
@@ -854,6 +936,7 @@ void main() {
   ) async {
     var deleted = false;
     final invitation = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'invitee-id',
       otherUserId: 'invitee-id',
@@ -890,6 +973,7 @@ void main() {
   ) async {
     var deleted = false;
     final invitation = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'inviter-id',
       user2Id: 'current-user',
       otherUserId: 'inviter-id',
@@ -1214,6 +1298,7 @@ void main() {
   ) async {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     final blend = BlendConnection(
+      blendId: 'blend-id',
       user1Id: 'current-user',
       user2Id: 'friend-user',
       otherUserId: 'friend-user',

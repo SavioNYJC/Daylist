@@ -50,8 +50,8 @@ void main() {
 
     expect(
       userFacingError(error),
-      'The Blend database update is missing. Run the blend invitation SQL '
-      'migration in Supabase, then try again.',
+      'The Blend database update is missing. Run the latest Supabase '
+      'migration, then try again.',
     );
   });
 

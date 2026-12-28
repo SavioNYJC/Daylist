@@ -1,7 +1,7 @@
+import 'package:daylist/components/app_button.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:daylist/components/multi_date_picker.dart';
 import 'package:daylist/components/profile_avatar.dart';
-import 'package:daylist/components/glass.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:daylist/components/app_icon.dart';
@@ -401,16 +401,7 @@ class _CreateBlendDialogState extends State<CreateBlendDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              GlassButton(
-                height: 64,
-                width: double.infinity,
-                style: glassButtonStyle,
-                onPressed: _submit,
-                child: const Text(
-                  'Create',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
+              AppButton(label: 'Create', onPressed: _submit),
             ],
           ),
         ),
