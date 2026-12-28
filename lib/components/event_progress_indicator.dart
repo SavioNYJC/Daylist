@@ -90,7 +90,7 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
             _formatTime(widget.startTime),
             style: TextStyle(
               color: colorScheme.onSurface,
-              fontSize: AppFontSize.small,
+              fontSize: AppFontSize.small * 0.85,
             ),
           ),
           const SizedBox(width: 8),
@@ -133,7 +133,7 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: colorScheme.onSurfaceVariant,
-                            fontSize: AppFontSize.small,
+                            fontSize: AppFontSize.small * 0.85,
                           ),
                         ),
                       ),
@@ -148,7 +148,7 @@ class _EventProgressIndicatorState extends State<EventProgressIndicator> {
             _formatTime(widget.endTime),
             style: TextStyle(
               color: colorScheme.onSurface,
-              fontSize: AppFontSize.small,
+              fontSize: AppFontSize.small * 0.85,
             ),
           ),
         ],

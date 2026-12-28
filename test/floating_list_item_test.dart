@@ -1,10 +1,52 @@
 import 'package:daylist/components/floating_list_item.dart';
+import 'package:daylist/components/playlist_event_tile.dart';
 import 'package:daylist/screens/now_playing_view.dart';
 import 'package:daylist/transitions/slide_up.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('long-press menu left-aligns a fallback for missing notes', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlaylistEventTile(
+            event: {
+              'id': 'study',
+              'event_name': 'Study',
+              'description': '  ',
+              'icon_codepoint': Icons.event.codePoint,
+              'start_time': '2026-12-06T09:00:00Z',
+              'end_time': '2026-12-06T10:00:00Z',
+            },
+            index: 0,
+            floatingItemKey: GlobalKey<FloatingListItemState>(),
+            isEditingOrder: false,
+            isCompleted: false,
+            isOverdue: false,
+            onToggleCompletion: () {},
+            onOpen: ({
+              required isEditing,
+              required nameHeroTag,
+              required iconHeroTag,
+            }) {},
+            onDelete: () {},
+            onFloatingChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.longPress(find.text('Study'));
+    await tester.pumpAndSettle();
+
+    final notes = find.text('No notes for this event');
+    expect(notes, findsOneWidget);
+    expect(tester.widget<Text>(notes).textAlign, TextAlign.left);
+  });
+
   testWidgets(
     'edit fades the floating card while its Hero flies to the route',
     (WidgetTester tester) async {

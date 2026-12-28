@@ -86,7 +86,7 @@ class PlaylistEventTile extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(8),
             child: Material(
               color: Colors.transparent,
               child: ListTile(
@@ -115,14 +115,15 @@ class PlaylistEventTile extends StatelessWidget {
                             const SizedBox(height: 4),
                             Row(
                               children: [
-                                AppIcon(Icons.location_on, size: 30),
+                                AppIcon(Icons.location_on, size: 24),
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
                                     location,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          fontSize: AppFontSize.small * 0.85,
+                                        ),
                                   ),
                                 ),
                               ],
@@ -156,7 +157,7 @@ class PlaylistEventTile extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(8),
             child: Material(
               color: Colors.transparent,
               child: ListTile(
@@ -233,9 +234,10 @@ class PlaylistEventTile extends StatelessWidget {
     return GlassLens(
       style: opaqueCardStyleFor(context),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: IntrinsicWidth(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -245,10 +247,10 @@ class PlaylistEventTile extends StatelessWidget {
                     onPressed: onToggleCompletion,
                     icon: AppIcon(
                       isCompleted ? Icons.refresh : Icons.check_outlined,
-                      size: 34,
+                      size: 28,
                     ),
                   ),
-                  const SizedBox(width: 20),
+                  const SizedBox(width: 16),
                   IconButton(
                     tooltip: 'Edit event',
                     onPressed: () {
@@ -259,34 +261,39 @@ class PlaylistEventTile extends StatelessWidget {
                         iconHeroTag: 'floating-playlist-event-icon-$_id',
                       );
                     },
-                    icon: AppIcon(Icons.edit, size: 30),
+                    icon: AppIcon(Icons.edit, size: 25),
                   ),
-                  const SizedBox(width: 20),
+                  const SizedBox(width: 16),
                   IconButton(
                     tooltip: 'Delete event',
                     onPressed: onDelete,
                     icon: AppIcon(
                       Icons.delete,
-                      size: 30,
+                      size: 25,
                       color: const Color(0xffff3b30),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Divider(
                 thickness: 1,
                 color: Theme.of(context).colorScheme.outlineVariant,
               ),
-              if (description != null) ...[
-                const SizedBox(height: 8),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.5,
-                  ),
-                  child: Text(description),
+              const SizedBox(height: 4),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.5,
                 ),
-              ],
+                child: Text(
+                  description == null || description.trim().isEmpty
+                      ? 'No notes for this event'
+                      : description,
+                  textAlign: TextAlign.left,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(fontSize: AppFontSize.body * 0.85),
+                ),
+              ),
             ],
           ),
         ),
@@ -328,8 +335,10 @@ class _AnimatedTime extends StatelessWidget {
           time,
           key: key,
           // Fixed-width digits stop the row jittering as times change.
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontSize: AppFontSize.body * 0.85,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ),
     );
