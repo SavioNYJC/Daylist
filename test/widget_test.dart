@@ -400,7 +400,8 @@ void main() {
       MaterialApp(home: Scaffold(body: NowPlayingCard(eventName: null))),
     );
 
-    expect(find.text('No events active'), findsOneWidget);
+    expect(find.text('No event'), findsOneWidget);
+    expect(find.text('Now playing'), findsNothing);
     final play = find.widgetWithIcon(IconButton, Icons.play_arrow);
     expect(tester.widget<IconButton>(play).onPressed, isNull);
   });
@@ -420,8 +421,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Now playing'), findsOneWidget);
+    expect(find.text('Now playing'), findsNothing);
     expect(find.text('Travel to school'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('Travel to school')).style?.fontWeight,
+      FontWeight.bold,
+    );
   });
 
   testWidgets('home now playing card notes when no events are active', (
@@ -432,7 +437,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No events active'), findsOneWidget);
+    expect(find.text('No event'), findsOneWidget);
   });
 
   testWidgets('home now playing card sits above the tab bar', (

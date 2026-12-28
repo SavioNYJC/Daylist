@@ -33,12 +33,13 @@ class NowPlayingCard extends StatelessWidget {
     final hasTimes = startTime != null && endTime != null;
     final time = DateFormat('HHmm');
     final title = Text(
-      eventName ?? 'Now playing',
+      eventName ?? 'No event',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: theme.textTheme.titleMedium?.copyWith(
         height: 1.25,
         color: colors.onSurface,
+        fontWeight: FontWeight.bold,
       ),
     );
 
@@ -64,22 +65,20 @@ class NowPlayingCard extends StatelessWidget {
             )
           else
             title,
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              hasTimes
-                  ? '${time.format(startTime!)} – ${time.format(endTime!)}'
-                  : eventName == null
-                  ? 'No events active'
-                  : 'Now playing',
-              maxLines: 1,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-                height: 1.25,
-                fontFeatures: const [FontFeature.tabularFigures()],
+          if (hasTimes)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${time.format(startTime!)} – ${time.format(endTime!)}',
+                maxLines: 1,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontSize: AppFontSize.body * 0.85,
+                  height: 1.25,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -89,6 +88,7 @@ class NowPlayingCard extends StatelessWidget {
         IconButton(
           tooltip: 'Previous playlist item',
           onPressed: onPrevious,
+          style: IconButton.styleFrom(iconSize: 20),
           icon: const Icon(Icons.skip_previous),
         ),
         IconButton.filled(
@@ -100,6 +100,7 @@ class NowPlayingCard extends StatelessWidget {
         IconButton(
           tooltip: 'Next playlist item',
           onPressed: onNext,
+          style: IconButton.styleFrom(iconSize: 20),
           icon: const Icon(Icons.skip_next),
         ),
       ],
@@ -137,7 +138,7 @@ class NowPlayingCard extends StatelessWidget {
                       MediaQuery.textScalerOf(context).scale(AppFontSize.body) *
                           7) {
                     return Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -149,7 +150,7 @@ class NowPlayingCard extends StatelessWidget {
                     );
                   }
                   return Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 8, 6),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 4, 2),
                     child: Row(
                       children: [
                         Expanded(child: labels),
