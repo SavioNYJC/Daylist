@@ -45,6 +45,13 @@ void main() {
     final notes = find.text('No notes for this event');
     expect(notes, findsOneWidget);
     expect(tester.widget<Text>(notes).textAlign, TextAlign.left);
+    expect(
+      tester.getCenter(notes).dx,
+      closeTo(
+        tester.getCenter(find.byKey(const ValueKey('event-notes-divider'))).dx,
+        5,
+      ),
+    );
   });
 
   testWidgets(

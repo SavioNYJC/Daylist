@@ -277,21 +277,27 @@ class PlaylistEventTile extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Divider(
+                key: const ValueKey('event-notes-divider'),
                 thickness: 1,
                 color: Theme.of(context).colorScheme.outlineVariant,
               ),
               const SizedBox(height: 4),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width * 0.5,
-                ),
-                child: Text(
-                  description == null || description.trim().isEmpty
-                      ? 'No notes for this event'
-                      : description,
-                  textAlign: TextAlign.left,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(fontSize: AppFontSize.body * 0.85),
+              Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Text(
+                      description == null || description.trim().isEmpty
+                          ? 'No notes for this event'
+                          : description,
+                      textAlign: TextAlign.left,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(fontSize: AppFontSize.body * 0.85),
+                    ),
+                  ),
                 ),
               ),
             ],
