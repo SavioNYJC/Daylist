@@ -8,6 +8,7 @@ import 'package:daylist/screens/home_page.dart';
 import 'package:daylist/screens/reset_password_page.dart';
 import 'package:daylist/screens/welcome_page.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
+import 'package:daylist/utils/appearance_preferences.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -140,6 +141,7 @@ Future<void> main() async {
   }, onError: (Object error) => debugPrint('Auth update failed: $error'));
 
   await loadAppThemePreference();
+  await loadAppearancePreferences();
   runApp(const MyApp());
 }
 
@@ -164,8 +166,18 @@ class MyApp extends StatelessWidget {
       theme: appTheme,
       builder: (context, child) => ValueListenableBuilder<bool>(
         valueListenable: isDarkModeEnabled,
-        builder: (context, isDarkMode, _) =>
-            Theme(data: isDarkMode ? darkAppTheme : appTheme, child: child!),
+        builder: (context, isDarkMode, _) => ValueListenableBuilder<Color?>(
+          valueListenable: paletteAccent,
+          builder: (context, accent, _) => Theme(
+            data: accent == null
+                ? (isDarkMode ? darkAppTheme : appTheme)
+                : createAppTheme(
+                    isDarkMode ? Brightness.dark : Brightness.light,
+                    seedColor: accent,
+                  ),
+            child: child!,
+          ),
+        ),
       ),
       home:
           home ??

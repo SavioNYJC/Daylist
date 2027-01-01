@@ -26,6 +26,7 @@ import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/services/playlist_event_service.dart';
 import 'package:daylist/utils/calendar_date.dart';
 import 'package:daylist/utils/themes.dart';
+import 'package:daylist/utils/appearance_preferences.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -1153,73 +1154,80 @@ class _HomePageState extends State<HomePage> {
         noBackButton: true,
         bigTitle: true,
         translucent: true,
+        section: AppearanceSections.myPlaylists,
       ),
-      body: Builder(
-        builder: (context) {
-          final tabBarInset = MediaQuery.paddingOf(context).bottom;
-          return Stack(
-            children: [
-              ScrollConfiguration(
-                behavior: const MaterialScrollBehavior().copyWith(
-                  overscroll: false,
-                ),
-                child: CenteredRefreshIndicator(
-                  onRefresh: _refreshAll,
-                  child: ListView(
-                    // Always scrollable so pull-to-refresh works on short
-                    // content.
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      217,
-                      20,
-                      200 + tabBarInset,
+      body: SectionAppearance(
+        section: AppearanceSections.myPlaylists,
+        child: Builder(
+          builder: (context) {
+            final tabBarInset = MediaQuery.paddingOf(context).bottom;
+            return Stack(
+              children: [
+                ScrollConfiguration(
+                  behavior: const MaterialScrollBehavior().copyWith(
+                    overscroll: false,
+                  ),
+                  child: CenteredRefreshIndicator(
+                    onRefresh: _refreshAll,
+                    child: ListView(
+                      // Always scrollable so pull-to-refresh works on short
+                      // content.
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        217,
+                        20,
+                        200 + tabBarInset,
+                      ),
+                      children: [_buildPlaylistList()],
                     ),
-                    children: [_buildPlaylistList()],
                   ),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: tabBarInset,
-                child: GlassGroup(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 10, bottom: 10),
-                          child: _buildAddButton(
-                            key: const ValueKey('new-playlist-action'),
-                            tooltip: 'New playlist',
-                            onPressed: () => unawaited(_openNewPlaylist()),
-                            showcaseKey: _playlistCreateTutorialKey,
-                            tutorialStep: 1,
-                            tutorialDescription:
-                                'A playlist is a plan for one day. Tap +, '
-                                'name it and choose a date, then add timed '
-                                'events. Each day can have one playlist.',
-                            tutorialNext: () => unawaited(
-                              _advanceTutorial(_playlistCreateTutorialKey),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: tabBarInset,
+                  child: GlassGroup(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              right: 10,
+                              bottom: 10,
+                            ),
+                            child: _buildAddButton(
+                              key: const ValueKey('new-playlist-action'),
+                              tooltip: 'New playlist',
+                              onPressed: () => unawaited(_openNewPlaylist()),
+                              showcaseKey: _playlistCreateTutorialKey,
+                              tutorialStep: 1,
+                              tutorialDescription:
+                                  'A playlist is a plan for one day. Tap +, '
+                                  'name it and choose a date, then add timed '
+                                  'events. Each day can have one playlist.',
+                              tutorialNext: () => unawaited(
+                                _advanceTutorial(_playlistCreateTutorialKey),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _buildNowPlayingCard(),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildNowPlayingCard(),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -1235,58 +1243,62 @@ class _HomePageState extends State<HomePage> {
         bigTitle: true,
         translucent: true,
         action: _buildPendingBlendsButton(),
+        section: AppearanceSections.blends,
       ),
-      body: Builder(
-        builder: (context) {
-          final tabBarInset = MediaQuery.paddingOf(context).bottom;
-          return Stack(
-            children: [
-              ScrollConfiguration(
-                behavior: const MaterialScrollBehavior().copyWith(
-                  overscroll: false,
-                ),
-                child: CenteredRefreshIndicator(
-                  onRefresh: () async {
-                    _refreshBlends();
-                    await _blendFuture.then<Object?>(
-                      (value) => value,
-                      onError: (_) => null,
-                    );
-                  },
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      217,
-                      20,
-                      100 + tabBarInset,
+      body: SectionAppearance(
+        section: AppearanceSections.blends,
+        child: Builder(
+          builder: (context) {
+            final tabBarInset = MediaQuery.paddingOf(context).bottom;
+            return Stack(
+              children: [
+                ScrollConfiguration(
+                  behavior: const MaterialScrollBehavior().copyWith(
+                    overscroll: false,
+                  ),
+                  child: CenteredRefreshIndicator(
+                    onRefresh: () async {
+                      _refreshBlends();
+                      await _blendFuture.then<Object?>(
+                        (value) => value,
+                        onError: (_) => null,
+                      );
+                    },
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        217,
+                        20,
+                        100 + tabBarInset,
+                      ),
+                      children: [_buildBlendContent()],
                     ),
-                    children: [_buildBlendContent()],
                   ),
                 ),
-              ),
-              Positioned(
-                right: 10,
-                bottom: tabBarInset + 10,
-                child: _buildAddButton(
-                  key: const ValueKey('new-blend-action'),
-                  tooltip: 'New blend',
-                  onPressed: _isInviting ? null : _inviteBlend,
-                  busy: _isInviting,
-                  showcaseKey: _blendCreateTutorialKey,
-                  tutorialStep: 3,
-                  tutorialDescription:
-                      'Tap +, enter your friend’s username, choose up to 7 '
-                      'dates and add an optional description. Create sends a '
-                      'real invitation they must accept. Next, you’ll make a '
-                      'new playlist and practice with it.',
-                  tutorialNext: _beginRequiredPlaylistCreation,
-                  tutorialNextLabel: 'Create my playlist',
+                Positioned(
+                  right: 10,
+                  bottom: tabBarInset + 10,
+                  child: _buildAddButton(
+                    key: const ValueKey('new-blend-action'),
+                    tooltip: 'New blend',
+                    onPressed: _isInviting ? null : _inviteBlend,
+                    busy: _isInviting,
+                    showcaseKey: _blendCreateTutorialKey,
+                    tutorialStep: 3,
+                    tutorialDescription:
+                        'Tap +, enter your friend’s username, choose up to 7 '
+                        'dates and add an optional description. Create sends a '
+                        'real invitation they must accept. Next, you’ll make a '
+                        'new playlist and practice with it.',
+                    tutorialNext: _beginRequiredPlaylistCreation,
+                    tutorialNextLabel: 'Create my playlist',
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -1339,14 +1351,26 @@ class _HomePageState extends State<HomePage> {
       future: _blendFuture,
       builder: (context, snapshot) {
         final count = snapshot.data?.incoming.length ?? 0;
-        return IconButton(
-          key: const ValueKey('pending-blends-action'),
-          tooltip: 'Pending blends',
-          onPressed: _openPendingBlends,
-          icon: Badge(
-            isLabelVisible: count > 0,
-            label: Text('$count'),
-            child: const AppIcon(Icons.notifications_none, size: 28),
+        return Container(
+          width: 56,
+          height: 56,
+          decoration: const BoxDecoration(
+            color: Color(0xFF4A4F5C),
+            shape: BoxShape.circle,
+          ),
+          child: IconButton(
+            key: const ValueKey('pending-blends-action'),
+            tooltip: 'Pending blends',
+            onPressed: _openPendingBlends,
+            icon: Badge(
+              isLabelVisible: count > 0,
+              label: Text('$count'),
+              child: const AppIcon(
+                Icons.notifications_none,
+                size: 28,
+                color: Colors.white,
+              ),
+            ),
           ),
         );
       },

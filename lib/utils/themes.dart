@@ -1,13 +1,13 @@
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
-ThemeData _createAppTheme(Brightness brightness) {
+ThemeData createAppTheme(Brightness brightness, {Color? seedColor}) {
   final isDark = brightness == Brightness.dark;
   final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF8476A7),
+      seedColor: seedColor ?? const Color(0xFF8476A7),
       brightness: brightness,
     ),
     fontFamily: 'DM Sans',
@@ -94,8 +94,8 @@ abstract final class AppFontSize {
   static const double display = 40;
 }
 
-final appTheme = _createAppTheme(Brightness.light);
-final darkAppTheme = _createAppTheme(Brightness.dark);
+final appTheme = createAppTheme(Brightness.light);
+final darkAppTheme = createAppTheme(Brightness.dark);
 
 const daylistPastelBlue = Color(0xFFD1DBFA);
 const daylistDarkBlue = Color(0xFF404B6C);
