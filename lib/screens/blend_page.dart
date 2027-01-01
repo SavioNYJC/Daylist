@@ -5,6 +5,7 @@ import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/services/blend_service.dart';
 import 'package:daylist/utils/icons_list.dart';
 import 'package:daylist/utils/themes.dart';
+import 'package:daylist/utils/appearance_preferences.dart';
 import 'package:daylist/utils/user_facing_error.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -106,12 +107,16 @@ class _BlendPageState extends State<BlendPage> {
       // No text fields here: don't re-lay out the page while a sheet's
       // keyboard slides in over it.
       resizeToAvoidBottomInset: false,
+      backgroundColor: hasActiveCustomBackground()
+          ? Colors.transparent
+          : Theme.of(context).colorScheme.surface,
       appBar: CustomAppbar(
         title: 'You + ${widget.connection.otherUsername}',
         caption: widget.connection.description?.trim().isNotEmpty == true
             ? widget.connection.description!.trim()
             : null,
         useLiquidGlassBackButton: false,
+        section: AppearanceSections.blendEvent,
         action: GlassLens(
           child: IconButton(
             tooltip: 'Delete Blend',
@@ -128,79 +133,84 @@ class _BlendPageState extends State<BlendPage> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: ScrollConfiguration(
-          behavior: const MaterialScrollBehavior().copyWith(overscroll: false),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-            children: [
-              if (_availableDays.length > 1) ...[
-                SizedBox(
-                  height: 68,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _availableDays.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final availableDay = _availableDays[index];
-                      return _DayChip(
-                        day: availableDay,
-                        isToday: _isSameDay(availableDay, DateTime.now()),
-                        selected: _isSameDay(availableDay, _selectedDay),
-                        onTap: () => _selectDay(availableDay),
-                      );
-                    },
+      body: SectionAppearance(
+        section: AppearanceSections.blendEvent,
+        child: SafeArea(
+          child: ScrollConfiguration(
+            behavior: const MaterialScrollBehavior().copyWith(
+              overscroll: false,
+            ),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              children: [
+                if (_availableDays.length > 1) ...[
+                  SizedBox(
+                    height: 68,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _availableDays.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (context, index) {
+                        final availableDay = _availableDays[index];
+                        return _DayChip(
+                          day: availableDay,
+                          isToday: _isSameDay(availableDay, DateTime.now()),
+                          selected: _isSameDay(availableDay, _selectedDay),
+                          onTap: () => _selectDay(availableDay),
+                        );
+                      },
+                    ),
                   ),
+                  const SizedBox(height: 20),
+                ],
+                _DayHeading(
+                  day: _selectedDay,
+                  isToday: _isSameDay(_selectedDay, DateTime.now()),
                 ),
-                const SizedBox(height: 20),
-              ],
-              _DayHeading(
-                day: _selectedDay,
-                isToday: _isSameDay(_selectedDay, DateTime.now()),
-              ),
-              const SizedBox(height: 16),
-              // Only the schedule reloads when switching days; the header stays.
-              FutureBuilder<BlendDayData>(
-                future: _day,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 48),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-                  if (snapshot.hasError) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 32),
-                      child: Text(
-                        _errorMessage(snapshot.error),
-                        textAlign: TextAlign.center,
-                      ),
-                    );
-                  }
+                const SizedBox(height: 16),
+                // Only the schedule reloads when switching days; the header stays.
+                FutureBuilder<BlendDayData>(
+                  future: _day,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 48),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 32),
+                        child: Text(
+                          _errorMessage(snapshot.error),
+                          textAlign: TextAlign.center,
+                        ),
+                      );
+                    }
 
-                  final day = snapshot.data!;
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: _ScheduleColumn(
-                          title: 'Your day',
-                          events: day.myEvents,
+                    final day = snapshot.data!;
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _ScheduleColumn(
+                            title: 'Your day',
+                            events: day.myEvents,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ScheduleColumn(
-                          title: "${widget.connection.otherUsername}'s day",
-                          events: day.otherEvents,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ScheduleColumn(
+                            title: "${widget.connection.otherUsername}'s day",
+                            events: day.otherEvents,
+                          ),
                         ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -383,7 +393,7 @@ class _ScheduleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final titleColor = muted ? colors.onSurfaceVariant : colors.onSurface;
-    return GlassLens(
+    final card = GlassLens(
       style: Theme.of(context).brightness == Brightness.dark
           ? opaqueCardStyleFor(context)
           : glassCardStyle,
@@ -421,6 +431,10 @@ class _ScheduleCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return ValueListenableBuilder<double>(
+      valueListenable: eventCardOpacity,
+      builder: (context, opacity, _) => Opacity(opacity: opacity, child: card),
     );
   }
 }

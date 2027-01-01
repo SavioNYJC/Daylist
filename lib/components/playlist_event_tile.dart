@@ -1,4 +1,5 @@
 import 'package:daylist/components/glass.dart';
+import 'package:daylist/utils/appearance_preferences.dart';
 import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/event_completion_icon.dart';
 import 'package:daylist/components/event_progress_indicator.dart';
@@ -68,163 +69,169 @@ class PlaylistEventTile extends StatelessWidget {
     final nameStyle = Theme.of(context).textTheme.headlineSmall!
         .apply(fontSizeDelta: -1);
 
-    return FloatingListItem(
-      key: floatingItemKey,
-      enabled: !isEditingOrder,
-      onFloatingChanged: onFloatingChanged,
-      bottomMenu: _buildMenu(context),
-      floatingChild: Stack(
-        children: [
-          Positioned.fill(
-            child: GlassLens(
-              style: opaqueCardStyleFor(context),
+    return ValueListenableBuilder<double>(
+      valueListenable: eventCardOpacity,
+      builder: (context, cardOpacity, _) => FloatingListItem(
+        key: floatingItemKey,
+        enabled: !isEditingOrder,
+        onFloatingChanged: onFloatingChanged,
+        bottomMenu: _buildMenu(context),
+        floatingChild: Stack(
+          children: [
+            Positioned.fill(
+              child: GlassLens(
+                style: opaqueCardStyleFor(context),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 350),
+                  color: statusColor.withValues(alpha: cardOpacity),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  title: Row(
+                    children: [
+                      Hero(
+                        createRectTween: linearRectTween,
+                        tag: 'floating-playlist-event-icon-$_id',
+                        flightShuttleBuilder: scalingHeroShuttle(),
+                        child: AppIcon(icon, size: 26),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Hero(
+                              createRectTween: linearRectTween,
+                              tag: 'floating-playlist-event-name-$_id',
+                              flightShuttleBuilder: scalingHeroShuttle(
+                                alignment: Alignment.centerLeft,
+                              ),
+                              child: Text(_name, style: nameStyle),
+                            ),
+                            if (event['location']
+                                case final String location) ...[
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  AppIcon(Icons.location_on, size: 24),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      location,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            fontSize: AppFontSize.small * 0.85,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  subtitle: EventProgressIndicator(
+                    startTime: startTime,
+                    endTime: endTime,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 350),
-                color: statusColor,
-                child: const SizedBox.expand(),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Material(
-              color: Colors.transparent,
-              child: ListTile(
-                title: Row(
-                  children: [
-                    Hero(
-                      createRectTween: linearRectTween,
-                      tag: 'floating-playlist-event-icon-$_id',
-                      flightShuttleBuilder: scalingHeroShuttle(),
-                      child: AppIcon(icon, size: 26),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Hero(
-                            createRectTween: linearRectTween,
-                            tag: 'floating-playlist-event-name-$_id',
-                            flightShuttleBuilder: scalingHeroShuttle(
-                              alignment: Alignment.centerLeft,
-                            ),
-                            child: Text(_name, style: nameStyle),
-                          ),
-                          if (event['location'] case final String location) ...[
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                AppIcon(Icons.location_on, size: 24),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    location,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          fontSize: AppFontSize.small * 0.85,
-                                        ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                subtitle: EventProgressIndicator(
-                  startTime: startTime,
-                  endTime: endTime,
+                curve: Curves.easeOut,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: statusColor.withValues(alpha: cardOpacity),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 350),
-              curve: Curves.easeOut,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                color: statusColor,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Material(
-              color: Colors.transparent,
-              child: ListTile(
-                onTap: isEditingOrder
-                    ? null
-                    : () => onOpen(
-                        isEditing: false,
-                        nameHeroTag: 'playlist-event-name-$_id',
-                        iconHeroTag: 'playlist-event-icon-$_id',
-                      ),
-                title: Hero(
-                  createRectTween: linearRectTween,
-                  tag: 'playlist-event-name-$_id',
-                  flightShuttleBuilder: scalingHeroShuttle(
-                    alignment: Alignment.centerLeft,
-                  ),
-                  child: Text(_name, style: nameStyle),
-                ),
-                leading: Hero(
-                  createRectTween: linearRectTween,
-                  tag: 'playlist-event-icon-$_id',
-                  flightShuttleBuilder: scalingHeroShuttle(),
-                  child: EventCompletionIcon(
-                    icon: icon,
-                    isCompleted: isCompleted,
-                    onTap: isEditingOrder ? null : onToggleCompletion,
-                  ),
-                ),
-                trailing: AnimatedSize(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOutCubic,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    child: isEditingOrder
-                        ? wrappedReorderHandle
-                        : const SizedBox.shrink(),
-                  ),
-                ),
-                subtitle: Row(
-                  children: [
-                    _AnimatedTime(DateFormat('HHmm').format(startTime)),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 10,
-                      child: Divider(color: colors.outline, thickness: 1),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  onTap: isEditingOrder
+                      ? null
+                      : () => onOpen(
+                          isEditing: false,
+                          nameHeroTag: 'playlist-event-name-$_id',
+                          iconHeroTag: 'playlist-event-icon-$_id',
+                        ),
+                  title: Hero(
+                    createRectTween: linearRectTween,
+                    tag: 'playlist-event-name-$_id',
+                    flightShuttleBuilder: scalingHeroShuttle(
+                      alignment: Alignment.centerLeft,
                     ),
-                    const SizedBox(width: 8),
-                    _AnimatedTime(DateFormat('HHmm').format(endTime)),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      child: isOverdue
-                          ? Padding(
-                              padding: const EdgeInsets.only(left: 12),
-                              child: Text(
-                                'Overdue',
-                                style: Theme.of(context).textTheme.labelMedium
-                                    ?.copyWith(color: colors.error),
-                              ),
-                            )
+                    child: Text(_name, style: nameStyle),
+                  ),
+                  leading: Hero(
+                    createRectTween: linearRectTween,
+                    tag: 'playlist-event-icon-$_id',
+                    flightShuttleBuilder: scalingHeroShuttle(),
+                    child: EventCompletionIcon(
+                      icon: icon,
+                      isCompleted: isCompleted,
+                      onTap: isEditingOrder ? null : onToggleCompletion,
+                    ),
+                  ),
+                  trailing: AnimatedSize(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: isEditingOrder
+                          ? wrappedReorderHandle
                           : const SizedBox.shrink(),
                     ),
-                  ],
+                  ),
+                  subtitle: Row(
+                    children: [
+                      _AnimatedTime(DateFormat('HHmm').format(startTime)),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 10,
+                        child: Divider(color: colors.outline, thickness: 1),
+                      ),
+                      const SizedBox(width: 8),
+                      _AnimatedTime(DateFormat('HHmm').format(endTime)),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        child: isOverdue
+                            ? Padding(
+                                padding: const EdgeInsets.only(left: 12),
+                                child: Text(
+                                  'Overdue',
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(color: colors.error),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

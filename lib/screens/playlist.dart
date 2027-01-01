@@ -18,6 +18,7 @@ import 'package:daylist/transitions/slide_up.dart';
 import 'package:daylist/transitions/hero_shuttles.dart';
 import 'package:daylist/utils/calendar_date.dart';
 import 'package:daylist/utils/themes.dart';
+import 'package:daylist/utils/appearance_preferences.dart';
 import 'package:daylist/utils/user_facing_error.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:intl/intl.dart';
@@ -561,7 +562,9 @@ class _PlaylistState extends State<Playlist> {
         // keyboard slides in over it.
         resizeToAvoidBottomInset: false,
         extendBodyBehindAppBar: true,
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: hasActiveCustomBackground()
+            ? Colors.transparent
+            : Theme.of(context).colorScheme.surface,
         appBar: CustomAppbar(
           title:
               _playlistDate != null &&
@@ -578,7 +581,9 @@ class _PlaylistState extends State<Playlist> {
         // bar. Keep the playlist body above that same inset so its bottom
         // controls, including the Hero destination, share Home's position.
         bottomNavigationBar: Material(
-          color: Theme.of(context).colorScheme.surface,
+          color: hasActiveCustomBackground()
+              ? Colors.transparent
+              : Theme.of(context).colorScheme.surface,
           child: SafeArea(
             top: false,
             child: Column(
@@ -588,7 +593,14 @@ class _PlaylistState extends State<Playlist> {
             ),
           ),
         ),
-        body: FutureBuilder(future: _eventsFuture, builder: _buildBody),
+        body: SectionAppearance(
+          section:
+              _playlistDate != null &&
+                  isSameCalendarDay(_playlistDate!, DateTime.now())
+              ? AppearanceSections.todaysPlaylist
+              : AppearanceSections.playlistEvent,
+          child: FutureBuilder(future: _eventsFuture, builder: _buildBody),
+        ),
       ),
     );
   }
