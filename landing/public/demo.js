@@ -7,6 +7,10 @@ const ic = (glyph, color) => `<i class="ic" data-i="${glyph}"${color ? ` data-c=
 // Colours are set from script because the site's security policy blocks style="".
 const paint = (root) => root.querySelectorAll('[data-c]').forEach((i) => { i.style.color = i.dataset.c; });
 
+/** The app's header: round buttons, then the small line above the title. */
+const bar = (title, { small = '', action = '', art = '' } = {}) => `<div class="bar${art && ' blue'}">${art}
+  <span class="round">${ic('\ue15e')}</span>${action && `<span class="round action">${action}</span>`}<small>${small}</small><b>${title}</b></div>`;
+
 const CHECK = '\ue156';
 let events = [
   { name: 'Morning run', glyph: '\ue1e1', color: '#16867d', start: 450, end: 495, done: true, place: 'Riverside path', notes: 'Easy pace, 5 km.' },
@@ -17,31 +21,35 @@ let events = [
   { name: 'Dinner', glyph: '\ue1d0', color: '#b36a1e', start: 1140, end: 1230, done: false, place: 'Home', notes: 'Maya is bringing dessert.' },
 ];
 const study = events[3];
+let minute = 0;
+/** How far through [e] the page's clock is, from 0 to 1. */
+const progress = (e) => Math.min(1, Math.max(0, (minute - e.start) / (e.end - e.start)));
 
 /* ---- playlist: tick events off, or reorder them ---- */
 const list = $('list');
-list.innerHTML = `<div class="bar"><small>27 December</small><b>Today's playlist</b></div>
-  <ul class="list" role="list"></ul><div class="done-bar"><span></span><div></div></div>`;
+list.innerHTML = `${bar("Today's playlist", { small: '27 December', action: ic('\ue21a') })}
+  <ul class="list" role="list"></ul><div class="done-bar"><span></span><div></div></div>
+  <div class="dock" aria-hidden="true"><div class="playing"><span><b></b><span></span></span>
+  ${ic('\ue5be')}<span class="go">${ic('\ue4cb')}</span>${ic('\ue5bd')}<div></div></div></div>`;
 const ul = list.querySelector('ul');
 for (const [n, e] of events.entries()) {
   const row = document.createElement('li');
   row.className = 'row';
   row.style.setProperty('--n', n);
   row.innerHTML = `<button type="button" class="mark">${ic(e.glyph)}<span><b>${e.name}</b><span class="when"></span></span></button>
-    <div class="move"><button type="button" data-by="-1" aria-label="Move ${e.name} earlier">${ic('\ue0a0')}</button>
-    <button type="button" data-by="1" aria-label="Move ${e.name} later">${ic('\ue097')}</button>
-    <span class="handle">${ic('\ue206')}</span></div>`;
+    <button type="button" class="handle" aria-label="Move ${e.name}. Drag, or press the up and down keys."></button>`;
   e.row = row;
   row.querySelector('.mark').onclick = () => toggle(e);
-  for (const b of row.querySelectorAll('[data-by]')) {
-    b.onclick = () => {
-      const from = events.indexOf(e);
-      move(from, from + Number(b.dataset.by));
-      settle(e);
-      if (b.disabled) row.querySelector('[data-by]:not(:disabled)').focus();
-    };
-  }
-  row.querySelector('.handle').onpointerdown = (down) => drag(down, e);
+  const handle = row.querySelector('.handle');
+  handle.onpointerdown = (down) => drag(down, e);
+  handle.onkeydown = (key) => {
+    const by = { ArrowUp: -1, ArrowDown: 1 }[key.key];
+    if (!by) return;
+    key.preventDefault(); // the page would scroll away
+    const from = events.indexOf(e);
+    move(from, from + by);
+    settle(e);
+  };
   ul.append(row);
 }
 
@@ -55,12 +63,20 @@ function renderList() {
     icon.dataset.i = e.done ? CHECK : e.glyph;
     icon.style.color = e.done ? '#37844f' : e.color;
     e.row.querySelector('.when').textContent = span(e);
-    e.row.querySelector('[data-by="-1"]').disabled = i === 0;
-    e.row.querySelector('[data-by="1"]').disabled = i === events.length - 1;
   });
   const part = events.filter((e) => e.done).length / events.length;
   list.querySelector('.done-bar span').textContent = `${Math.round(part * 100)}%`;
   list.querySelector('.done-bar div').style.setProperty('--f', part);
+  renderDock();
+}
+
+/** The card under the playlist: the event on now, or else the next one. */
+function renderDock() {
+  const e = events.find((each) => minute < each.end) ?? events.at(-1);
+  const dock = list.querySelector('.playing');
+  dock.querySelector('b').textContent = e.name;
+  dock.querySelector('b + span').textContent = span(e);
+  dock.querySelector('div').style.setProperty('--f', progress(e));
 }
 
 function toggle(e) {
@@ -131,9 +147,9 @@ export function setEditing(on) {
 
 /* ---- now playing: follows the page's clock ---- */
 const now = $('now');
-now.innerHTML = `<div class="bar"><small>&nbsp;</small><b>Now Playing</b></div><div class="now">
+now.innerHTML = `${bar('Now Playing', { action: ic('\ue21a', '#b36a1e') })}<div class="now">
   <h3></h3><p class="place">${ic('\ue3ab')}<span></span></p><div class="art">${ic('')}</div>
-  <div class="span"><span></span><div></div><span></span></div>
+  <div class="span"><span></span><div><i></i></div><span></span></div>
   <div class="keys"><button type="button" data-by="-1" aria-label="Previous event">${ic('\ue5be', '#7253af')}</button>
   <button type="button" class="finish">${ic('\ue15a')}<span></span></button>
   <button type="button" data-by="1" aria-label="Next event">${ic('\ue5bd', '#167d95')}</button></div>
@@ -141,7 +157,6 @@ now.innerHTML = `<div class="bar"><small>&nbsp;</small><b>Now Playing</b></div><
 paint(now);
 const card = now.querySelector('.now');
 let current = study;
-let minute = 0;
 
 function renderNow() {
   const q = (s) => card.querySelector(s);
@@ -160,8 +175,11 @@ function renderNow() {
 /** Moves the event's progress bar to the given minute of the day. */
 export function setMinute(min) {
   minute = min;
-  const part = (min - current.start) / (current.end - current.start);
-  card.querySelector('.span div').style.setProperty('--f', Math.min(1, Math.max(0, part)));
+  const part = progress(current);
+  card.querySelector('.span div').style.setProperty('--f', part);
+  // Like the app, the time above the bar only shows while the event is on.
+  card.querySelector('.span i').textContent = part > 0 && part < 1 ? clock(min) : '';
+  renderDock();
 }
 
 for (const b of card.querySelectorAll('[data-by]')) {
@@ -189,12 +207,16 @@ const days = [
     [['Dog walk', '\ue4a1', '#37844f', 540, 600], ['Lunch', '\ue3c2', '#b36a1e', 660, 750], ['Movie', '\ue40d', '#7253af', 1200, 1320]]],
 ];
 const blend = $('blend');
-blend.innerHTML = `<div class="bar"><small>&nbsp;</small><b>You + Maya</b></div><div class="days">${days
-  .map(([d, n]) => `<button type="button">${d}<b>${n}</b></button>`).join('')}</div><div class="pair"></div>`;
+blend.innerHTML = `${bar('You + Maya', { action: ic('\ue1bb', '#ba1a1a'), art: ic('\ue380') + ic('\ue415') })}<div class="days">${days
+  .map(([d, n]) => `<button type="button">${d}<b>${n}</b></button>`).join('')}</div>
+  <div class="date"><b></b><span></span></div><div class="pair"></div>`;
+paint(blend);
 const chips = [...blend.querySelectorAll('.days button')];
 
 function showDay(at) {
   chips.forEach((c, i) => c.setAttribute('aria-pressed', i === at));
+  blend.querySelector('.date b').textContent = { Sun: 'Sunday', Mon: 'Monday', Tue: 'Tuesday' }[days[at][0]];
+  blend.querySelector('.date span').textContent = `December ${days[at][1]}`;
   const side = (title, items, from) => `<div><h3>${title}</h3>${items.map(([name, glyph, color, start, end], n) =>
     `<div class="card" data-from="${from}" data-n="${n}">${ic(glyph, color)}<b>${name}</b>${span({ start, end })}</div>`).join('')}</div>`;
   const pair = blend.querySelector('.pair');

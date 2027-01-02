@@ -1,4 +1,5 @@
 import 'package:daylist/components/app_button.dart';
+import 'package:daylist/components/google_sign_in_button.dart';
 // import 'package:daylist/screens/reset_password_page.dart';
 import 'package:daylist/utils/auth_redirect.dart';
 import 'package:material_ui/material_ui.dart';
@@ -125,6 +126,8 @@ class _LoginPageState extends State<LoginPage> {
                   textAlign: TextAlign.left,
                 ),
                 SizedBox(height: 40),
+                const GoogleSignInButton(),
+                const AuthDivider(),
                 TextField(
                   style: TextStyle(color: Colors.white),
                   controller: _email,

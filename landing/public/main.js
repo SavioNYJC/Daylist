@@ -121,7 +121,7 @@ function setPlaying(on) {
   playButton.firstElementChild.dataset.i = on ? '\ue47c' : '\ue4cb';
 }
 playButton.onclick = () => setPlaying(!timer);
-$('.hero .button').onclick = (e) => { e.preventDefault(); setPlaying(true); };
+$('.hero .tour-link').onclick = (e) => { e.preventDefault(); setPlaying(true); };
 for (const b of $$('[data-go]')) b.onclick = () => { setPlaying(false); go(active + Number(b.dataset.go)); };
 // Scrolling, or touching the demo, takes over from the tour.
 for (const type of ['wheel', 'touchmove', 'keydown']) {

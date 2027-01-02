@@ -1,6 +1,6 @@
 # Daylist
 
-Daylist is a Flutter app backed by Supabase. It currently supports email-and-password signup and login, and lets a signed-in user view their account information, sign out, or request account deletion. Event and playlist screens are not built yet.
+Daylist is a Flutter app backed by Supabase. It currently supports Google sign-in and email-and-password signup and login, and lets a signed-in user view their account information, sign out, or request account deletion. Event and playlist screens are not built yet.
 
 ## Run the app
 
@@ -22,6 +22,15 @@ flutter run -d chrome --web-port 7357
 Add `http://localhost:7357` to the Supabase project's allowed redirect URLs so email confirmation can return to the running app.
 
 On Android, add `daylist://login-callback` to the Supabase project's allowed redirect URLs. The confirmation link opens Daylist and displays a confirmation message; the user logs in manually. Supabase URI session detection is disabled so the confirmation code is not exchanged for a signed-in session.
+
+### Google sign-in
+
+"Continue with Google" opens the browser and returns through the same redirect URLs as above. It needs one OAuth client, and no client ID in the app:
+
+1. In Google Cloud Console, create an OAuth client of type **Web application** (also for Android) with the authorized redirect URI `https://owhfuqhpuoluyapbuhge.supabase.co/auth/v1/callback`.
+2. In Supabase, under **Authentication > Sign In / Providers > Google**, enable the provider and paste the client ID and secret. Never put the secret in this repository.
+
+Google accounts have no username, so the app asks for one after the first sign-in (`lib/screens/choose_username_page.dart`).
 
 The database contains:
 

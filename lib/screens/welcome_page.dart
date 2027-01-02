@@ -1,4 +1,6 @@
 import 'package:daylist/components/app_button.dart';
+import 'package:daylist/components/google_sign_in_button.dart';
+import 'package:daylist/components/privacy_note.dart';
 import 'package:daylist/screens/login_page.dart';
 import 'package:daylist/screens/sign_up_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,18 +54,20 @@ class _WelcomePageState extends State<WelcomePage> {
                         .apply(color: Colors.white),
                   ),
                   SizedBox(height: 40),
+                  const GoogleSignInButton(),
+                  const AuthDivider(),
                   TextField(
                     style: TextStyle(color: Colors.white),
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
-                      hintText: "Enter email to begin",
+                      hintText: 'Enter email',
                       hintStyle: TextStyle(color: Colors.white),
                     ),
                   ),
                   SizedBox(height: 20),
                   AppButton(
-                    label: 'Register',
+                    label: 'Sign up with email',
                     onPressed: () {
                       var navigator = Navigator.of(context);
                       navigator.push(
@@ -92,6 +96,8 @@ class _WelcomePageState extends State<WelcomePage> {
                       );
                     },
                   ),
+                  const SizedBox(height: 16),
+                  const PrivacyNote(action: 'continuing'),
                 ],
               ),
             ),

@@ -9,6 +9,7 @@ import 'package:daylist/components/app_icon.dart';
 import 'package:daylist/components/custom_app_bar.dart';
 import 'package:daylist/components/editable_detail_tile.dart';
 import 'package:daylist/components/email_verification_panel.dart';
+import 'package:daylist/services/username_service.dart';
 import 'package:daylist/components/profile_avatar.dart';
 import 'package:daylist/utils/auth_redirect.dart';
 import 'package:daylist/utils/themes.dart';
@@ -226,36 +227,13 @@ class _ProfilePageState extends State<ProfilePage> {
   // ---------------------------------------------------------------- username
 
   Future<String?> _saveUsername(Profile profile, String username) async {
-    if (username.isEmpty) return 'Please enter a username.';
-    final client = Supabase.instance.client;
-    try {
-      final isSameName =
-          username.toLowerCase() ==
-          (profile.username ?? '').trim().toLowerCase();
-      // A case-only change is the user's own name, so it is always free.
-      if (!isSameName) {
-        final isAvailable = await client.rpc(
-          'is_username_available',
-          params: {'candidate_username': username},
-        );
-        if (isAvailable != true) {
-          return 'That username is already taken. Please choose another.';
-        }
-      }
-
-      final updated = await client
-          .from('profiles')
-          .update({'username': username})
-          .eq('user_id', profile.userId)
-          .select('user_id')
-          .maybeSingle();
-      if (updated == null) {
-        return 'Could not save your username. Please try again.';
-      }
-    } catch (error) {
-      debugPrint('Username update failed: $error');
-      return userFacingError(error);
-    }
+    final error = await saveUsername(
+      client: Supabase.instance.client,
+      userId: profile.userId,
+      username: username,
+      currentUsername: profile.username,
+    );
+    if (error != null) return error;
 
     _reload();
     if (mounted) _showInfo('Username updated.');
