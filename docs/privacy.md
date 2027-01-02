@@ -1,6 +1,6 @@
 # Daylist Privacy Policy
 
-_Last updated: 23 December 2026_
+_Last updated: 2 January 2027_
 
 Daylist ("the app", "we", "us") is a day planner that turns each day into a playlist of events and lets you compare plans with friends through Blends. This policy explains what information Daylist collects, why, who can see it, and how you can delete it.
 
@@ -10,6 +10,7 @@ If you have questions, email **sidharta.savio@gmail.com**.
 
 **Account information**
 - Your **email address** and **password**. Your password is stored by our authentication provider in a protected, hashed form; we never see it.
+- If you choose **Continue with Google**, Google shares your **name, email address and profile picture link** with our authentication provider instead of a password. We use the email address to identify your account. We never see your Google password, and the app doesn't show your Google name or picture to anyone.
 - Your **username**, which other Daylist users can see and search for.
 - Your **profile icon**: either a photo you upload, or an icon and colour you choose.
 
@@ -44,6 +45,7 @@ We use your information only to run Daylist:
 **Service providers**
 We rely on these providers to run the app. They process data only to provide their service to us:
 - **Supabase**: hosts our database, sign-in, file storage (profile photos) and account emails. Data is stored in Southeast Asia (Singapore).
+- **Google**: only if you sign in with Google. Google handles the sign-in and knows that you used it for Daylist. See the [Google privacy policy](https://policies.google.com/privacy).
 - **OpenStreetMap (Nominatim and map tiles)**: when you search for or pick a location, the text you type or the point you pick is sent to OpenStreetMap to look up the address, and map images are loaded from OpenStreetMap. Like any website, they can see your device's IP address. See the [OpenStreetMap Foundation privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
 
 We may also share information if required by law.
