@@ -4,11 +4,13 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:daylist/screens/choose_username_page.dart';
 import 'package:daylist/screens/home_page.dart';
 import 'package:daylist/screens/reset_password_page.dart';
 import 'package:daylist/screens/welcome_page.dart';
 import 'package:daylist/utils/app_theme_mode.dart';
 import 'package:daylist/utils/appearance_preferences.dart';
+import 'package:daylist/utils/auth_redirect.dart';
 import 'package:daylist/utils/themes.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -89,6 +91,7 @@ Future<void> _handleAuthCallbackLink(Uri uri) async {
     // Signed-in users (email change) keep their screen; the account page
     // re-checks with the server instead.
     if (Supabase.instance.client.auth.currentSession != null) return;
+    if (isCancelledSignIn(error)) return;
     _loginNotice.value = userFacingError(error);
   } on FormatException catch (error) {
     debugPrint('Could not parse the authentication link: $error');
@@ -301,7 +304,10 @@ class AuthGate extends StatelessWidget {
 
         final session = snapshot.data?.session ?? auth.currentSession;
         if (session != null) {
-          return HomePage(userId: session.user.id);
+          return UsernameGate.forUser(
+            session.user,
+            child: HomePage(userId: session.user.id),
+          );
         }
 
         return WelcomePage();
